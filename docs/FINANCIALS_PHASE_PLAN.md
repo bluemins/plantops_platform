@@ -43,7 +43,7 @@ salesperson split later) and the **build phases BE1–BE5 (section 8.4b)**.
 **F1 planned in detail** (section 3, "F1 in detail"): decisions F1-a…F1-j, migration `0030` draft, screens, tests.
 F1 mock-up: https://claude.ai/artifact/QLq6ztGnmjQ7WMVxs477wc
 **Owner 2026-11-28:** F1 mock-up OK, F1-a…F1-j as recommended, migration `0030` approved → **F1 being built** (Sales v0.91.0).
-**F2 + F3 planned together** (section 3, "F2 + F3 in detail"): decisions F2-a…F2-j, F3-a…F3-f, migration `0031` draft, mock-up https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH. **Open:** the owner's OK on those, the mock-up, the migration and the `stock_quantities` lookup scope.
+**F2 + F3 built 2026-11-28** (owner: mock-up OK, recommendations, migration approved; Sales v0.92.0, migration `0031`). Release plan for F1 + F2 + F3 together: section 3 "Release F1 + F2 + F3 together". Was planned in section 3, "F2 + F3 in detail": decisions F2-a…F2-j, F3-a…F3-f, migration `0031` draft, mock-up https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH. All OK'd by the owner 2026-11-28. **Open:** the owner's go-ahead to deploy F1 + F2 + F3.
 
 **Next steps:**
 1. ~~Ask BE-D1…BE-D6~~ (done); get the OK on the updated mock-up.
@@ -351,6 +351,35 @@ lookup refused without the scope.
 **Release:** Floor Stock (endpoint), platform (types), then Sales v0.92.0 (migration first). Owner afterwards: link
 purchase items to stock items (accept suggestions), type prices for the rest, opening stock per group for 1 Apr 2026,
 add bank accounts and month-end balances from April.
+
+### Release F1 + F2 + F3 together (owner 2026-11-28: "plan deploy F1, F2 and F3 together")
+
+Built: F1 = Sales v0.91.0 (`1ba3562`), F2 + F3 = Sales v0.92.0 + Floor Stock (stock-quantities endpoint) + platform
+(`LOOKUPS` gains `stock_quantities`). One release, owner's go-ahead first (rule: never `production` without asking).
+
+**Steps (shared copy):**
+1. `./scripts/railway-migrate.sh shared`: applies Sales `0030_books_f1.sql` and `0031_books_f2_f3.sql` (no Floor Stock or
+   platform migration). Check: `order_capture.other_expenses`, `bank_accounts` exist; `purchase_items.pl_group` and
+   `stock_factor` exist.
+2. `git push origin <release commit>:production` (one push; Railway builds every service). Sales copes with Floor Stock
+   or the platform not answering yet ("Floor Stock didn't answer"), so the build order doesn't matter.
+3. Checks:
+   - Floor Stock `GET /api/plantops/stock-quantities` without a ticket → 401 (new build live).
+   - Sales `/books`, `/books/stock`, `/books/bank`, `/reports/pl` without a login → 307 to the login.
+   - Sales, Floor Stock `/health` 200; platform `/login` 200.
+   - No new cron job, no new environment variable, no new service; Sales' volume already exists (v0.82.0).
+4. Record in `docs/deployments/shared.md`.
+
+**Owner afterwards, in this order:**
+1. Books → start date **1 Apr 2026**.
+2. Sort your costs → check the guesses → Save all.
+3. Repeat expenses: rent, internet, loan EMI (with "Paid from: Bank" once the account exists).
+4. Bank accounts: add each account with its 31 Mar 2026 balance, then each month end Apr–Oct (statement copy optional).
+5. Other expenses: electricity bills Apr–Nov (and anything else paid from the bank).
+6. Stock prices: accept the suggested links, say "1 bundle = N rolls" where asked, type prices for the rest
+   (returnable jars can stay without one), extra per box if wanted.
+7. Stock value: the opening stock per group on 1 Apr 2026 (estimate).
+8. Reports → Profit & Loss: read "Before you trust this" and fix what it lists.
 
 ### F2: stock value
 - Floor Stock answers **quantities per item on a date** (latest count version on or before it) and the recipes, through

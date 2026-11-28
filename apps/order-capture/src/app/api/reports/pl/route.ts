@@ -19,8 +19,10 @@ export const GET = handle(async (req) => {
     rows.push(["", ...pl.columns.map((c) => c.key), "Total"]);
     line(pl.sales, "Sales (after discounts)");
     rows.push(["Cost of goods"]);
-    pl.cogs.forEach((x) => line(x));
-    line(pl.cogsTotal, "Cost of goods total");
+    if (pl.trust.stockUsed.length) line(pl.openingStock, "Opening stock");
+    pl.cogs.forEach((x) => line(x, pl.trust.stockUsed.length ? `${x.label} bought` : x.label));
+    if (pl.trust.stockUsed.length) line(pl.closingStock, "Closing stock (taken off)");
+    line(pl.cogsTotal, pl.trust.stockUsed.length ? "Cost of goods used" : "Cost of goods total");
     line(pl.gross);
     rows.push(["Running costs"]);
     pl.running.forEach((x) => line(x));

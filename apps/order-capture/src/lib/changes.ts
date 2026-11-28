@@ -163,6 +163,26 @@ export function describeChange(action: string, details: Record<string, unknown>)
       return `Added a bill copy (${show(details.type)}) to other expense ${show(details.ref)}`;
     case "books.repeat_add":
       return `Added repeat expense "${show(details.name)}": ₹${show(details.amount)} on day ${show(details.day)} each month`;
+    case "books.stock_link":
+      return `Linked purchase item "${show(details.purchase_item)}" to Floor Stock item "${show(details.stock_item)}"`;
+    case "books.stock_unlink":
+      return `Unlinked purchase item "${show(details.purchase_item)}" from Floor Stock`;
+    case "books.stock_factor":
+      return `"${show(details.purchase_item)}": 1 counted unit = ${show(details.factor)} bought units`;
+    case "books.stock_price":
+      return `Stock ${show(details.kind)} for "${show(details.item)}": ₹${show(details.amount)} from ${show(details.from)}`;
+    case "books.opening_stock":
+      return `Opening stock on ${show(details.on)}: ₹${show(details.total)} (estimate)`;
+    case "books.bank_add":
+      return `Added bank account "${show(details.name)}" (${show(details.kind)})${details.opening ? `, ₹${show(details.opening)} on ${show(details.on)}` : ""}`;
+    case "books.bank_edit":
+      return `Bank account "${show(details.name)}"${details.was ? ` (was "${show(details.was)}")` : ""}${details.active === false ? ", switched off" : ""}`;
+    case "books.bank_balance":
+      return `Bank balance ${show(details.account)} on ${show(details.date)}: ₹${show(details.balance)}`;
+    case "books.bank_balance_fix":
+      return `Corrected bank balance ${show(details.account)} on ${show(details.date)}: ₹${show(details.balance)} (was ₹${show(details.was)}): ${show(details.reason)}`;
+    case "books.bank_copy":
+      return `Added a statement copy (${show(details.type)}) for ${show(details.date)}`;
     case "books.repeat_edit":
       return `Repeat expense "${show(details.name)}": ₹${show(details.amount)} on day ${show(details.day)}${details.active === false ? ", switched off" : ""}`;
     default:

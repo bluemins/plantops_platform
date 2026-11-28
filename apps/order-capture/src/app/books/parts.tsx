@@ -1,8 +1,11 @@
 // Books (F1, docs/FINANCIALS_PHASE_PLAN.md): the sub-navigation shared by its pages. Owner; PlantOps support reads.
-export function BooksNav({ current }: { current: "books" | "sort" | "pl" }) {
+export function BooksNav({ current }: { current: "books" | "sort" | "stock" | "value" | "bank" | "pl" }) {
   const tabs: [typeof current, string, string][] = [
     ["books", "/books", "Books"],
     ["sort", "/books/sort", "Sort your costs"],
+    ["stock", "/books/stock", "Stock prices"],
+    ["value", "/books/stock/value", "Stock value"],
+    ["bank", "/books/bank", "Bank accounts"],
     ["pl", "/reports/pl", "Profit & Loss"],
   ];
   return (

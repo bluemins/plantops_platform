@@ -25,13 +25,15 @@ export async function storageLimitBytes(tenantId: string) {
   return mb ? mb * 1024 * 1024 : null;
 }
 
-/** Everything the plant has stored in Sales (purchase bill copies + other expense copies, Books F1). The caller holds `lockStorage`. */
+/** Everything the plant has stored in Sales (purchase bill copies, other expense copies F1, bank statement copies F3). The caller holds `lockStorage`. */
 export async function storageUsedBytes(tx: OcTx, tenantId: string): Promise<number> {
   const f = schema.purchaseBillFiles;
   const o = schema.otherExpenseFiles;
+  const k = schema.bankBalanceFiles;
   const [r] = await tx.select({ n: sql<number>`coalesce(sum(${f.sizeBytes}), 0)::bigint` }).from(f).where(eq(f.tenantId, tenantId));
   const [q] = await tx.select({ n: sql<number>`coalesce(sum(${o.sizeBytes}), 0)::bigint` }).from(o).where(eq(o.tenantId, tenantId));
-  return Number(r?.n ?? 0) + Number(q?.n ?? 0);
+  const [w] = await tx.select({ n: sql<number>`coalesce(sum(${k.sizeBytes}), 0)::bigint` }).from(k).where(eq(k.tenantId, tenantId));
+  return Number(r?.n ?? 0) + Number(q?.n ?? 0) + Number(w?.n ?? 0);
 }
 
 /** One upload per plant at a time while the limit is checked. */

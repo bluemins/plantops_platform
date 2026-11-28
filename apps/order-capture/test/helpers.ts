@@ -202,17 +202,26 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
     values ('${tenantId}', 1, '2026-11-05', 'rent', 20000, 'bank', '${brepeat}', '2026-11-01', '${who}', 'Sujata') returning id`);
   const ofile = await one(`insert into order_capture.other_expense_files (tenant_id, expense_id, storage_key, file_name, content_type, size_bytes, sha256, created_by, created_by_name)
     values ('${tenantId}', '${oexp}', 'tenant/${tenantId}/${randomUUID()}', 'rent.pdf', 'application/pdf', 100, '${"b".repeat(64)}', '${who}', 'Sujata') returning id`);
-  return { bstart, brepeat, oexp, ofile, pfile, jmonth, jline, asend, spend, ventry, vrep, vline, vcredit, vpost, jimp, obill, jar, coll, cline, cpost, ecat, van, centry, cclose, pimp, vendor, pitem, pbill, pline, vpay, valloc, device, push, poll, answer, redemption, who, sku500, sku1l, rate, customer, order, line, event, outbox, message, consent, ring, attended, ignored, imp, contact, zohoBill, billLine, bill, payment, allocation, adjustment, comment, person, location };
+  // Books F2 + F3 (0031): a typed stock price, an opening stock figure, a bank account, its balance and a statement copy
+  const sprice = await one(`insert into order_capture.stock_prices (tenant_id, stock_item_id, stock_item_name, kind, from_date, amount, created_by, created_by_name)
+    values ('${tenantId}', gen_random_uuid(), 'Antiscalant', 'typed', '2026-04-01', 4200, '${who}', 'Sujata') returning id`);
+  const ostock = await one(`insert into order_capture.opening_stock (tenant_id, on_date, stock_group, value, created_by, created_by_name)
+    values ('${tenantId}', '2026-04-01', 'raw_material', 120000, '${who}', 'Sujata') returning id`);
+  const bank = await one(`insert into order_capture.bank_accounts (tenant_id, name, last4, kind, created_by, created_by_name) values ('${tenantId}', 'SBI current', '4417', 'current', '${who}', 'Sujata') returning id`);
+  const bbal = await one(`insert into order_capture.bank_balances (tenant_id, account_id, on_date, balance, created_by, created_by_name) values ('${tenantId}', '${bank}', '2026-03-31', 210450, '${who}', 'Sujata') returning id`);
+  const bfile = await one(`insert into order_capture.bank_balance_files (tenant_id, balance_id, storage_key, file_name, content_type, size_bytes, sha256, created_by, created_by_name)
+    values ('${tenantId}', '${bbal}', 'tenant/${tenantId}/${randomUUID()}', 'march.pdf', 'application/pdf', 100, '${"c".repeat(64)}', '${who}', 'Sujata') returning id`);
+  return { sprice, ostock, bank, bbal, bfile, bstart, brepeat, oexp, ofile, pfile, jmonth, jline, asend, spend, ventry, vrep, vline, vcredit, vpost, jimp, obill, jar, coll, cline, cpost, ecat, van, centry, cclose, pimp, vendor, pitem, pbill, pline, vpay, valloc, device, push, poll, answer, redemption, who, sku500, sku1l, rate, customer, order, line, event, outbox, message, consent, ring, attended, ignored, imp, contact, zohoBill, billLine, bill, payment, allocation, adjustment, comment, person, location };
 }
 
 /** The tables in the order_capture schema (the guard tests compare against this list). */
 export const TABLES = [
   "app_access_changes", "app_devices", "app_login_codes", "app_phone_changes", "app_push_outbox", "app_sessions",
-  "attendance_sends", "audit_log", "bill_adjustments", "bill_lines", "bill_settings", "bills", "books_settings", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
-  "expense_categories", "ignored_number_changes", "jar_customers", "jar_imports", "jar_month_lines", "morning_report_marks", "morning_reports", "notification_outbox", "order_events", "order_lines", "orders", "other_expense_files", "other_expenses", "payment_allocations",
+  "attendance_sends", "audit_log", "bank_accounts", "bank_balance_files", "bank_balances", "bill_adjustments", "bill_lines", "bill_settings", "bills", "books_settings", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
+  "expense_categories", "ignored_number_changes", "jar_customers", "jar_imports", "jar_month_lines", "morning_report_marks", "morning_reports", "notification_outbox", "opening_stock", "order_events", "order_lines", "orders", "other_expense_files", "other_expenses", "payment_allocations",
   "payment_promises", "payments", "points_redemptions", "points_settings", "poll_answers", "polls", "product_rates",
   "purchase_bill_files", "purchase_bill_lines", "purchase_bills", "purchase_imports", "purchase_items",
-  "reminder_groups", "repeat_expenses", "staff_cash_spends", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "zoho_contacts", "zoho_imports",
+  "reminder_groups", "repeat_expenses", "staff_cash_spends", "stock_prices", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "zoho_contacts", "zoho_imports",
 ];
 
 /**

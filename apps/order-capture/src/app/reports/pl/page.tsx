@@ -31,7 +31,7 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
       <th scope="row" className="sticky left-0 bg-inherit py-2 pr-3 text-left font-[inherit]">{label ?? row.label}</th>
       {row.values.map((v, i) => (
         <td key={i} className={`py-2 pl-3 text-right whitespace-nowrap ${v !== null && v < 0n ? "text-red-700" : ""}`}>
-          {cell(v) ?? <span className="text-xs font-normal text-amber-800">{row.id === "salary" ? (pl?.trust.salary === "off" ? "not in PlantOps" : "not paid yet") : "blank"}</span>}
+          {cell(v) ?? <span className="text-xs font-normal text-amber-800">{row.id === "salary" ? (pl?.trust.salary === "off" ? "not in PlantOps" : "not paid yet") : row.id === "opening_stock" || row.id === "closing_stock" ? "not counted" : "blank"}</span>}
           {pct?.[i] != null && <span className="ml-1 text-xs font-normal text-slate-500">{pct[i]}%</span>}
         </td>
       ))}
@@ -50,7 +50,13 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
     if (pl.trust.unsorted > 0n) notes.push(`${pl.trust.unsortedNames.length} cost${pl.trust.unsortedNames.length === 1 ? "" : "s"} not sorted yet (${money(pl.trust.unsorted)}), shown under "Not sorted yet". Sort them on Books → Sort your costs.`);
     if (pl.trust.noPower.length) notes.push(`No Power cost for ${pl.trust.noPower.map((m) => monthLabel(m)).join(", ")}: is an electricity bill missing? Add it on Books.`);
     if (pl.trust.guessedLines) notes.push(`${pl.trust.guessedLines} Zoho purchase line${pl.trust.guessedLines === 1 ? "" : "s"} without an item counted by the name's guess.`);
-    notes.push("Stock change not counted yet (stock prices come in F2): cost of goods = what you bought, not what you used.");
+    if (r.stock.state === "off") notes.push("Floor Stock isn't switched on: cost of goods = what you bought, not what you used.");
+    else if (r.stock.state === "unreachable") notes.push("Floor Stock didn't answer just now: cost of goods = what you bought. Open the page again in a minute.");
+    else if (pl.trust.stockNotKnown.length)
+      notes.push(
+        `Stock not known at both ends of ${pl.trust.stockNotKnown.map((m) => monthLabel(m)).join(", ")} (no count within 6 days of the month's start or end, or no opening stock typed): cost of goods there = what you bought, not what you used.`,
+      );
+    if (r.stock.unpriced.length) notes.push(`Counted items without a price are not in the stock value: ${r.stock.unpriced.slice(0, 8).join(", ")}${r.stock.unpriced.length > 8 ? "…" : ""}. Set them on Books → Stock prices.`);
     notes.push("Depreciation, loan interest and income tax come with Assets and Loans (F4, F5).");
   }
   const cols = (pl?.columns.length ?? 0) + 2;
@@ -122,7 +128,10 @@ export default async function ProfitAndLossPage({ searchParams }: { searchParams
                 <tbody className="divide-y divide-slate-100">
                   <Row row={pl.sales} label="Sales (after discounts)" strong />
                   <Head text="Cost of goods" cols={cols} />
-                  {pl.cogs.map((x) => <Row key={x.id} row={x} />)}
+                  {pl.trust.stockUsed.length > 0 && <Row row={pl.openingStock} label="Opening stock" />}
+                  {pl.cogs.map((x) => <Row key={x.id} row={x} label={pl.trust.stockUsed.length ? `+ ${x.label} bought` : undefined} />)}
+                  {pl.trust.stockUsed.length > 0 && <Row row={{ ...pl.closingStock, values: pl.closingStock.values.map((v) => (v === null ? null : -v)), total: pl.closingStock.total === null ? null : -pl.closingStock.total }} label="− Closing stock" />}
+                  <Row row={pl.cogsTotal} label={pl.trust.stockUsed.length ? "Cost of goods (used)" : "Cost of goods"} />
                   <Row row={pl.gross} strong pct={pl.grossPct} />
                   <Head text="Running costs" cols={cols} />
                   {pl.running.filter((x) => x.id === "salary" || x.total !== 0n).map((x) => <Row key={x.id} row={x} />)}

@@ -275,3 +275,9 @@ correctly" from `dayView`), the last count's closing + Can make per finished pro
 before was counted). Window = the last 28 days to the newest count; fewer than 7 counts = "not enough history". Counts
 only, nothing stored, no schema change. Code `src/server/stock-answers.ts` (`reader` now exported from
 `src/server/day-report.ts`). Tests `test/runway.test.ts`, `test/stock-answers.test.ts`. Floor Stock 208.
+
+## 2026-11-28 — Lookup `stock_quantities` for Sales' Books F2
+`GET /api/plantops/stock-quantities?on=<dates>&from=&to=` (`src/server/stock-quantities.ts`), only with a platform lookup
+ticket for scope `stock_quantities` (owner 2026-11-28): items (section kind, unit, Contents, recipe with bottles per box),
+the latest count version on or before each date (closing + second number), production per item in a period. Counts
+only: Sales keeps the prices, so Store keepers never see one. No schema change. Test: `test/stock-quantities.test.ts`.

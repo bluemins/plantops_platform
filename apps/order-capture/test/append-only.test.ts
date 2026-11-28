@@ -238,12 +238,20 @@ describe("append-only for order_app", () => {
       `update order_capture.repeat_expenses set created_by_name = 'X' where id = '${ids.brepeat}'`,
       `update order_capture.other_expense_files set storage_key = 'x' where id = '${ids.ofile}'`,
       `update order_capture.purchase_items set name = name, created_by_name = 'X' where id = '${ids.pitem}'`,
+      // Books F2 + F3 (0031): typed prices, opening stock and balances never change (a new row wins); an account keeps its number
+      `update order_capture.stock_prices set amount = 1 where id = '${ids.sprice}'`,
+      `update order_capture.opening_stock set value = 1 where id = '${ids.ostock}'`,
+      `update order_capture.bank_balances set balance = 1 where id = '${ids.bbal}'`,
+      `update order_capture.bank_balances set on_date = '2026-04-30' where id = '${ids.bbal}'`,
+      `update order_capture.bank_balance_files set storage_key = 'x' where id = '${ids.bfile}'`,
+      `update order_capture.bank_accounts set last4 = '0000' where id = '${ids.bank}'`,
+      `update order_capture.bank_accounts set created_by_name = 'X' where id = '${ids.bank}'`,
     ];
   };
 
   it("refuses every DELETE, TRUNCATE and locked UPDATE (each statement listed)", async () => {
     const list = refusedStatements();
-    expect(list.length).toBe(87 + 14 + 19 + 2 + 11 + 6 + 9 + 8 + 6 + 4 + 6 + 4 + 5 + 4 + 6 + 14 + 16 + 8 + 9 + 8 + 9 + 8 + 6 + 4 + 8 + 2 + 3 + 3 + 4 + 2 + 4 + 8 + 8); // + the four Books tables (delete, truncate) and 8 locked updates (0030) // + morning_reports, morning_report_marks (delete, truncate) (0029); + purchase_bill_files (delete, truncate) and 2 locked updates (0026); + customer_brand_changes (delete, truncate) and 1 locked update (0024); + jar_month_lines (delete, truncate) and 3 locked updates (0021); + the two Attendance-link tables (delete, truncate) and 8 locked updates (0020); + the four van tables (delete, truncate) and 6 locked updates (0019); + the four 20 L / collection tables (delete, truncate) and 9 locked updates (0018); + the four cash book tables (delete, truncate) and 9 locked cash updates (0017); // + the seven purchase tables (delete, truncate) and 16 locked purchase updates (0016); + the seven ledger tables (delete, truncate) and 19 locked ledger updates (0008); bill_settings (delete, truncate) and 11 locked bill-field updates (0009); the three customer tables (delete, truncate) and 9 locked updates (0010), and the customer's phone is no longer locked (the owner may change it, D3); the four Drop tables (delete, truncate) and 6 locked updates (0012) // + payment_promises: DELETE, TRUNCATE
+    expect(list.length).toBe(87 + 14 + 19 + 2 + 11 + 6 + 9 + 8 + 6 + 4 + 6 + 4 + 5 + 4 + 6 + 14 + 16 + 8 + 9 + 8 + 9 + 8 + 6 + 4 + 8 + 2 + 3 + 3 + 4 + 2 + 4 + 8 + 8 + 10 + 7); // + the five Books F2 + F3 tables (delete, truncate) and 7 locked updates (0031); + the four Books tables (delete, truncate) and 8 locked updates (0030) // + morning_reports, morning_report_marks (delete, truncate) (0029); + purchase_bill_files (delete, truncate) and 2 locked updates (0026); + customer_brand_changes (delete, truncate) and 1 locked update (0024); + jar_month_lines (delete, truncate) and 3 locked updates (0021); + the two Attendance-link tables (delete, truncate) and 8 locked updates (0020); + the four van tables (delete, truncate) and 6 locked updates (0019); + the four 20 L / collection tables (delete, truncate) and 9 locked updates (0018); + the four cash book tables (delete, truncate) and 9 locked cash updates (0017); // + the seven purchase tables (delete, truncate) and 16 locked purchase updates (0016); + the seven ledger tables (delete, truncate) and 19 locked ledger updates (0008); bill_settings (delete, truncate) and 11 locked bill-field updates (0009); the three customer tables (delete, truncate) and 9 locked updates (0010), and the customer's phone is no longer locked (the owner may change it, D3); the four Drop tables (delete, truncate) and 6 locked updates (0012) // + payment_promises: DELETE, TRUNCATE
     for (const stmt of list) expect(await dbError(asApp(t, stmt)), stmt).toMatch(/permission denied/);
   });
 

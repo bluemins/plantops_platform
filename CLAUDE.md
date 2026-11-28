@@ -2573,3 +2573,14 @@ list of cost groups with a starter guess); **Reports → Profit & Loss** by mont
 paid, never ₹0; stock change from F2; depreciation / interest from F4 / F5). Sales migration `0030_books_f1.sql` (two
 `pl_group` columns, four new tables, FORCE RLS, no DELETE). Platform and SSO token unchanged. Notes:
 `apps/order-capture/NOTES.md`. Tests: Sales 1,591; build passes; not yet clicked through in a browser. **F2 + F3 planned together** (mock-up https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH), waiting for the owner.
+
+### 2026-11-28 — Books F2 + F3: stock prices, stock value, bank accounts (v0.92.0) — built, not deployed
+Owner 2026-11-28: F2 + F3 planned together, mock-up OK (https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH), F2-a…F2-j /
+F3-a…F3-f as recommended, migration `0031` and lookup scope `stock_quantities` approved. Sales Books: **Stock prices**
+(purchase item ↔ Floor Stock item link; price = latest bill × Floor Stock's Contents; typed prices; finished goods from
+the recipe + extra per box), **Stock value** (by group, opening stock per group on the start date), **Bank accounts**
+(last 4 digits, month-end balances from statements, corrections with a reason, statement copies; expenses pick the
+account); the P&L's cost of goods = what was used where stock is known at both ends. Floor Stock: read-only endpoint
+`/api/plantops/stock-quantities` (counts only). Platform: `LOOKUPS` gains `stock_quantities` (types only). Sales migration
+`0031_books_f2_f3.sql`. SSO token unchanged. **Release F1 + F2 + F3 together** (owner): steps in
+`docs/FINANCIALS_PHASE_PLAN.md` section 3 "Release F1 + F2 + F3 together", waiting for the owner's go-ahead.

@@ -62,7 +62,30 @@ export function StartDateForm({ current, today }: { current: string | null; toda
 }
 
 /** + Other expense: paid from the bank / UPI / card (cash goes in the cash book). */
-export function ExpenseForm({ today, start }: { today: string; start: string }) {
+export type Account = { id: string; name: string; last4: string | null };
+const accountLabel = (a: Account) => `${a.name}${a.last4 ? ` ··${a.last4}` : ""}`;
+
+/** "Paid from: Bank" → pick one of the plant's accounts (F3-c); without accounts, the typed name as before. */
+function AccountField({ id, accounts, accountId, setAccountId, name, setName }: { id: string; accounts: Account[]; accountId: string; setAccountId: (v: string) => void; name: string; setName: (v: string) => void }) {
+  if (accounts.length)
+    return (
+      <div>
+        <label htmlFor={id} className={label}>Bank account</label>
+        <select id={id} className={field} value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+          <option value="">Not saying</option>
+          {accounts.map((a) => <option key={a.id} value={a.id}>{accountLabel(a)}</option>)}
+        </select>
+      </div>
+    );
+  return (
+    <div>
+      <label htmlFor={id} className={label}>Bank / account name <span className="font-normal text-slate-500">(optional)</span></label>
+      <input id={id} className={field} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="SBI current" />
+    </div>
+  );
+}
+
+export function ExpenseForm({ today, start, accounts = [] }: { today: string; start: string; accounts?: Account[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(today);
@@ -70,6 +93,7 @@ export function ExpenseForm({ today, start }: { today: string; start: string }) 
   const [group, setGroup] = useState<PlGroup>("power");
   const [from, setFrom] = useState<PaidFrom | "cash">("bank");
   const [account, setAccount] = useState("");
+  const [accountId, setAccountId] = useState(accounts[0]?.id ?? "");
   const [paidTo, setPaidTo] = useState("");
   const [note, setNote] = useState("");
   const [repeat, setRepeat] = useState(false);
@@ -93,7 +117,7 @@ export function ExpenseForm({ today, start }: { today: string; start: string }) 
     setError(undefined);
     setLookalike(undefined);
     const r = await api<{ id: string; ref: string }>("/api/books/expenses", {
-      body: { spent_on: date, pl_group: group, amount: amount.trim(), paid_from: from, paid_from_name: account, paid_to: paidTo, note, repeat: repeat ? { name: repeatName.trim() || paidTo.trim() || PL_GROUP_LABEL[group] } : null, confirm_duplicate: confirm },
+      body: { spent_on: date, pl_group: group, amount: amount.trim(), paid_from: from, paid_from_name: from === "bank" && accountId ? null : account, bank_account_id: from === "bank" && accountId ? accountId : null, paid_to: paidTo, note, repeat: repeat ? { name: repeatName.trim() || paidTo.trim() || PL_GROUP_LABEL[group] } : null, confirm_duplicate: confirm },
     });
     if (!r.ok) {
       setBusy(false);
@@ -139,10 +163,14 @@ export function ExpenseForm({ today, start }: { today: string; start: string }) 
             <option value="cash">Cash</option>
           </select>
         </div>
-        <div>
-          <label htmlFor="oe-account" className={label}>Bank / account name <span className="font-normal text-slate-500">(optional)</span></label>
-          <input id="oe-account" className={field} value={account} maxLength={60} onChange={(e) => setAccount(e.target.value)} placeholder="SBI current" />
-        </div>
+        {from === "bank" ? (
+          <AccountField id="oe-account" accounts={accounts} accountId={accountId} setAccountId={setAccountId} name={account} setName={setAccount} />
+        ) : (
+          <div>
+            <label htmlFor="oe-account" className={label}>Account / card name <span className="font-normal text-slate-500">(optional)</span></label>
+            <input id="oe-account" className={field} value={account} maxLength={60} onChange={(e) => setAccount(e.target.value)} />
+          </div>
+        )}
         <div>
           <label htmlFor="oe-to" className={label}>Paid to <span className="font-normal text-slate-500">(optional)</span></label>
           <input id="oe-to" className={field} value={paidTo} maxLength={100} onChange={(e) => setPaidTo(e.target.value)} placeholder="TPCODL (electricity)" />
@@ -253,10 +281,10 @@ export function CancelExpense({ id, refNo }: { id: string; refNo: string }) {
   );
 }
 
-type Repeat = { id: string; name: string; group: PlGroup; amount: string; paid_from: PaidFrom; paid_from_name: string | null; paid_to: string | null; day: number; active: boolean };
+type Repeat = { id: string; name: string; group: PlGroup; amount: string; paid_from: PaidFrom; paid_from_name: string | null; bank_account_id: string | null; paid_to: string | null; day: number; active: boolean };
 
 /** Add a repeat expense, or change / switch off one (one form for both). */
-export function RepeatForm({ repeat }: { repeat?: Repeat }) {
+export function RepeatForm({ repeat, accounts = [] }: { repeat?: Repeat; accounts?: Account[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(repeat?.name ?? "");
@@ -264,6 +292,7 @@ export function RepeatForm({ repeat }: { repeat?: Repeat }) {
   const [amount, setAmount] = useState(repeat?.amount ?? "");
   const [from, setFrom] = useState<PaidFrom>(repeat?.paid_from ?? "bank");
   const [account, setAccount] = useState(repeat?.paid_from_name ?? "");
+  const [accountId, setAccountId] = useState(repeat ? (repeat.bank_account_id ?? "") : (accounts[0]?.id ?? ""));
   const [paidTo, setPaidTo] = useState(repeat?.paid_to ?? "");
   const [day, setDay] = useState(String(repeat?.day ?? 5));
   const [busy, setBusy] = useState(false);
@@ -284,7 +313,8 @@ export function RepeatForm({ repeat }: { repeat?: Repeat }) {
     setOpen(false);
     router.refresh();
   }
-  const body = { name: name.trim(), pl_group: group, amount: amount.trim(), paid_from: from, paid_from_name: account, paid_to: paidTo, day: Number(day) };
+  const bankPick = from === "bank" && accounts.length > 0;
+  const body = { name: name.trim(), pl_group: group, amount: amount.trim(), paid_from: from, paid_from_name: bankPick && accountId ? null : account, bank_account_id: bankPick && accountId ? accountId : null, paid_to: paidTo, day: Number(day) };
   return (
     <div className="mt-2 w-full space-y-3 rounded-xl border border-slate-200 p-3">
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-3">
@@ -310,10 +340,14 @@ export function RepeatForm({ repeat }: { repeat?: Repeat }) {
             {PAID_FROM.map((p) => <option key={p} value={p}>{PAID_FROM_LABEL[p]}</option>)}
           </select>
         </div>
-        <div>
-          <label htmlFor={`rp-acc-${repeat?.id ?? "new"}`} className={label}>Account <span className="font-normal text-slate-500">(optional)</span></label>
-          <input id={`rp-acc-${repeat?.id ?? "new"}`} className={field} value={account} maxLength={60} onChange={(e) => setAccount(e.target.value)} placeholder="SBI current" />
-        </div>
+        {from === "bank" ? (
+          <AccountField id={`rp-acc-${repeat?.id ?? "new"}`} accounts={accounts} accountId={accountId} setAccountId={setAccountId} name={account} setName={setAccount} />
+        ) : (
+          <div>
+            <label htmlFor={`rp-acc-${repeat?.id ?? "new"}`} className={label}>Account <span className="font-normal text-slate-500">(optional)</span></label>
+            <input id={`rp-acc-${repeat?.id ?? "new"}`} className={field} value={account} maxLength={60} onChange={(e) => setAccount(e.target.value)} />
+          </div>
+        )}
         <div>
           <label htmlFor={`rp-to-${repeat?.id ?? "new"}`} className={label}>Paid to <span className="font-normal text-slate-500">(optional)</span></label>
           <input id={`rp-to-${repeat?.id ?? "new"}`} className={field} value={paidTo} maxLength={100} onChange={(e) => setPaidTo(e.target.value)} />

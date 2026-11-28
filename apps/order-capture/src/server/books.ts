@@ -15,7 +15,16 @@ import { istToday } from "./ledger";
 import type { OcUser } from "./session";
 import { fileStorage, lockStorage, storageLimitBytes, storageUsedBytes } from "./storage";
 
-const { booksSettings, expenseCategories, otherExpenseFiles, otherExpenses, purchaseItems, repeatExpenses, supportViews } = schema;
+const { bankAccounts, booksSettings, expenseCategories, otherExpenseFiles, otherExpenses, purchaseItems, repeatExpenses, supportViews } = schema;
+
+/** F3-c: the bank account picked for "Paid from: Bank" (must be the plant's, switched on); its name is kept as text too. */
+async function pickedAccount(tx: OcTx, t: string, id: string | null | undefined, paidFrom: string) {
+  if (!id) return null;
+  if (paidFrom !== "bank") throw badRequest("A bank account goes with \"Paid from: Bank\"");
+  const [a] = await tx.select({ id: bankAccounts.id, name: bankAccounts.name, active: bankAccounts.active }).from(bankAccounts).where(and(eq(bankAccounts.tenantId, t), eq(bankAccounts.id, id)));
+  if (!a || !a.active) throw badRequest("That bank account isn't on the list. Pick again.");
+  return a;
+}
 
 export const oeRef = (n: number) => `OE-${String(n).padStart(4, "0")}`;
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
@@ -126,6 +135,8 @@ export const ExpenseInput = z.object({
   amount: Amount,
   paid_from: z.enum([...PAID_FROM, "cash"]),
   paid_from_name: opt(60),
+  /** F3-c: the account picked for "Paid from: Bank" */
+  bank_account_id: z.uuid().optional().nullable(),
   paid_to: opt(100),
   note: opt(300),
   /** "Repeat every month": also saves a repeat expense from this one */
@@ -183,6 +194,8 @@ export async function addOtherExpense(user: OcUser, input: z.infer<typeof Expens
     const t = user.tenantId;
     await bookLock(tx, t);
     checkDay(input.spent_on, await booksStart(tx, t), today);
+    const account = await pickedAccount(tx, t, input.bank_account_id, paidFrom);
+    const paidFromName = account ? account.name : input.paid_from_name || null;
     if (!input.confirm_duplicate) {
       const like = await lookalike(tx, t, input.spent_on, input.amount);
       if (like) throw new HttpError(409, `₹${rupees(paise(input.amount))} on ${input.spent_on} looks like ${like.what} on ${like.date}. Save anyway?`);
@@ -197,7 +210,8 @@ export async function addOtherExpense(user: OcUser, input: z.infer<typeof Expens
           plGroup: input.pl_group,
           amount: input.amount,
           paidFrom,
-          paidFromName: input.paid_from_name || null,
+          paidFromName,
+          bankAccountId: account?.id ?? null,
           paidTo: input.paid_to || null,
           dayOfMonth: Math.min(Number(input.spent_on.slice(8, 10)), 28),
           createdBy: user.userId,
@@ -217,7 +231,8 @@ export async function addOtherExpense(user: OcUser, input: z.infer<typeof Expens
         plGroup: input.pl_group,
         amount: input.amount,
         paidFrom,
-        paidFromName: input.paid_from_name || null,
+        paidFromName,
+        bankAccountId: account?.id ?? null,
         paidTo: input.paid_to || null,
         note: input.note || null,
         repeatId,
@@ -325,7 +340,8 @@ export async function booksPage(user: OcUser, month: string, today = istToday())
       totals: [...totals].map(([group, amount]) => ({ group, amount: rupees(amount) })).sort((a, b) => PL_GROUPS.indexOf(a.group) - PL_GROUPS.indexOf(b.group)),
       total: rupees([...totals.values()].reduce((a, b) => a + b, 0n)),
       due,
-      repeats: repeats.map((r) => ({ id: r.id, name: r.name, group: r.plGroup, amount: r.amount, paid_from: r.paidFrom, paid_from_name: r.paidFromName, paid_to: r.paidTo, day: r.dayOfMonth, active: r.active })),
+      repeats: repeats.map((r) => ({ id: r.id, name: r.name, group: r.plGroup, amount: r.amount, paid_from: r.paidFrom, paid_from_name: r.paidFromName, bank_account_id: r.bankAccountId, paid_to: r.paidTo, day: r.dayOfMonth, active: r.active })),
+      accounts: await tx.select({ id: bankAccounts.id, name: bankAccounts.name, last4: bankAccounts.last4 }).from(bankAccounts).where(and(eq(bankAccounts.tenantId, t), eq(bankAccounts.active, true))).orderBy(asc(bankAccounts.createdAt)),
     };
   });
 }
@@ -359,6 +375,7 @@ export const RepeatInput = z.object({
   amount: Amount,
   paid_from: z.enum(PAID_FROM),
   paid_from_name: opt(60),
+  bank_account_id: z.uuid().optional().nullable(),
   paid_to: opt(100),
   day: z.number().int().min(1).max(28),
 });
@@ -368,9 +385,10 @@ export async function addRepeat(user: OcUser, input: z.infer<typeof RepeatInput>
   requireAccess(user, "books_edit");
   if (paise(input.amount) <= 0n) throw badRequest("The amount must be more than ₹0");
   return withTenant(user.tenantId, async (tx) => {
+    const account = await pickedAccount(tx, user.tenantId, input.bank_account_id, input.paid_from);
     const [r] = await tx
       .insert(repeatExpenses)
-      .values({ tenantId: user.tenantId, name: input.name, plGroup: input.pl_group, amount: input.amount, paidFrom: input.paid_from, paidFromName: input.paid_from_name || null, paidTo: input.paid_to || null, dayOfMonth: input.day, createdBy: user.userId, createdByName: user.name })
+      .values({ tenantId: user.tenantId, name: input.name, plGroup: input.pl_group, amount: input.amount, paidFrom: input.paid_from, paidFromName: account ? account.name : input.paid_from_name || null, bankAccountId: account?.id ?? null, paidTo: input.paid_to || null, dayOfMonth: input.day, createdBy: user.userId, createdByName: user.name })
       .returning();
     await audit(tx, user, "books.repeat_add", r!.id, { name: r!.name, amount: r!.amount, day: r!.dayOfMonth });
     return { id: r!.id };
@@ -383,6 +401,7 @@ export async function editRepeat(user: OcUser, id: string, input: z.infer<typeof
   return withTenant(user.tenantId, async (tx) => {
     const [old] = await tx.select().from(repeatExpenses).where(and(eq(repeatExpenses.tenantId, user.tenantId), eq(repeatExpenses.id, id)));
     if (!old) throw notFound("Repeat expense not found");
+    const account = input.bank_account_id !== undefined ? await pickedAccount(tx, user.tenantId, input.bank_account_id, input.paid_from ?? old.paidFrom) : undefined;
     const [r] = await tx
       .update(repeatExpenses)
       .set({
@@ -391,6 +410,8 @@ export async function editRepeat(user: OcUser, id: string, input: z.infer<typeof
         ...(input.amount !== undefined ? { amount: input.amount } : {}),
         ...(input.paid_from !== undefined ? { paidFrom: input.paid_from } : {}),
         ...(input.paid_from_name !== undefined ? { paidFromName: input.paid_from_name || null } : {}),
+        ...(account !== undefined ? { bankAccountId: account?.id ?? null, ...(account ? { paidFromName: account.name } : {}) } : {}),
+        ...(input.paid_from !== undefined && input.paid_from !== "bank" && input.bank_account_id === undefined ? { bankAccountId: null } : {}),
         ...(input.paid_to !== undefined ? { paidTo: input.paid_to || null } : {}),
         ...(input.day !== undefined ? { dayOfMonth: input.day } : {}),
         ...(input.active !== undefined ? { active: input.active } : {}),
@@ -429,7 +450,7 @@ export async function confirmRepeat(user: OcUser, id: string, input: z.infer<typ
     const n = await nextRef(tx, t);
     const [row] = await tx
       .insert(otherExpenses)
-      .values({ tenantId: t, refNo: n, spentOn: day, plGroup: r.plGroup, amount, paidFrom: r.paidFrom, paidFromName: r.paidFromName, paidTo: r.paidTo, note: null, repeatId: id, repeatMonth: month, createdBy: user.userId, createdByName: user.name })
+      .values({ tenantId: t, refNo: n, spentOn: day, plGroup: r.plGroup, amount, paidFrom: r.paidFrom, paidFromName: r.paidFromName, bankAccountId: r.bankAccountId, paidTo: r.paidTo, note: null, repeatId: id, repeatMonth: month, createdBy: user.userId, createdByName: user.name })
       .returning({ id: otherExpenses.id, amount: otherExpenses.amount });
     await audit(tx, user, "books.expense", row!.id, { ref: oeRef(n), group: PL_GROUP_LABEL[r.plGroup], amount: row!.amount, date: day, ...(r.paidTo ? { paid_to: r.paidTo } : {}), repeat: r.name });
     return { id: row!.id, ref: oeRef(n), amount: row!.amount, spent_on: day, group: r.plGroup };

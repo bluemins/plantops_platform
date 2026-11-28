@@ -1106,3 +1106,29 @@ Owner 2026-11-28: F1 mock-up OK (https://claude.ai/artifact/QLq6ztGnmjQ7WMVxs477
 - **Sales tab bar:** a Books tab for the owner (and support). Business Overview's charts unchanged (F1-i). No
   notifications (F1-j).
 - Tests: `test/pl-lib.test.ts` (29), `test/books.test.ts` (18); guard tests count the four new tables. Sales 1,591; typecheck and `next build` pass. Not yet clicked through in a browser.
+
+## 2026-11-28 — Books F2 + F3: stock prices, stock value, bank accounts (v0.92.0)
+Owner 2026-11-28: F2 + F3 planned together, mock-up OK (https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH), F2-a…F2-j and
+F3-a…F3-f as recommended, migration `0031` and lookup scope `stock_quantities` approved. Plan: `docs/FINANCIALS_PHASE_PLAN.md`
+section 3. SSO token unchanged. Owner only (D3), support reads (logged).
+- **Lookup** `stock_quantities` (Sales → Floor Stock, `src/server/stock-link.ts`): items with section kind, unit, Contents,
+  recipe (bottles per box), the latest count version on or before each asked date, production in a period. Counts only;
+  prices never leave Sales.
+- **Rules** (`src/lib/stock-value.ts`): price per counted unit = latest purchase bill line on or before the date (after its
+  discount, before GST) × bought units per counted unit (Floor Stock's Contents, e.g. 25 kg a packet; or the owner's
+  `stock_factor`); else the owner's typed price; else "made from" (empty bottle ← preform, one step). Finished goods =
+  recipe cost per bottle (damage allowance in) × bottles per box + the owner's extra per box. Stock value = counted units
+  (loose pieces of the second number in) × price; unpriced items listed, never valued. Groups: finished; materials by the
+  linked purchase item's cost group, else the name's guess; returnable jars / dispensers = other.
+- **Migration `0031_books_f2_f3.sql`:** `purchase_items.stock_factor` (+ UPDATE); `stock_prices` (typed / extra, from a date,
+  latest wins); `opening_stock` (per group on the start date); `bank_accounts` (last 4 digits only; UPDATE name / kind /
+  active); `bank_balances` (opening on the day before the start, then month ends; a correction = new row with a reason);
+  `bank_balance_files`; `bank_account_id` on other / repeat expenses. FORCE RLS, no DELETE.
+- **Screens:** Books → Stock prices (`/books/stock`: link with a name suggestion, "1 bundle = N rolls", typed price, extra
+  per box, filter "No price yet"), Stock value (`/books/stock/value?d=`, by group, CSV, opening stock form), Bank accounts
+  (`/books/bank`: add, month-end balance with statement copy, correction with a reason, "N months not typed", switch
+  off). "Paid from: Bank" on other / repeat expenses picks an account.
+- **P&L:** cost of goods = opening + bought − closing for a month with the stock known at both ends (a count at most 6 days
+  before the day, or the typed opening stock on the start date); else what was bought, and "Before you trust this" says
+  which months; unpriced counted items listed.
+- Tests: `test/stock-value-lib.test.ts` (9), `test/books-stock-bank.test.ts` (9); guard tests count the five tables. Sales 1,609, Floor Stock 210, platform 454; typecheck and `next build` pass for all three. Not yet clicked through in a browser.

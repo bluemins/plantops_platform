@@ -16,6 +16,11 @@ export type PlFacts = {
   costs: PlCost[];
   writeOffs: { date: string; amount: bigint }[];
   salary: PlSalary;
+  /**
+   * Books F2: the stock value at the END of a day (null = not known: no fresh count, no price). When a month has a value
+   * on the day before it starts and on its last day, cost of goods = opening + bought − closing (what was used).
+   */
+  stockAt?: (day: string) => bigint | null;
 };
 
 export type PlColumn = { key: string; label: string; from: string; to: string };
@@ -52,6 +57,9 @@ export type Pl = {
   columns: PlColumn[];
   sales: PlRow;
   cogs: PlRow[];
+  /** F2: stock at the start and end of each month (null = not known; that month's cost of goods = what was bought) */
+  openingStock: PlRow;
+  closingStock: PlRow;
   cogsTotal: PlRow;
   gross: PlRow;
   /** gross profit as % of sales per column (one decimal), null without sales */
@@ -70,6 +78,9 @@ export type Pl = {
     noPower: string[];
     /** Zoho purchase lines without an item: counted by the name's guess */
     guessedLines: number;
+    /** F2: month keys whose cost of goods is what was used (stock known at both ends) / only what was bought */
+    stockUsed: string[];
+    stockNotKnown: string[];
   };
 };
 
@@ -100,7 +111,22 @@ export function buildPl(f: PlFacts, from: string, to: string): Pl {
   const groupRow = (g: PlGroup | "unsorted", label: string) => row(g, label, byGroup.get(g) ?? zeros());
 
   const cogs = COGS_GROUPS.map((g) => groupRow(g, LABELS[g]));
-  const cogsTotal = row("cogs_total", "Cost of goods", columns.map((_, i) => cogs.reduce((a, r) => a + (r.values[i] as bigint), 0n)));
+  const dayBefore = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const open = columns.map((c) => f.stockAt?.(dayBefore(c.from)) ?? null);
+  const close = columns.map((c) => f.stockAt?.(c.to) ?? null);
+  const used = columns.map((_, i) => open[i] !== null && close[i] !== null);
+  const openingStock: PlRow = { id: "opening_stock", label: "Opening stock", values: open.map((v, i) => (used[i] ? v : null)), total: null };
+  const closingStock: PlRow = { id: "closing_stock", label: "Closing stock", values: close.map((v, i) => (used[i] ? v : null)), total: null };
+  // the period's own opening / closing for the Total column, only when every month is known
+  if (used.length && used.every(Boolean)) {
+    openingStock.total = open[0]!;
+    closingStock.total = close[close.length - 1]!;
+  }
+  const cogsTotal = row(
+    "cogs_total",
+    "Cost of goods",
+    columns.map((_, i) => cogs.reduce((a, r) => a + (r.values[i] as bigint), 0n) + (used[i] ? (open[i] as bigint) - (close[i] as bigint) : 0n)),
+  );
   const gross = row("gross", "Gross profit", columns.map((_, i) => sales[i]! - (cogsTotal.values[i] as bigint)));
   const grossPct = columns.map((_, i) => (sales[i]! > 0n ? Number(((gross.values[i] as bigint) * 1000n) / sales[i]!) / 10 : null));
 
@@ -142,6 +168,8 @@ export function buildPl(f: PlFacts, from: string, to: string): Pl {
     columns,
     sales: row("sales", "Sales", sales),
     cogs,
+    openingStock,
+    closingStock,
     cogsTotal,
     gross,
     grossPct,
@@ -156,6 +184,8 @@ export function buildPl(f: PlFacts, from: string, to: string): Pl {
       unsortedNames: [...unsortedNames].sort((a, b) => a.localeCompare(b)),
       noPower: columns.filter((_, i) => !power || power[i] === 0n).map((c) => c.key),
       guessedLines,
+      stockUsed: columns.filter((_, i) => used[i]).map((c) => c.key),
+      stockNotKnown: columns.filter((_, i) => !used[i]).map((c) => c.key),
     },
   };
 }

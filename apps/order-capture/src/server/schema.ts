@@ -682,6 +682,8 @@ export const purchaseItems = oc.table("purchase_items", {
   importId: uuid("import_id"),
   /** cost group (0030, Books F1); null = not sorted yet */
   plGroup: text("pl_group").$type<PlGroup>(),
+  /** 1 counted unit = N bought units (0031, Books F2); null = worked out from Floor Stock's Contents */
+  stockFactor: numeric("stock_factor", { precision: 14, scale: 4 }),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
@@ -1051,6 +1053,8 @@ export const repeatExpenses = oc.table("repeat_expenses", {
   paidTo: text("paid_to"),
   dayOfMonth: integer("day_of_month").notNull(),
   active: boolean("active").notNull().default(true),
+  /** 0031 (F3-c) */
+  bankAccountId: uuid("bank_account_id"),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
@@ -1070,6 +1074,8 @@ export const otherExpenses = oc.table("other_expenses", {
   note: text("note"),
   repeatId: uuid("repeat_id"),
   repeatMonth: date("repeat_month"),
+  /** 0031 (F3-c) */
+  bankAccountId: uuid("bank_account_id"),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
@@ -1080,6 +1086,76 @@ export const otherExpenseFiles = oc.table("other_expense_files", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: uuid("tenant_id").notNull(),
   expenseId: uuid("expense_id").notNull(),
+  storageKey: text("storage_key").notNull(),
+  fileName: text("file_name"),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+// ---------- Books F2 + F3 (0031): typed stock prices, opening stock, bank accounts and balances ----------
+
+export type StockGroup = "raw_material" | "packing" | "consumables" | "finished" | "other";
+export type BankKind = "current" | "savings" | "overdraft" | "cash_credit";
+
+export const stockPrices = oc.table("stock_prices", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  stockItemId: uuid("stock_item_id").notNull(),
+  stockItemName: text("stock_item_name").notNull(),
+  kind: text("kind").$type<"typed" | "extra">().notNull(),
+  fromDate: date("from_date").notNull(),
+  amount: numeric("amount", { precision: 14, scale: 4 }),
+  note: text("note"),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const openingStock = oc.table("opening_stock", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  onDate: date("on_date").notNull(),
+  stockGroup: text("stock_group").$type<StockGroup>().notNull(),
+  value: numeric("value", { precision: 14, scale: 2 }).notNull(),
+  note: text("note"),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const bankAccounts = oc.table("bank_accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  name: text("name").notNull(),
+  last4: text("last4"),
+  kind: text("kind").$type<BankKind>().notNull(),
+  active: boolean("active").notNull().default(true),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const bankBalances = oc.table("bank_balances", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  accountId: uuid("account_id").notNull(),
+  onDate: date("on_date").notNull(),
+  balance: numeric("balance", { precision: 16, scale: 2 }).notNull(),
+  reason: text("reason"),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const bankBalanceFiles = oc.table("bank_balance_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  balanceId: uuid("balance_id").notNull(),
   storageKey: text("storage_key").notNull(),
   fileName: text("file_name"),
   contentType: text("content_type").notNull(),

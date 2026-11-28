@@ -8,7 +8,7 @@
 //   salary     = Attendance's paid months (salary_totals lookup); a month not paid yet is blank, never ₹0
 import { sql } from "drizzle-orm";
 import { paise } from "@/lib/ledger";
-import { buildPl, fyOf, quarterOf, shareBillDifference, type PlCost, type PlSalary } from "@/lib/pl";
+import { buildPl, fyOf, plColumns, quarterOf, shareBillDifference, type PlCost, type PlSalary } from "@/lib/pl";
 import { guessGroup, type PlGroup } from "@/lib/pl-groups";
 import { requireAccess } from "./access";
 import { booksStart } from "./books";
@@ -16,6 +16,7 @@ import { saleFacts } from "./business";
 import { schema, withTenant, type OcTx } from "./db";
 import { istToday } from "./ledger";
 import { fetchSalaryTotals } from "./salary-link";
+import { stockValuesFor } from "./stock";
 import type { OcUser } from "./session";
 
 const P = (s: string | null) => (s === null ? 0n : paise(s));
@@ -109,10 +110,15 @@ async function writeOffFacts(tx: OcTx, t: string, from: string, to: string) {
 export async function profitAndLoss(user: OcUser, p: PlParams) {
   requireAccess(user, "books_view");
   const start = await withTenant(user.tenantId, (tx) => booksStart(tx, user.tenantId));
-  if (!start) return { start: null, from: p.from, to: p.to, clipped: false, pl: null };
+  const none = { state: "off" as const, unpriced: [] as string[] };
+  if (!start) return { start: null, from: p.from, to: p.to, clipped: false, stock: none, pl: null };
   const from = p.from < start ? start : p.from;
-  if (from > p.to) return { start, from, to: p.to, clipped: true, pl: null };
+  if (from > p.to) return { start, from, to: p.to, clipped: true, stock: none, pl: null };
   const salaryAsk = fetchSalaryTotals(user.tenantId, from, p.to);
+  // F2: the stock value on the day before each month and on its last day (Floor Stock's counts × Sales' prices)
+  const dayBefore = (d: string) => new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+  const boundaries = plColumns(from, p.to).flatMap((c) => [dayBefore(c.from), c.to]);
+  const stockAsk = stockValuesFor(user.tenantId, boundaries, start);
   const d = await withTenant(user.tenantId, async (tx) => {
     if (user.isSupport) await tx.insert(schema.supportViews).values({ tenantId: user.tenantId, superAdminId: user.userId, superAdminName: user.name, path: `/reports/pl?from=${from}&to=${p.to}` });
     const sales = (await saleFacts(tx, user.tenantId, from, p.to)).map((s) => ({ date: s.date, before: s.before }));
@@ -120,5 +126,7 @@ export async function profitAndLoss(user: OcUser, p: PlParams) {
   });
   const a = await salaryAsk;
   const salary: PlSalary = a.state === "in" ? { state: "in", months: Object.fromEntries(a.totals.months.map((m) => [m.month, BigInt(m.cost_paise)])) } : { state: a.state };
-  return { start, from, to: p.to, clipped: from !== p.from, pl: buildPl({ ...d, salary }, from, p.to) };
+  const stock = await stockAsk;
+  const stockAt = (day: string) => stock.values.get(day) ?? null;
+  return { start, from, to: p.to, clipped: from !== p.from, stock: { state: stock.state, unpriced: stock.unpriced }, pl: buildPl({ ...d, salary, stockAt }, from, p.to) };
 }

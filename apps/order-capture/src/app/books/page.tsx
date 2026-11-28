@@ -74,7 +74,7 @@ export default async function BooksPageView({ searchParams }: { searchParams: Pr
             </section>
           )}
 
-          {edit && <ExpenseForm today={today} start={b.start} />}
+          {edit && <ExpenseForm today={today} start={b.start} accounts={b.accounts} />}
 
           <section className={card}>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -131,7 +131,7 @@ export default async function BooksPageView({ searchParams }: { searchParams: Pr
           <section className={card}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold">Repeat expenses</h2>
-              {edit && <RepeatForm />}
+              {edit && <RepeatForm accounts={b.accounts} />}
             </div>
             {b.repeats.length === 0 ? (
               <p className="text-sm text-slate-600">None yet. Rent, internet and loan EMIs can be added here (or with &quot;Repeat every month&quot; on an expense).</p>
@@ -145,7 +145,7 @@ export default async function BooksPageView({ searchParams }: { searchParams: Pr
                     </span>
                     <span className="flex items-center gap-3">
                       <span className="font-semibold">{money(r.amount)}</span>
-                      {edit && <RepeatForm repeat={r} />}
+                      {edit && <RepeatForm repeat={r} accounts={b.accounts} />}
                     </span>
                   </li>
                 ))}

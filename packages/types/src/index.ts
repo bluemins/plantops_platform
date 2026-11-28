@@ -492,7 +492,7 @@ export type SupportTokenPayload = z.infer<typeof SupportTokenPayload>;
 // ---------- module-to-module lookups (docs/FIELD_DAY_PHASE_PLAN.md "the lookup ticket") ----------
 
 /** What one module may ask of another, server to server. */
-export const LookupScope = z.enum(["customers", "customer_location", "salary_totals", "day_report", "stock_levels", "stock_answers"]);
+export const LookupScope = z.enum(["customers", "customer_location", "salary_totals", "day_report", "stock_levels", "stock_answers", "stock_quantities"]);
 export type LookupScope = z.infer<typeof LookupScope>;
 /**
  * The only module pairs that may ask each other anything: from → to → scopes. Attendance's field day log reads Sales'
@@ -508,7 +508,9 @@ export const LOOKUPS: Partial<Record<ModuleId, Partial<Record<ModuleId, readonly
     // stock_levels: Plant answers O1 (owner 2026-11-28): the last count's finished-goods closing stock per product
     // stock_answers: Plant answers S1–S4 + the morning report (owner 2026-11-28, P4-a): count status, materials not
     // updated, Can make and days of stock. Counts only: no money, no phones
-    floor_stock: ["day_report", "stock_levels", "stock_answers"],
+    // stock_quantities: Books F2 (owner 2026-11-28, F2-j): items, Contents, recipes, closing on dates, production in a
+    // period, for stock value and the cost of one box. Counts only: Sales keeps the prices
+    floor_stock: ["day_report", "stock_levels", "stock_answers", "stock_quantities"],
     complaint_box: ["day_report"],
     job_applications: ["day_report"],
   },
@@ -592,6 +594,42 @@ export const StockAnswers = z.object({
     .max(500),
 });
 export type StockAnswers = z.infer<typeof StockAnswers>;
+/**
+ * Floor Stock's quantities for Sales' Books F2 (GET /api/plantops/stock-quantities?on=<dates>&from=&to= with a
+ * `stock_quantities` lookup ticket, owner 2026-11-28): every item with its section kind, unit, Contents and recipe (what
+ * one bottle needs, bottles per box), the latest count version on or before each asked date (closing + second number),
+ * and production per item from `from` to `to`. Counts only: no money (prices stay in Sales). Nothing is stored.
+ */
+const MEASURE = z.enum(["pcs", "g", "kg", "ml", "L", "m"]);
+export const StockQuantities = z.object({
+  items: z
+    .array(
+      z.object({
+        item_id: z.uuid(),
+        name: z.string().max(120),
+        section: z.string().max(80),
+        kind: z.enum(["finished", "stock"]),
+        unit: z.string().max(40),
+        second_unit: z.string().max(40).nullable(),
+        sku_id: z.uuid().nullable(),
+        active: z.boolean(),
+        content: z.object({ qty: z.number(), measure: MEASURE, second_is_pieces: z.boolean(), damage_pct: z.number() }).nullable(),
+        recipe: z.object({ per_box: z.number().nullable(), lines: z.array(z.object({ material_item_id: z.uuid(), qty: z.number(), measure: MEASURE })).max(50) }).nullable(),
+      }),
+    )
+    .max(1000),
+  stocks: z
+    .array(
+      z.object({
+        asked: YMD,
+        counted_on: YMD.nullable(),
+        closing: z.array(z.object({ item_id: z.uuid(), qty: z.number(), second: z.number().nullable() })).max(1000),
+      }),
+    )
+    .max(40),
+  production: z.object({ from: YMD.nullable(), to: YMD.nullable(), counted_days: z.number().int().min(0), items: z.array(z.object({ item_id: z.uuid(), qty: z.number() })).max(1000) }),
+});
+export type StockQuantities = z.infer<typeof StockQuantities>;
 export function lookupAllowed(from: ModuleId, to: ModuleId, scope: LookupScope): boolean {
   return LOOKUPS[from]?.[to]?.includes(scope) ?? false;
 }
