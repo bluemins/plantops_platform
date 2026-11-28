@@ -4,9 +4,12 @@ Asked by the owner 2026-11-20: "Balance sheet (cash, receivables, inventory, fix
 P&L (sales, cost of goods sold, operating expenses, taxes, net income). If any data is missing, plan something for the
 owner to enter it, so we get a proper view."
 
-Status: **D1–D8 decided by the owner 2026-11-28 (section 2; D3 changed to owner only; books start 1 Apr 2026).**
-Nothing built. Break-even decisions BE-D1…BE-D6 still open (section 8.3). Mock-ups come before any code (rule: mock-up
-before UI).
+Status: **D1–D8 decided by the owner 2026-11-28 (section 2; D3 changed to owner only; books start 1 Apr 2026).
+BE-D1…BE-D7 decided 2026-11-28 (section 8.3; BE-D2 and BE-D5 changed from the recommendation).** Nothing built.
+Mock-ups come before any code (rule: mock-up before UI).
+
+**Rule for this plan (owner, 2026-11-28):** every decision is written down **with why** it was made (the reason, and
+the effect when the owner chose differently from the recommendation), so the owner can read it later.
 
 **Break-even planner (section 8, owner 2026-11-28): starts once Morning report Phases 4 and 5 are done**
 (`docs/MORNING_REPORT_PHASE_PLAN.md`), built during the morning report's two-week trial (Phase 6, no code). It needs F1
@@ -31,10 +34,11 @@ a new session for it.
 - Mock-up (sample numbers, notes box included): https://claude.ai/artifact/PWfxdTfXEBRgoNHLhsxRvn (not yet OK'd by the
   owner).
 
-**Open:** BE-D1…BE-D6 (section 8.3, each with a recommendation); the owner's OK on the mock-up.
+**Decided 2026-11-28 (second session):** BE-D1…BE-D6 (section 8.3 "Owner's answers", with why).
+**Open:** the owner's OK on the updated mock-up (electricity all per box, 30 days).
 
-**First steps of that session:**
-1. Ask BE-D1…BE-D6 and the mock-up OK (one question at a time, recommendation first).
+**Next steps:**
+1. ~~Ask BE-D1…BE-D6~~ (done); get the OK on the updated mock-up.
 2. Plan **F1** in detail (purchase item kind, expense group → P&L group, Other expenses incl. electricity, rent, EMI as a
    repeat monthly expense), mock-up first, show migration `0028`-style SQL before any code (check the next free Sales
    migration number; others may have been used since).
@@ -165,7 +169,7 @@ SELECT + INSERT only (corrections = new rows / cancel with a reason, like the ca
     other
   - Depreciation (from F4), interest (from F5)
   - **Profit before tax**, income tax paid (F5), **net profit**
-- Migration (Sales `0028`): `purchase_items.kind`, `expense_categories.pl_group`, `other_expenses` (+ cancels).
+- Migration (Sales `0030`, the next free number on 2026-11-28; check again before writing it): `purchase_items.kind`, `expense_categories.pl_group`, `other_expenses` (+ cancels).
 
 ### F2: stock value
 - Floor Stock answers **quantities per item on a date** (latest count version on or before it) and the recipes, through
@@ -231,7 +235,7 @@ SELECT + INSERT only (corrections = new rows / cancel with a reason, like the ca
 
 | When | What | Time |
 |---|---|---|
-| **Once** | CA's 31 Mar 2026 balance sheet → Opening balances; asset list; loans; bank accounts; mark purchase item kinds; check stock prices | ~1–2 hours |
+| **Once** | Opening balances from the owner's figures (no CA balance sheet exists under 44AD, D1); asset list; loans; bank accounts; mark purchase item kinds; check stock prices | ~1–2 hours |
 | **Monthly** | Bank closing balance per account; EMIs; electricity, rent, phone (repeat ones = one tap); GST challan | ~10–15 min |
 | **When it happens** | Asset bought / sold; income tax paid; owner takes money from the bank | a minute each |
 | **Daily** | Nothing new (bills, purchases, cash book, stock count as today) | — |
@@ -239,7 +243,7 @@ SELECT + INSERT only (corrections = new rows / cancel with a reason, like the ca
 ---
 
 ## 5. Approvals needed before building
-- Sales migrations `0028`–`0033` (new tables + two columns), shown first per phase.
+- Sales migrations from `0030` (new tables + two columns), shown first per phase.
 - Platform `LOOKUPS`: Sales → Floor Stock `stock_quantities`, Sales → Attendance `advances_open`.
 - No platform schema, no SSO token change. No new service.
 
@@ -262,8 +266,8 @@ cost. If I add the unit costing, I want something to tell me how to plan next mo
 **Priority (owner, 2026-11-28): starts once Morning report Phases 4 and 5 are done** (`docs/MORNING_REPORT_PHASE_PLAN.md`),
 during the morning report's two-week trial. Its blockers (section 8.4) are built first, in that order.
 
-Status: **planned, mock-up made (sample numbers, with the owner's notes box), waiting for the owner's OK and decisions
-BE-D1…BE-D6 (BE-D7 decided).** Nothing built.
+Status: **planned; BE-D1…BE-D7 decided 2026-11-28 (8.3); mock-up being updated for BE-D2 / BE-D5, then the owner's
+OK.** Nothing built.
 Mock-up: https://claude.ai/artifact/PWfxdTfXEBRgoNHLhsxRvn
 
 ### 8.1 What it answers
@@ -293,7 +297,7 @@ Top to bottom, as in the mock-up:
    ₹2 more on a product; call the shops that are late to reorder (from "Buying & paying"); material prices that went up
    (with the purchase bill). A line says how much of the gap they close together.
 6. **Try a plan:** sliders for price change, extra boxes a day, material prices %, fixed costs; break-even and next month's
-   result recalculated in the browser. Nothing saved (BE-D7).
+   result recalculated in the browser; saved with the note (6b, BE-D7).
 6b. **Your notes for <month>** (owner, 2026-11-28): a text box (≤ 1,000 characters) for what the numbers can't know:
    festivals, a van in repair, an agreed price, a big order coming. **Save <month> plan** stores the note together with the
    slider values. The note is shown at the top of the page all month and in a month-end line ("You planned 9,040 boxes;
@@ -317,6 +321,19 @@ Plant answers later gets a card from it ("Am I on the way to break even this mon
 | BE-D6 | Per-day staff | **Counted per box** (their pay last month ÷ boxes made); monthly and fixed staff are fixed | Per-day staff come when there's work, so they move with production. |
 | BE-D7 | Save plans? | **Yes, decided by the owner's notes box (2026-11-28):** one saved plan per month = the owner's note + the slider values, a new version on each save (old ones kept); month end compares planned with sold | The note is only useful if it is kept with the plan it explains. |
 
+**Owner's answers (2026-11-28), with why** (so the reason can be read later):
+
+| # | Decided | Why |
+|---|---|---|
+| BE-D1 | **As recommended:** PlantOps sets a starting guess per expense group (monthly / fixed staff salary, rent, EMI, phone, office = fixed; materials, diesel, per-day staff, **electricity** = per box, see BE-D2); the owner changes any group once in the planner settings. | Most plants split costs the same way, so the owner only corrects the odd group instead of setting every one. Kept changeable because a plant's own case (e.g. a rented van paid per trip) can differ. |
+| BE-D2 | **Changed from the recommendation: whole electricity bill ÷ boxes made that month** (Floor Stock production). No fixed / demand charge is typed and electricity has no fixed part. | The owner chose the simpler rule: nothing extra to type, one number from the bill. Effect to know: in a month with low production the electricity per box looks higher (the fixed charge is spread over fewer boxes), and break-even boxes come out a little lower than with a split. Owner's own reason: _to add if the owner gives one_. |
+| BE-D3 | **As recommended:** headline uses the **full EMI** (cash break-even), plus a small profit break-even line (interest + depreciation) once F4 / F5 exist. | The owner's question is "can I pay everything going out next month", and the principal repaid is real money leaving the business. The profit line keeps the accountant's view available without making it the headline. |
+| BE-D4 | **As recommended:** last full month's product mix and selling prices (bill values ÷ boxes per product); materials at the latest purchase rate. | Simple and close to next month; what customers actually paid is truer than the Rates list; the sliders cover changes the owner expects. |
+| BE-D5 | **Changed from the recommendation: 30 working days** (every day). Used only for the "a day" figures. | The plant runs every day, so per-day targets are the month ÷ 30. Owner's own reason: _to add if the owner gives one_. |
+| BE-D6 | **As recommended:** per-day staff counted **per box** (their pay last month ÷ boxes made); monthly and fixed staff are fixed. | Per-day staff come when there is work, so their cost moves with production. Needs Attendance's salary totals split by pay type (asked before building, 8.4 item 4). |
+
+Mock-up: the owner asked for it to be updated with BE-D2 and BE-D5 first, then checked again (2026-11-28).
+
 ### 8.4 Dependency blockers (build order)
 
 | Order | Blocker | Why the planner needs it | Where |
@@ -333,7 +350,8 @@ Not blockers: selling prices and boxes sold (Sales bills), recipes ("Can make"),
 shops (Receivables, Buying & paying) all exist.
 
 ### 8.5 Approvals needed (asked before building)
-- Sales migration for the planner settings: expense group → fixed / per box, electricity fixed charge, working days (one
+- Sales migration for the planner settings: expense group → fixed / per box, working days (default 30, BE-D5; no
+  electricity fixed charge since BE-D2) (one
   small table, FORCE RLS, SELECT + INSERT, history by date), and **`breakeven_plans`** (plant, month, owner's note ≤ 1,000
   characters, slider values, saved by / at; a new row per save, FORCE RLS, SELECT + INSERT only). Shown first.
 - Attendance's salary-totals answer gains the per staff type split (no Attendance schema change expected).
