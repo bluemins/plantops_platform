@@ -1,6 +1,7 @@
 // Drizzle table definitions mirroring db/migrations/*.sql (the SQL files are the source of truth).
 // Money and rates are numeric in the database and strings here ("140.00"), so no paisa is lost to rounding.
 import type { BillTerms } from "@/lib/ledger";
+import type { PaidFrom, PlGroup } from "@/lib/pl-groups";
 import { bigint, boolean, date, integer, jsonb, numeric, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const oc = pgSchema("order_capture");
@@ -679,6 +680,8 @@ export const purchaseItems = oc.table("purchase_items", {
   stockItemId: uuid("stock_item_id"),
   zohoItemId: text("zoho_item_id"),
   importId: uuid("import_id"),
+  /** cost group (0030, Books F1); null = not sorted yet */
+  plGroup: text("pl_group").$type<PlGroup>(),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
@@ -797,6 +800,8 @@ export const expenseCategories = oc.table("expense_categories", {
   name: text("name").notNull(),
   sort: integer("sort").notNull().default(0),
   active: boolean("active").notNull().default(true),
+  /** cost group (0030, Books F1); null = not sorted yet */
+  plGroup: text("pl_group").$type<PlGroup>(),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
@@ -1019,6 +1024,67 @@ export const vanCreditPosts = oc.table("van_credit_posts", {
   outcome: text("outcome").$type<"billed" | "turned_down">().notNull(),
   billId: uuid("bill_id"),
   reason: text("reason"),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+// ---------- Books F1 (0030, docs/FINANCIALS_PHASE_PLAN.md): start date, repeat and other expenses, their copies ----------
+
+export const booksSettings = oc.table("books_settings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  startDate: date("start_date").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const repeatExpenses = oc.table("repeat_expenses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  name: text("name").notNull(),
+  plGroup: text("pl_group").$type<PlGroup>().notNull(),
+  amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+  paidFrom: text("paid_from").$type<PaidFrom>().notNull(),
+  paidFromName: text("paid_from_name"),
+  paidTo: text("paid_to"),
+  dayOfMonth: integer("day_of_month").notNull(),
+  active: boolean("active").notNull().default(true),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+export const otherExpenses = oc.table("other_expenses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  refNo: integer("ref_no").notNull(),
+  spentOn: date("spent_on").notNull(),
+  plGroup: text("pl_group").$type<PlGroup>().notNull(),
+  amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+  paidFrom: text("paid_from").$type<PaidFrom>().notNull(),
+  paidFromName: text("paid_from_name"),
+  paidTo: text("paid_to"),
+  note: text("note"),
+  repeatId: uuid("repeat_id"),
+  repeatMonth: date("repeat_month"),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  ...cancelCols,
+});
+
+export const otherExpenseFiles = oc.table("other_expense_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  expenseId: uuid("expense_id").notNull(),
+  storageKey: text("storage_key").notNull(),
+  fileName: text("file_name"),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),

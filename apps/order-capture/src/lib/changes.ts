@@ -150,6 +150,21 @@ export function describeChange(action: string, details: Record<string, unknown>)
       return `Turned down a van "not paid" line of ₹${show(details.amount)} for ${show(details.customer)}: ${show(details.reason)}`;
     case "export.csv":
       return `Exported the orders (CSV, ${plural(details.orders, "order")}, ${plural(details.lines, "line")})`;
+    // Books F1 (docs/FINANCIALS_PHASE_PLAN.md)
+    case "books.start":
+      return `Books start date set to ${show(details.start_date)}${details.was ? ` (was ${show(details.was)})` : ""}`;
+    case "books.sort":
+      return `Sorted ${show(details.kind)} "${show(details.name)}" into ${show(details.group)}${details.was ? ` (was ${show(details.was)})` : ""}`;
+    case "books.expense":
+      return `Other expense ${show(details.ref)}: ${show(details.group)} ₹${show(details.amount)} on ${show(details.date)}${details.paid_to ? ` (${show(details.paid_to)})` : ""}${details.repeat ? `, repeat "${show(details.repeat)}"` : ""}`;
+    case "books.expense_cancel":
+      return `Other expense ${show(details.ref)} (₹${show(details.amount)}) cancelled: ${show(details.reason)}`;
+    case "books.expense_copy":
+      return `Added a bill copy (${show(details.type)}) to other expense ${show(details.ref)}`;
+    case "books.repeat_add":
+      return `Added repeat expense "${show(details.name)}": ₹${show(details.amount)} on day ${show(details.day)} each month`;
+    case "books.repeat_edit":
+      return `Repeat expense "${show(details.name)}": ₹${show(details.amount)} on day ${show(details.day)}${details.active === false ? ", switched off" : ""}`;
     default:
       return action;
   }

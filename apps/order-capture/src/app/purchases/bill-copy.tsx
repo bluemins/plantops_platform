@@ -17,7 +17,8 @@ const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} M
 const isPdf = (f: File) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 
 /** Sends the picked copy to a saved bill; returns an error text for the first file that failed, else null. */
-export async function sendCopy(billId: string, pick: CopyPick): Promise<string | null> {
+/** `url` = where the files go (default: the purchase bill; Books F1 sends other expense copies to its own address). */
+export async function sendCopy(billId: string, pick: CopyPick, url = `/api/purchases/bills/${billId}/files`, savedWhat = "The bill"): Promise<string | null> {
   const parts: { body: Blob; name: string; type: string }[] = [];
   if (pick.kind === "pdf") parts.push({ body: pick.file, name: pick.file.name, type: "application/pdf" });
   if (pick.kind === "photos") {
@@ -30,8 +31,8 @@ export async function sendCopy(billId: string, pick: CopyPick): Promise<string |
     }
   }
   for (const p of parts) {
-    const res = await fetch(`/api/purchases/bills/${billId}/files?name=${encodeURIComponent(p.name.slice(0, 200))}`, { method: "POST", headers: { "content-type": p.type }, body: p.body }).catch(() => null);
-    if (!res) return "No connection. The bill is saved; add the copy again on this page.";
+    const res = await fetch(`${url}?name=${encodeURIComponent(p.name.slice(0, 200))}`, { method: "POST", headers: { "content-type": p.type }, body: p.body }).catch(() => null);
+    if (!res) return `No connection. ${savedWhat} is saved; add the copy again on this page.`;
     if (res.status === 401) {
       window.location.reload();
       return "Please log in again";

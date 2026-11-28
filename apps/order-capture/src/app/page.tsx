@@ -51,7 +51,7 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
   return (
     <div className="space-y-4">
       <Header user={user} plant={plant} />
-      <SectionTabs current="orders" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} calls={can(user, "calls_view")} cash={can(user, "cash_view")} />
+      <SectionTabs books={can(user, "books_view")} current="orders" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} calls={can(user, "calls_view")} cash={can(user, "cash_view")} />
       {can(user, "accounts_desk") && (
         <a href="/accounts" className="flex min-h-12 items-center justify-between rounded-xl border border-(--brand) bg-white px-4 font-semibold text-(--brand)">
           Accounts desk <span aria-hidden="true">→</span>

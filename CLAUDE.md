@@ -2562,3 +2562,14 @@ RLS, SELECT + INSERT only); `POST /api/cron/morning-report` (cron-job.org row 15
 `order_capture.morning_report` (owners, push); page `/reports/answers/morning`. Copy has no ₹, phones or staff names.
 SSO token unchanged. Tests: Sales 1,531, Floor Stock 208, platform 453; typecheck and builds pass. Not yet checked on
 `pnpm dev` in a browser. **Deploy:** Sales migration `0029`, then Floor Stock → platform → Sales, then cron row 15.
+
+### 2026-11-28 — Books F1: other expenses, cost groups, Profit & Loss (v0.91.0) — built, not deployed
+Owner 2026-11-28: break-even planner decisions BE-D1…BE-D18 recorded with why, mock-up OK; F1 mock-up OK
+(https://claude.ai/artifact/QLq6ztGnmjQ7WMVxs477wc), F1-a…F1-j as recommended, migration approved. Plan
+`docs/FINANCIALS_PHASE_PLAN.md` (section 3 "F1 in detail", section 8 break-even). Sales: **Books** tab (owner only, D3;
+support reads, logged): start date (plant 001: 1 Apr 2026), other expenses paid from bank / UPI / card (cash refused →
+cash book; "looks like PB-… Save anyway?"), repeat expenses confirmed once a month, bill copies, **Sort your costs** (one
+list of cost groups with a starter guess); **Reports → Profit & Loss** by month (salary from Attendance, blank when not
+paid, never ₹0; stock change from F2; depreciation / interest from F4 / F5). Sales migration `0030_books_f1.sql` (two
+`pl_group` columns, four new tables, FORCE RLS, no DELETE). Platform and SSO token unchanged. Notes:
+`apps/order-capture/NOTES.md`. Tests: Sales 1,591; build passes; not yet clicked through in a browser. **F2 + F3 planned together** (mock-up https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH), waiting for the owner.

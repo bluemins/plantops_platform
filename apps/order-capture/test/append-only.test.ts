@@ -228,12 +228,22 @@ describe("append-only for order_app", () => {
       `update order_capture.jar_month_lines set action = 'billed'`,
       `update order_capture.jar_month_lines set sheet_due = 1`,
       `update order_capture.jar_imports set kind = 'month', month = '2026-01-01'`,
+      // Books F1 (0030): the start date never changes (a new row); an other expense only gets its cancel columns; a
+      // repeat keeps who made it; copies never change
+      `update order_capture.books_settings set start_date = '2026-01-01' where id = '${ids.bstart}'`,
+      `update order_capture.other_expenses set amount = 1 where id = '${ids.oexp}'`,
+      `update order_capture.other_expenses set spent_on = '2026-01-01' where id = '${ids.oexp}'`,
+      `update order_capture.other_expenses set pl_group = 'other' where id = '${ids.oexp}'`,
+      `update order_capture.other_expenses set repeat_month = '2026-12-01' where id = '${ids.oexp}'`,
+      `update order_capture.repeat_expenses set created_by_name = 'X' where id = '${ids.brepeat}'`,
+      `update order_capture.other_expense_files set storage_key = 'x' where id = '${ids.ofile}'`,
+      `update order_capture.purchase_items set name = name, created_by_name = 'X' where id = '${ids.pitem}'`,
     ];
   };
 
   it("refuses every DELETE, TRUNCATE and locked UPDATE (each statement listed)", async () => {
     const list = refusedStatements();
-    expect(list.length).toBe(87 + 14 + 19 + 2 + 11 + 6 + 9 + 8 + 6 + 4 + 6 + 4 + 5 + 4 + 6 + 14 + 16 + 8 + 9 + 8 + 9 + 8 + 6 + 4 + 8 + 2 + 3 + 3 + 4 + 2 + 4); // + morning_reports, morning_report_marks (delete, truncate) (0029); + purchase_bill_files (delete, truncate) and 2 locked updates (0026); + customer_brand_changes (delete, truncate) and 1 locked update (0024); + jar_month_lines (delete, truncate) and 3 locked updates (0021); + the two Attendance-link tables (delete, truncate) and 8 locked updates (0020); + the four van tables (delete, truncate) and 6 locked updates (0019); + the four 20 L / collection tables (delete, truncate) and 9 locked updates (0018); + the four cash book tables (delete, truncate) and 9 locked cash updates (0017); // + the seven purchase tables (delete, truncate) and 16 locked purchase updates (0016); + the seven ledger tables (delete, truncate) and 19 locked ledger updates (0008); bill_settings (delete, truncate) and 11 locked bill-field updates (0009); the three customer tables (delete, truncate) and 9 locked updates (0010), and the customer's phone is no longer locked (the owner may change it, D3); the four Drop tables (delete, truncate) and 6 locked updates (0012) // + payment_promises: DELETE, TRUNCATE
+    expect(list.length).toBe(87 + 14 + 19 + 2 + 11 + 6 + 9 + 8 + 6 + 4 + 6 + 4 + 5 + 4 + 6 + 14 + 16 + 8 + 9 + 8 + 9 + 8 + 6 + 4 + 8 + 2 + 3 + 3 + 4 + 2 + 4 + 8 + 8); // + the four Books tables (delete, truncate) and 8 locked updates (0030) // + morning_reports, morning_report_marks (delete, truncate) (0029); + purchase_bill_files (delete, truncate) and 2 locked updates (0026); + customer_brand_changes (delete, truncate) and 1 locked update (0024); + jar_month_lines (delete, truncate) and 3 locked updates (0021); + the two Attendance-link tables (delete, truncate) and 8 locked updates (0020); + the four van tables (delete, truncate) and 6 locked updates (0019); + the four 20 L / collection tables (delete, truncate) and 9 locked updates (0018); + the four cash book tables (delete, truncate) and 9 locked cash updates (0017); // + the seven purchase tables (delete, truncate) and 16 locked purchase updates (0016); + the seven ledger tables (delete, truncate) and 19 locked ledger updates (0008); bill_settings (delete, truncate) and 11 locked bill-field updates (0009); the three customer tables (delete, truncate) and 9 locked updates (0010), and the customer's phone is no longer locked (the owner may change it, D3); the four Drop tables (delete, truncate) and 6 locked updates (0012) // + payment_promises: DELETE, TRUNCATE
     for (const stmt of list) expect(await dbError(asApp(t, stmt)), stmt).toMatch(/permission denied/);
   });
 

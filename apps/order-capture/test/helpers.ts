@@ -194,17 +194,25 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
   const jmonth = await one(`insert into order_capture.jar_imports (tenant_id, kind, month, file_name, total_due, imported_by, imported_by_name) values ('${tenantId}', 'month', '2026-11-01', 'nov.xlsx', 0, '${who}', 'Sujata') returning id`);
   const jline = await one(`insert into order_capture.jar_month_lines (tenant_id, import_id, jar_customer_id, customer_id, source_ref, sheet_due, plantops_due, action)
     values ('${tenantId}', '${jmonth}', '${jar}', '${customer}', '3324', 360, 360, 'matches') returning id`);
-  return { pfile, jmonth, jline, asend, spend, ventry, vrep, vline, vcredit, vpost, jimp, obill, jar, coll, cline, cpost, ecat, van, centry, cclose, pimp, vendor, pitem, pbill, pline, vpay, valloc, device, push, poll, answer, redemption, who, sku500, sku1l, rate, customer, order, line, event, outbox, message, consent, ring, attended, ignored, imp, contact, zohoBill, billLine, bill, payment, allocation, adjustment, comment, person, location };
+  // Books F1 (0030): the start date, a repeat expense, its month's other expense, a bill copy
+  const bstart = await one(`insert into order_capture.books_settings (tenant_id, start_date, created_by, created_by_name) values ('${tenantId}', '2026-04-01', '${who}', 'Sujata') returning id`);
+  const brepeat = await one(`insert into order_capture.repeat_expenses (tenant_id, name, pl_group, amount, paid_from, day_of_month, created_by, created_by_name)
+    values ('${tenantId}', 'Rent', 'rent', 20000, 'bank', 5, '${who}', 'Sujata') returning id`);
+  const oexp = await one(`insert into order_capture.other_expenses (tenant_id, ref_no, spent_on, pl_group, amount, paid_from, repeat_id, repeat_month, created_by, created_by_name)
+    values ('${tenantId}', 1, '2026-11-05', 'rent', 20000, 'bank', '${brepeat}', '2026-11-01', '${who}', 'Sujata') returning id`);
+  const ofile = await one(`insert into order_capture.other_expense_files (tenant_id, expense_id, storage_key, file_name, content_type, size_bytes, sha256, created_by, created_by_name)
+    values ('${tenantId}', '${oexp}', 'tenant/${tenantId}/${randomUUID()}', 'rent.pdf', 'application/pdf', 100, '${"b".repeat(64)}', '${who}', 'Sujata') returning id`);
+  return { bstart, brepeat, oexp, ofile, pfile, jmonth, jline, asend, spend, ventry, vrep, vline, vcredit, vpost, jimp, obill, jar, coll, cline, cpost, ecat, van, centry, cclose, pimp, vendor, pitem, pbill, pline, vpay, valloc, device, push, poll, answer, redemption, who, sku500, sku1l, rate, customer, order, line, event, outbox, message, consent, ring, attended, ignored, imp, contact, zohoBill, billLine, bill, payment, allocation, adjustment, comment, person, location };
 }
 
 /** The tables in the order_capture schema (the guard tests compare against this list). */
 export const TABLES = [
   "app_access_changes", "app_devices", "app_login_codes", "app_phone_changes", "app_push_outbox", "app_sessions",
-  "attendance_sends", "audit_log", "bill_adjustments", "bill_lines", "bill_settings", "bills", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
-  "expense_categories", "ignored_number_changes", "jar_customers", "jar_imports", "jar_month_lines", "morning_report_marks", "morning_reports", "notification_outbox", "order_events", "order_lines", "orders", "payment_allocations",
+  "attendance_sends", "audit_log", "bill_adjustments", "bill_lines", "bill_settings", "bills", "books_settings", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
+  "expense_categories", "ignored_number_changes", "jar_customers", "jar_imports", "jar_month_lines", "morning_report_marks", "morning_reports", "notification_outbox", "order_events", "order_lines", "orders", "other_expense_files", "other_expenses", "payment_allocations",
   "payment_promises", "payments", "points_redemptions", "points_settings", "poll_answers", "polls", "product_rates",
   "purchase_bill_files", "purchase_bill_lines", "purchase_bills", "purchase_imports", "purchase_items",
-  "reminder_groups", "staff_cash_spends", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "zoho_contacts", "zoho_imports",
+  "reminder_groups", "repeat_expenses", "staff_cash_spends", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "zoho_contacts", "zoho_imports",
 ];
 
 /**

@@ -1077,3 +1077,32 @@ migration `0029` approved. SSO token unchanged.
   links, Useful / Not useful (`POST /api/answers/morning/mark`, owner only), Copy as WhatsApp, the last 14 mornings.
   Button on Plant answers.
 - Tests: `test/answers-stock.test.ts` (8), `test/morning-report.test.ts` (10); guard tests count the two tables. Sales 1,531.
+
+## 2026-11-28 — Books F1: other expenses, sorting costs, Profit & Loss (v0.91.0)
+Owner 2026-11-28: F1 mock-up OK (https://claude.ai/artifact/QLq6ztGnmjQ7WMVxs477wc), F1-a…F1-j as recommended, migration
+`0030` approved. Plan: `docs/FINANCIALS_PHASE_PLAN.md` section 3 "F1 in detail". SSO token, platform and lookups unchanged.
+- **Who (D3):** owner only (`books_view` / `books_edit` in `src/server/access.ts`); PlantOps support reads, page and file
+  views logged. Accounts, Order desk, plant staff, Store keepers: 403.
+- **Migration `0030_books_f1.sql`:** `pl_group` on `purchase_items` and `expense_categories` (+ UPDATE on that column);
+  new `books_settings` (start date, latest row wins), `repeat_expenses` (UPDATE on its fields + `active`),
+  `other_expenses` (OE-0001…, cancel columns only; unique index = one entry per repeat per month), `other_expense_files`;
+  FORCE RLS, `order_app` SELECT + INSERT, no DELETE.
+- **Cost groups** (`src/lib/pl-groups.ts`): one list everywhere; starter guess from a name (`guessGroup`, machines before
+  bottles, membranes before chemicals). A guess counts only once the owner presses Save all on Books → Sort your costs.
+  Zoho purchase lines without an item can't be sorted, so the name's guess counts for them (said on the P&L).
+- **Books** (`/books`, `src/server/books.ts`): start date; Due this month (repeat expenses, Confirm with the amount
+  changeable); + Other expense (cash refused → cash book; not before the start date, not in the future; the same amount
+  within 3 days in the cash book, a purchase bill or another other expense → 409 "Save anyway?"; "Repeat every month"
+  saves the repeat too; bill copy through the purchase-bill copy picker, `/api/books/expenses/:id/copies`, served at
+  `/books/files/:id`); month list with group totals and CSV (`/api/books/csv`); cancel with a reason; repeat expenses
+  (add / change / switch off). Bill copies count in the plan's Sales storage (`storageUsedBytes`).
+- **Profit & Loss** (`/reports/pl`, `src/server/pl.ts` + pure `src/lib/pl.ts`; also on Reports → Business Overview): a
+  column per month, clipped to the start date. Sales = `saleFacts`; cost of goods = raw material / packing / consumables
+  (a purchase bill's discount / rounding shared over its lines, `shareBillDifference`); running costs = salary
+  (Attendance's paid months via `salary_totals`; not paid = blank, never ₹0; Attendance off = left out and said), the
+  running groups, Bad debts (write-off adjustments), Not sorted yet; Equipment / Loan EMI below the profit. "Before you
+  trust this" lists unsorted costs, months without Power, salary months missing, stock change not counted (F2),
+  depreciation / interest / tax later (F4 / F5). CSV `/api/reports/pl`, print.
+- **Sales tab bar:** a Books tab for the owner (and support). Business Overview's charts unchanged (F1-i). No
+  notifications (F1-j).
+- Tests: `test/pl-lib.test.ts` (29), `test/books.test.ts` (18); guard tests count the four new tables. Sales 1,591; typecheck and `next build` pass. Not yet clicked through in a browser.

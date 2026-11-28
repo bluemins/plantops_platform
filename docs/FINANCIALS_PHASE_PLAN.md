@@ -42,7 +42,8 @@ salesperson split later) and the **build phases BE1–BE5 (section 8.4b)**.
 **Owner 2026-11-28:** mock-up OK (v8); BE-D11 and BE-D12's split rule / 30 % limit **as recommended**.
 **F1 planned in detail** (section 3, "F1 in detail"): decisions F1-a…F1-j, migration `0030` draft, screens, tests.
 F1 mock-up: https://claude.ai/artifact/QLq6ztGnmjQ7WMVxs477wc
-**Open:** F1 mock-up OK, F1-a…F1-j OK, migration `0030` approval; then build F1.
+**Owner 2026-11-28:** F1 mock-up OK, F1-a…F1-j as recommended, migration `0030` approved → **F1 being built** (Sales v0.91.0).
+**F2 + F3 planned together** (section 3, "F2 + F3 in detail"): decisions F2-a…F2-j, F3-a…F3-f, migration `0031` draft, mock-up https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH. **Open:** the owner's OK on those, the mock-up, the migration and the `stock_quantities` lookup scope.
 
 **Next steps:**
 1. ~~Ask BE-D1…BE-D6~~ (done); get the OK on the updated mock-up.
@@ -284,6 +285,72 @@ FORCE RLS guard; CSV.
 
 **Release:** Sales v0.91.0 (migration first). Owner afterwards: set the start date, sort the costs (accept the guesses),
 add rent / internet / EMI as repeat expenses, enter April–November electricity bills.
+
+### F2 + F3 in detail (planned together, owner 2026-11-28: "F2 and F3 start together for planning")
+
+**Goal:** the value of the stock on any date (so the P&L's cost of goods = what was **used**, not what was bought) and the
+**cost of one box** (the Break-even planner's main input), plus the bank balance at each month end (Balance Sheet in F6,
+the planner's cash card, Month close in F7). Built as one release because both are "owner types a little each month".
+
+**What exists:** Floor Stock counts every item each evening (closing + production), with Contents (1 pkt = 25 kg) and
+Recipes (what one bottle needs) and a damage allowance; Sales has purchase items with rates on purchase bills, and an
+unused `purchase_items.stock_item_id` column (0016, UPDATE granted). Prices never go to Floor Stock (Store keepers must
+not see them).
+
+**F2 / F3 decisions (my recommendation first, with why; waiting for the owner's OK):**
+
+| # | Question | Recommended | Why |
+|---|---|---|---|
+| F2-a | How a purchase item meets a Floor Stock item | **Owner links them on Books → Stock prices** (one Floor Stock item per purchase item; several purchase items may point at one stock item, e.g. two preform vendors), with a suggested match by name | The link is the only way a price can reach a counted item; a suggestion makes it a tap. Kept in Sales, so Floor Stock never sees prices. |
+| F2-b | Different units (bought per kg, counted per packet) | **Worked out from Floor Stock's Contents** when the purchase unit is the content measure (kg, g, pcs, L, ml, m): price per packet = rate per kg × 25. Otherwise the owner types "1 counted unit = N bought units" once. | Contents already hold the size of a packet; only odd units need typing. |
+| F2-c | Which price | **The latest purchase bill line on or before the date** (rate after its line discount, before GST); the page names the bill ("₹2.12, PB-0046, 12 Nov") | GST is claimed back on GST bills; the latest rate is what the next purchase costs; naming the bill makes it checkable. |
+| F2-d | Items with no purchase (opening stock, gifts, items bought in cash) | **Owner types a price, from a date** (kept as history; a new price is a new row) | Rare; the history keeps old values right. |
+| F2-e | Finished goods | **Recipe cost per box** (materials × their price, plus the damage allowance, × bottles per box) **+ an optional extra per box** (power, labour) the owner may type | The recipe already exists ("Can make"); the extra lets the owner value boxes closer to their real cost without PlantOps guessing. |
+| F2-f | Which count on a date | **The latest count version on or before that date**; the page says which date was used ("count of 31 Oct") | Counts are end of day; a missing day uses the one before, never a guess. |
+| F2-g | Items left out | Items with **no price** (returnable jars, dispensers, anything not linked or typed) are **not valued** and listed as "no price" | A returnable jar is not stock for sale; listing them keeps nothing hidden. |
+| F2-h | Stock on 1 Apr 2026 (no Floor Stock count then) | **Owner types one opening figure per group** (Raw material, Packing, Consumables, Finished goods), marked "estimate" | Counts started in Oct 2026; a per-group figure is enough for the year's cost of goods. |
+| F2-i | P&L months before the first count | Cost of goods = purchases (as F1) and **said**; from the first month with a count at both ends, cost of goods = opening stock + purchases − closing stock | Honest about what PlantOps knows; no invented stock change. |
+| F2-j | The lookup | New scope **`stock_quantities`** (Sales → Floor Stock): items (name, section kind, unit, second unit, product link, Contents, damage), recipes, and per date the latest closing + production quantities. Counts only, never money. Reused by the Break-even planner (boxes made per month). | Same pattern as `stock_levels` / `stock_answers`; one scope serves F2, BE1 and Plant answers. |
+| F3-a | Bank accounts | **Books → Bank accounts**: name ("SBI current"), last 4 digits, kind (current / savings / overdraft / cash credit), balance on the books' start date | Enough to know each account; no full account number stored. |
+| F3-b | Monthly balance | **The statement's closing balance per account per month end** + optional statement PDF / photo (same storage as bill copies); a correction = a new row with a reason (latest wins) | A few minutes a month (D4); corrections keep history. |
+| F3-c | Linking expenses to an account | Other expenses and repeat expenses get a **pick from the bank accounts** (instead of the typed name) | So F8 (bank import) and the Balance Sheet can later match money to an account; old typed names stay as text. |
+| F3-d | Where it shows | Books → Bank card (each account, last balance, "Oct not typed"), the Break-even cash card, Month close (F7), Balance Sheet (F6) | Every place that needs "money in the bank" reads one number. |
+| F3-e | Transactions | **Not in F3**: no statement lines are stored (that is F8, asked first) | Keeps bank data small and the owner's typing to one number a month. |
+| F3-f | Notifications | **None** (the "October books: things to enter" bell is F7) | Owner only. |
+
+**Screens** (Sales → Books; mock-up first):
+1. **Stock prices:** every Floor Stock item with its price and where it came from (linked purchase item + bill, typed,
+   recipe, or "no price"); link / unlink a purchase item (with the units line), type a price from a date, the extra per
+   box on finished goods; a filter "No price yet".
+2. **Stock value:** on any date, by group (Raw material, Packing, Consumables, Finished goods), each item = quantity ×
+   price, with the count date used; CSV. Opening stock (F2-h) typed here once.
+3. **Bank accounts:** add / change / switch off; per account the month-end balances (type, attach statement, correct
+   with a reason); "missing for Oct" chips.
+4. **P&L changes:** cost of goods with opening / closing stock lines from the first month with counts at both ends; the
+   "Stock change not counted yet" note goes away for those months.
+
+**Migration `0031_books_f2_f3.sql`** (Sales; draft, shown to the owner before building):
+- `purchase_items.stock_factor numeric(14,4)` (counted unit = N bought units, null = worked out from Contents) + UPDATE
+- `stock_prices` (tenant, stock_item_id, from_date, price per counted unit or extra per box, kind 'typed' / 'extra',
+  reason, by, at; latest per item and date wins; SELECT + INSERT)
+- `opening_stock` (tenant, on_date, group, value, note, by, at; latest wins; SELECT + INSERT)
+- `bank_accounts` (tenant, name, last4, kind, opening_balance, active; UPDATE on name / kind / active)
+- `bank_balances` (tenant, account, month_end, balance, reason for a correction, by, at; latest wins; SELECT + INSERT)
+- `bank_balance_files` (like `other_expense_files`)
+- `other_expenses.bank_account_id`, `repeat_expenses.bank_account_id` (nullable; UPDATE on the repeat's)
+
+All FORCE RLS, no DELETE. **Floor Stock:** no schema change; one read endpoint `GET /api/plantops/stock-quantities`.
+**Platform:** `LOOKUPS` gains `stock_quantities` (types only). No SSO token change, no new service.
+
+**Tests:** units worked out (kg → packet), price from the latest bill on or before a date, typed price history, recipe
+cost per box with damage, stock value with the count date used, items without price listed, opening stock, P&L cost of
+goods with stock change only where counts exist at both ends; bank balance latest version wins, correction needs a
+reason; owner only (D3), support reads logged; Floor Stock answers counts only (no money field); tenant isolation; the
+lookup refused without the scope.
+
+**Release:** Floor Stock (endpoint), platform (types), then Sales v0.92.0 (migration first). Owner afterwards: link
+purchase items to stock items (accept suggestions), type prices for the rest, opening stock per group for 1 Apr 2026,
+add bank accounts and month-end balances from April.
 
 ### F2: stock value
 - Floor Stock answers **quantities per item on a date** (latest count version on or before it) and the recipes, through

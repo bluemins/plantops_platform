@@ -32,7 +32,7 @@ export default async function CashBookPage({ searchParams }: { searchParams: Sea
   return (
     <div className="space-y-4">
       <Header user={user} plant={plant} />
-      <SectionTabs current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />
+      <SectionTabs books={can(user, "books_view")} current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />
       <CashNav current="book" owner={can(user, "cash_owner")} />
 
       <nav aria-label="Month" className="flex items-center justify-between gap-2">

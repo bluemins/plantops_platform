@@ -88,6 +88,9 @@ const TABLE: [Action, boolean, boolean, boolean, boolean, boolean][] = [
   // cash book C2: the 20 L import is owner only; posting a collection onto an account: owner + Accounts
   ["jar_import", true, false, false, false, false],
   ["collection_post", true, false, false, false, false],
+  // Books F1 (D3): owner only; support reads
+  ["books_view", true, false, false, false, true],
+  ["books_edit", true, false, false, false, false],
 ];
 
 describe("who is who", () => {

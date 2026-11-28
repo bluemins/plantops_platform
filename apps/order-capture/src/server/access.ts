@@ -94,7 +94,10 @@ export type Action =
   | "cash_close" // close a day: the cash counted in the box
   | "cash_owner" // start the cash book, categories / vehicles, cancel an entry, correct a close
   | "jar_import" // bring the 20 L customers and what they owe in from the 20 L pending report (cash book C2)
-  | "collection_post"; // post a collection line from the cash book onto the customer's account (or turn it down)
+  | "collection_post" // post a collection line from the cash book onto the customer's account (or turn it down)
+  // Books F1 (docs/FINANCIALS_PHASE_PLAN.md, D3 owner 2026-11-28: only the owner enters and sees; support reads, logged)
+  | "books_view" // the Books tab (other / repeat expenses, sorting costs) and Reports → Profit & Loss
+  | "books_edit"; // add / cancel other expenses, repeat expenses, sort costs into groups, the books start date
 
 export const ACCESS: Record<Action, readonly Who[]> = {
   read: ["owner", "desk", "viewer", "accounts", "support"],
@@ -172,6 +175,8 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   cash_owner: ["owner"],
   jar_import: ["owner"],
   collection_post: ["owner", "accounts"],
+  books_view: ["owner", "support"],
+  books_edit: ["owner"],
 };
 
 /** What the user is, for this table. null = no Order Capture rights at all (e.g. a store keeper). */
@@ -190,7 +195,7 @@ const LEDGER: Action[] = ["ledger_view", "bill_make", "payment_receive"];
 export function requireAccess(user: Actor, action: Action) {
   if (can(user, action)) return;
   if (user.who === "support") throw forbidden("PlantOps support view is read-only");
-  if (action === "cash_owner") throw forbidden("Only the plant owner can do this");
+  if (action === "cash_owner" || action === "books_view" || action === "books_edit") throw forbidden("Only the plant owner can do this");
   if (user.who === "desk" && LEDGER.includes(action)) throw forbidden("Bills and payments need the Accounts role. Ask the owner.");
   if (user.who === "desk") throw forbidden("Only the plant owner can do this");
   if (user.who === "viewer") throw forbidden("You can view orders only. Order desk or the owner does this.");

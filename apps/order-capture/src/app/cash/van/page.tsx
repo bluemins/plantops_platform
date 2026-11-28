@@ -19,7 +19,7 @@ export default async function VansPage() {
   return (
     <div className="space-y-4">
       <Header user={user} plant={plant} />
-      <SectionTabs current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />
+      <SectionTabs books={can(user, "books_view")} current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />
       <CashNav current="van" owner={can(user, "cash_owner")} toPost={toPost} />
       {can(user, "cash_enter") && <a href="/cash/van/new" className="flex min-h-12 items-center justify-center rounded-xl bg-(--brand) font-semibold text-(--brand-contrast)">+ Van report</a>}
       {list.length === 0 ? (

@@ -63,16 +63,17 @@ export function LinkRow({ href, children, note }: { href: string; children: Reac
  * "Orders | Bills | Calls" under the header for people who use more than one (owner, Order desk, support); Bills needs
  * the ledger (amounts), Calls the Calls tab; Calls shows the waiting count.
  */
-type Section = "orders" | "bills" | "purchases" | "cash" | "calls";
+type Section = "orders" | "bills" | "purchases" | "cash" | "books" | "calls";
 const SHOW_CALLS_TAB = false;
-const COLS: Record<number, string> = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5" };
+const COLS: Record<number, string> = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5", 6: "grid-cols-6" };
 
-/** Orders | Bills | Purchases | Cash | Calls, as the person's rights allow (purchases, cash: owner, Accounts, support). */
-export function SectionTabs({ current, waiting, bills = false, purchases = false, cash = false, calls = true }: { current: Section; waiting: number; bills?: boolean; purchases?: boolean; cash?: boolean; calls?: boolean }) {
+/** Orders | Bills | Purchases | Cash | Books | Calls, as the person's rights allow (purchases, cash: owner, Accounts, support; Books: owner, support). */
+export function SectionTabs({ current, waiting, bills = false, purchases = false, cash = false, books = false, calls = true }: { current: Section; waiting: number; bills?: boolean; purchases?: boolean; cash?: boolean; books?: boolean; calls?: boolean }) {
   const tabs: [Section, string, string][] = [["orders", "/", "Orders"]];
   if (bills) tabs.push(["bills", "/bills", "Bills"]);
   if (purchases) tabs.push(["purchases", "/purchases", "Purchases"]);
   if (cash) tabs.push(["cash", "/cash", "Cash"]);
+  if (books) tabs.push(["books", "/books", "Books"]);
   // Calls tab hidden from the top bar for now (owner, 2026-11-11); /calls itself still works (Delivery staff land there).
   if (calls && SHOW_CALLS_TAB) tabs.push(["calls", "/calls", "📞 Calls"]);
   if (tabs.length < 2) return null;

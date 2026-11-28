@@ -81,7 +81,7 @@ export default async function CashDayPage({ searchParams }: { searchParams: Sear
   const owner = can(user, "cash_owner");
   const enter = can(user, "cash_enter");
 
-  const tabs = <SectionTabs current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />;
+  const tabs = <SectionTabs books={can(user, "books_view")} current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />;
   if (!sheet.started)
     return (
       <div className="space-y-4">
