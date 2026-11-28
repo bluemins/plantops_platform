@@ -99,6 +99,7 @@ accounts, then 31 Oct ("See as worker" for each person before marking paid).
 
 | Work | Where | Status | Notes |
 |---|---|---|---|
+| **Break-even plan split by salesperson / route** ("Dillip's route: 1,800 boxes of 1 L"), each with its own progress | Sales (Break-even planner) | later — **remind the owner** once the planner (BE1) has run for a month or two | Owner 2026-11-28: "ensure that you remind me of 4 later". `docs/FINANCIALS_PHASE_PLAN.md` BE-D18. Needs salesperson / vehicle on orders and bills (exists) |
 | **Staff app (PureVibe APK) leftovers** (low priority): Job applications redeploy so `jobs.` serves `/.well-known/assetlinks.json` (404 on 2026-11-12); the phone checklist (`docs/STAFF_APP_PHASE_PLAN.md` section 4: no address bar on every tile, test push, Attendance QR + location, photo upload, back / Logout); HANDBOOK section "Staff app (Android)"; later Play Store (after D-U-N-S) and a "Get the app" link on the login page | Platform / `apps/staff-app` | low | Plan closed by the owner 2026-11-12; v0.66.0 live, APK `~/projects/staff-apk/PureVibe-staff-1.0.1.apk`. Rebuild: `apps/staff-app/README.md`. Key in `~/projects/android-tools/keys/` (copy to the password manager) |
 | Demo plant set-up script (fake users, products, sample data) | Platform | idea | helps selling; demo plant 999 exists |
 | Purchases: **photo of the vendor's bill** on a purchase bill (P6) | Sales | idea | Owner 2026-11-10: after P3. Needs file storage + nightly backup in Sales (today it stores no files). `docs/PURCHASES_PHASE_PLAN.md` P6 |

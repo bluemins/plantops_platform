@@ -37,7 +37,9 @@ a new session for it.
 **Decided 2026-11-28 (second session):** BE-D1…BE-D6 (section 8.3 "Owner's answers", with why).
 **Also decided the same day:** BE-D8 reference month, BE-D9 profit target, BE-D10 last 3 months, BE-D12 quarter +
 month plans (section 8.3, second table).
-**Open:** the owner's OK on the updated mock-up; BE-D11 (push ranking) and BE-D12's split rule / 30 % limit.
+Then BE-D13…BE-D18 (item-wise plan, quarter target planned monthly, progress, can-you-make-it, collection target,
+salesperson split later) and the **build phases BE1–BE5 (section 8.4b)**.
+**Open:** the owner's OK on the updated mock-up (v8); BE-D11 (push ranking) and BE-D12's split rule / 30 % limit.
 
 **Next steps:**
 1. ~~Ask BE-D1…BE-D6~~ (done); get the OK on the updated mock-up.
@@ -357,6 +359,10 @@ Mock-up: the owner asked for it to be updated with BE-D2 and BE-D5 first, then c
 | BE-D12 | **Two plans: Quarter plan + Month plan** (tabs). Quarters are the financial year's (Apr–Jun, Jul–Sep, Oct–Dec, Jan–Mar). The owner sets the quarter's profit goal and splits it across its 3 months (any split; the page warns when the split doesn't add up). Each month's target starts from its share. A month that falls short moves its gap to the months left in the quarter; when that catch-up needs more than 30 % over the last month's sales, the page says "out of reach" and shows two realistic aims instead (break even; reach the month's own target). Next quarter's plan uses the last full quarter's mix and prices (a draft until that quarter closes). Month plan shows a line with the quarter so far. _Split rule and the 30 % "out of reach" limit recommended, waiting for the owner's OK._ | Owner (2026-11-28): "two plans, quarterly + monthly, so it helps plan correctly". Water sales are seasonal (summer high, monsoon low), so one month alone is a short view; the quarter goal lets a strong month cover a weak one, and the month plan stays the thing staff act on. The owner splits the profit because PlantOps has under a year of history (from Feb 2026); a split from last year's same months can be offered from Apr 2027. The "out of reach" limit stops the page showing an impossible target. |
 | BE-D13 | **"Try a plan" item by item**: per product, the boxes expected and a price change (starting from last month's boxes and prices); materials % and fixed-cost change stay for all items. Each product shows its price, what a box leaves, ₹ in all and boxes a day; the page says how many more boxes of the best-leaving product would reach the target. The saved month plan keeps the boxes and price per product. Replaces the earlier "price change on every box" and "extra boxes a day" sliders. | Owner (2026-11-28): "need item-wise expectation here, not only boxes". Products leave very different amounts (₹19–39 a box), so one total hides whether the plan works; staff and production act per product. |
 | BE-D14 | **Target for the quarter, planned month by month** (confirms BE-D12). | Owner (2026-11-28): "target should be for three months, but we plan monthly". The quarter evens out seasons; the month is what can be acted on. |
+| BE-D15 | **Progress during the month**, per product: plan, "should be by today" (plan ÷ days in the month × days gone), sold, ahead / behind, and the boxes a day needed for the days left vs the pace so far. Also one line in the 8:30 morning report. | Owner's pick (2026-11-28) of my suggestion 1: at month end it is too late to fix; on the 10th it can still be fixed, and the product line shows where the gap is. |
+| BE-D16 | **"Can you make it?" check** on the item plan: each product against the stock limit from Floor Stock's "Can make" (reuse the `stock_answers` lookup), and all boxes a day against a **line limit** (boxes a day, typed once in the planner settings). A plan over a limit is shown in red with what to do (buy materials, add a shift, move boxes to next month); never refused. | Owner's pick of suggestion 2: a plan the machine or the stock can't make is not a plan; the line limit is the one number PlantOps doesn't know. |
+| BE-D17 | **Collection target** on the "Cash is not profit" card: suggested = salary on the 1st + vendors due + EMI − cash in hand (owner can change it), collected so far vs "should be by today", link to Accounts desk → Customer dues. Saved with the month's plan. | Owner's pick of suggestion 3 ("with the cash card"): sales on credit are not cash; a month can break even on bills and still miss salary. |
+| BE-D18 | **Later: split the plan by salesperson / route.** In `docs/TODO.md` "Later" with a reminder for the owner. | Owner (2026-11-28): "ensure that you remind me of 4 later". Only worth it once the plan itself works for a month or two. |
 
 ### 8.4 Dependency blockers (build order)
 
@@ -372,6 +378,23 @@ Mock-up: the owner asked for it to be updated with BE-D2 and BE-D5 first, then c
 
 Not blockers: selling prices and boxes sold (Sales bills), recipes ("Can make"), van diesel (cash book), dues and late
 shops (Receivables, Buying & paying) all exist.
+
+### 8.4b Build phases for the planner (owner asked for a phase-wise plan, 2026-11-28)
+
+Each phase: (mock-up already made) → owner OK → build → tests → release, like every module phase. Order 0–4 of 8.4
+(Morning report done, D1–D8 decided, **F1**, **F2 price part**, **Attendance salary split**) come first.
+
+| Phase | What | Needs | Why this order |
+|---|---|---|---|
+| **BE1** | **Month plan page**: headline (break-even + target with profit), Before you trust this, Fixed costs, What each box leaves (+ how worked out), Last 3 months, Which product to push, Ways to close the gap, **Try a plan item by item**, notes + Save month plan; planner settings (expense group fixed / per box, working days 30). Migration: settings table + `breakeven_plans` (with per-product boxes / prices, profit wanted). | F1, F2 price part, salary split | The core answer ("how many boxes, of what, at what price"); everything else reads the saved month plan. |
+| **BE2** | **Progress during the month** (BE-D15) on the page + one line in the 8:30 morning report. No migration (reads the saved plan and the month's bills). | BE1 | Most useful addition once a plan exists; cheap, no new data. |
+| **BE3** | **"Can you make it?"** (BE-D16): stock limit via the existing `stock_answers` lookup, line limit in the settings (one column, same migration family). | BE1 | Stops impossible plans before they are saved. |
+| **BE4** | **Quarter plan** tab (BE-D12 / D14): quarter goal + split per month, catch-up and "out of reach", quarter line on the month plan. Migration: `breakeven_quarter_plans`. | BE1 (+ BE2 for sold so far) | Needs month plans to add up; worth more once a few months exist. |
+| **BE5** | **Collection target** on the cash card (BE-D17): suggested amount, collected so far vs should be, link to Customer dues; bank balance once F3 exists. Saved with the month plan (column on `breakeven_plans`). | BE1 | Cash side; independent of the sales arithmetic. |
+| later | Split by salesperson / route (BE-D18, TODO "Later"); profit break-even line once F4 / F5 exist (BE-D3); Plant answers card; AI wording. | — | — |
+
+Releases: BE1 alone; BE2 + BE3 together (small); BE4; BE5. Each migration shown to the owner first (next free Sales
+number at the time; `0030` is F1's if F1 goes first).
 
 ### 8.5 Approvals needed (asked before building)
 - Sales migration for the planner settings: expense group → fixed / per box, working days (default 30, BE-D5; no
