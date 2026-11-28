@@ -4,53 +4,55 @@ Asked by the owner 2026-11-20: "Balance sheet (cash, receivables, inventory, fix
 P&L (sales, cost of goods sold, operating expenses, taxes, net income). If any data is missing, plan something for the
 owner to enter it, so we get a proper view."
 
-Status: **D1–D8 decided by the owner 2026-11-28 (section 2; D3 changed to owner only; books start 1 Apr 2026).
-BE-D1…BE-D7 decided 2026-11-28 (section 8.3; BE-D2 and BE-D5 changed from the recommendation).** Nothing built.
-Mock-ups come before any code (rule: mock-up before UI).
+Status (end of 2026-11-28): **F1, F2 and F3 built and deployed together** (Sales v0.92.0, `production` = `b5f2d95`,
+migrations `0030` + `0031` applied). Break-even planner fully decided (BE-D1…BE-D18, mock-up OK), not built. F4–F8 planned
+only (section 3). Every decision has its why (sections 2, 3 and 8.3).
 
 **Rule for this plan (owner, 2026-11-28):** every decision is written down **with why** it was made (the reason, and
 the effect when the owner chose differently from the recommendation), so the owner can read it later.
 
-**Break-even planner (section 8, owner 2026-11-28): starts once Morning report Phases 4 and 5 are done**
-(`docs/MORNING_REPORT_PHASE_PLAN.md`), built during the morning report's two-week trial (Phase 6, no code). It needs F1
-and the price part of F2 first (section 8.4), so those move up with it.
+## 0. Where we stopped (handover, end of 2026-11-28)
 
-## 0. Where we stopped (handover, 2026-11-28)
+**Read this first in the next session.**
 
-**Read this first in the session that starts this work.** Nothing is built; everything below is planned and decided
-except BE-D1…BE-D6.
+**Live on the shared copy (2026-11-28):**
+- **F1** (v0.91.0): Sales → **Books** tab (owner only, D3; support reads, logged): books start date, other expenses (bank /
+  UPI / card; cash refused → cash book; look-alike warning), repeat expenses (one confirm a month), bill copies, **Sort
+  your costs** (one list of cost groups, starter guess counts only after Save all); **Reports → Profit & Loss** by month.
+- **F2** (v0.92.0): **Stock prices** (purchase item ↔ Floor Stock item, price = latest bill × Floor Stock's Contents,
+  typed prices, finished goods from the recipe + extra per box), **Stock value** (by group, opening stock per group on the
+  start date); P&L cost of goods = what was used where stock is known at both ends. Floor Stock answers quantities only
+  (lookup `stock_quantities`).
+- **F3** (v0.92.0): **Bank accounts** (last 4 digits, month-end balances from statements, corrections with a reason,
+  statement copies); "Paid from: Bank" picks an account.
+- Deploy record: `docs/deployments/shared.md` (2026-11-28 row). Not yet clicked through in a browser by anyone.
 
-**When to start (owner, 2026-11-28):** after the owner completes **Morning report Phases 4 (stock cards) and 5 (morning
-report at 8:30)**. Phases 6 onwards of the Morning report (the two-week trial, then tuning) run alongside; the owner starts
-a new session for it.
+**Owner to do first (on the live copy, in this order; section 3 "Release F1 + F2 + F3 together"):**
+1. Books → start date **1 Apr 2026**.
+2. Sort your costs → check the guesses → Save all.
+3. Bank accounts: each account with its 31 Mar 2026 balance, then each month end Apr–Oct (statement copy optional).
+4. Repeat expenses: rent, internet, loan EMI.
+5. Other expenses: electricity bills Apr–Nov, anything else paid from the bank.
+6. Stock prices: accept the suggested links, answer "1 bundle = N rolls" where asked, type prices for the rest (returnable
+   jars can stay without one), extra per box if wanted.
+7. Stock value: opening stock per group on 1 Apr 2026 (estimate).
+8. Reports → Profit & Loss: read "Before you trust this" and fix what it lists. Report anything that looks wrong.
 
-**Decided:**
-- D1 books start **1 Apr 2026**. The CA's computation sheets (`refeDocs/ca/`, git-ignored, never commit them) are
-  presumptive 44AD with no books, so openings come from the owner's asset list, statements and estimates (section 2).
-- D2 inside Sales (Reports → Business Overview + Books tab). **D3 owner only** enters and sees (not Accounts; support
-  reads, logged). D4 monthly bank balance. D5 prices from purchase bills + "Can make" recipe. D6 income-tax WDV rates
-  (an estimate, the CA doesn't depreciate under 44AD). D7 capital worked out. D8 Month close checklist.
-- Break-even: BE-D7 = save one plan per month (the owner's **notes box** + slider values), section 8.2 item 6b.
-- Mock-up (sample numbers, notes box included): https://claude.ai/artifact/PWfxdTfXEBRgoNHLhsxRvn (not yet OK'd by the
-  owner).
+**Next to build (my recommendation, owner picks in the next session):**
+1. **Attendance salary split** (blocker 4 in section 8.4): Attendance's `salary_totals` answer gains totals per pay type
+   (monthly / fixed vs per day) for a paid month. **Ask first** (an Attendance answer change; no schema change expected).
+2. **BE1, the Break-even planner's month plan page** (section 8.4b): needs the salary split; uses F1 (other expenses,
+   cost groups → fixed / per box, BE-D1) and F2 (cost of one box, `stock_quantities` production for electricity per box,
+   BE-D2). Migration for planner settings + `breakeven_plans` (section 8.5): **show it first**.
+3. Then BE2 + BE3 (progress during the month, can-you-make-it), BE4 (quarter plan), BE5 (collection target).
+4. Books later: F4 assets + depreciation, F5 loans / GST paid / income tax, F6 opening balances + Balance Sheet, F7
+   Month close, F8 bank import (ask first). Each: mock-up → OK → build.
+5. Reminder for the owner (BE-D18, `docs/TODO.md` Later): split the plan by salesperson / route once BE1 has run a month
+   or two.
 
-**Decided 2026-11-28 (second session):** BE-D1…BE-D6 (section 8.3 "Owner's answers", with why).
-**Also decided the same day:** BE-D8 reference month, BE-D9 profit target, BE-D10 last 3 months, BE-D12 quarter +
-month plans (section 8.3, second table).
-Then BE-D13…BE-D18 (item-wise plan, quarter target planned monthly, progress, can-you-make-it, collection target,
-salesperson split later) and the **build phases BE1–BE5 (section 8.4b)**.
-**Owner 2026-11-28:** mock-up OK (v8); BE-D11 and BE-D12's split rule / 30 % limit **as recommended**.
-**F1 planned in detail** (section 3, "F1 in detail"): decisions F1-a…F1-j, migration `0030` draft, screens, tests.
-F1 mock-up: https://claude.ai/artifact/QLq6ztGnmjQ7WMVxs477wc
-**Owner 2026-11-28:** F1 mock-up OK, F1-a…F1-j as recommended, migration `0030` approved → **F1 being built** (Sales v0.91.0).
-**F2 + F3 built 2026-11-28** (owner: mock-up OK, recommendations, migration approved; Sales v0.92.0, migration `0031`). Release plan for F1 + F2 + F3 together: section 3 "Release F1 + F2 + F3 together". Was planned in section 3, "F2 + F3 in detail": decisions F2-a…F2-j, F3-a…F3-f, migration `0031` draft, mock-up https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH. All OK'd by the owner 2026-11-28. **Open:** the owner's go-ahead to deploy F1 + F2 + F3.
-
-**Next steps:**
-1. ~~Ask BE-D1…BE-D6~~ (done); get the OK on the updated mock-up.
-2. Plan **F1** in detail (purchase item kind, expense group → P&L group, Other expenses incl. electricity, rent, EMI as a
-   repeat monthly expense), mock-up first, show migration `0028`-style SQL before any code (check the next free Sales
-   migration number; others may have been used since).
-3. Then F2's price part, the Attendance salary split, then BE1 (order in 8.4).
+**Decisions already taken (details and why in the sections named):** D1–D8 (section 2), F1-a…F1-j and F2-a…F2-j /
+F3-a…F3-f (section 3), BE-D1…BE-D18 (section 8.3). Mock-ups: break-even https://claude.ai/artifact/PWfxdTfXEBRgoNHLhsxRvn
+(OK'd, v8), F1 https://claude.ai/artifact/QLq6ztGnmjQ7WMVxs477wc, F2 + F3 https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH.
 
 **Morning report Phase 4 overlap:** Phase 4 adds Floor Stock facts through a lookup (Phase 3 already added
 `stock-levels` in Floor Stock). Reuse that lookup for "boxes made per month" (electricity per box, BE-D2) instead of

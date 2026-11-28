@@ -2563,7 +2563,7 @@ RLS, SELECT + INSERT only); `POST /api/cron/morning-report` (cron-job.org row 15
 SSO token unchanged. Tests: Sales 1,531, Floor Stock 208, platform 453; typecheck and builds pass. Not yet checked on
 `pnpm dev` in a browser. **Deploy:** Sales migration `0029`, then Floor Stock → platform → Sales, then cron row 15.
 
-### 2026-11-28 — Books F1: other expenses, cost groups, Profit & Loss (v0.91.0) — built, not deployed
+### 2026-11-28 — Books F1: other expenses, cost groups, Profit & Loss (v0.91.0) — live 2026-11-28 (`b5f2d95`, with F2 + F3)
 Owner 2026-11-28: break-even planner decisions BE-D1…BE-D18 recorded with why, mock-up OK; F1 mock-up OK
 (https://claude.ai/artifact/QLq6ztGnmjQ7WMVxs477wc), F1-a…F1-j as recommended, migration approved. Plan
 `docs/FINANCIALS_PHASE_PLAN.md` (section 3 "F1 in detail", section 8 break-even). Sales: **Books** tab (owner only, D3;
@@ -2574,7 +2574,7 @@ paid, never ₹0; stock change from F2; depreciation / interest from F4 / F5). S
 `pl_group` columns, four new tables, FORCE RLS, no DELETE). Platform and SSO token unchanged. Notes:
 `apps/order-capture/NOTES.md`. Tests: Sales 1,591; build passes; not yet clicked through in a browser. **F2 + F3 planned together** (mock-up https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH), waiting for the owner.
 
-### 2026-11-28 — Books F2 + F3: stock prices, stock value, bank accounts (v0.92.0) — built, not deployed
+### 2026-11-28 — Books F2 + F3: stock prices, stock value, bank accounts (v0.92.0) — live 2026-11-28 (`b5f2d95`)
 Owner 2026-11-28: F2 + F3 planned together, mock-up OK (https://claude.ai/artifact/Nh8jvz95zzVsGF2twyhhUH), F2-a…F2-j /
 F3-a…F3-f as recommended, migration `0031` and lookup scope `stock_quantities` approved. Sales Books: **Stock prices**
 (purchase item ↔ Floor Stock item link; price = latest bill × Floor Stock's Contents; typed prices; finished goods from
@@ -2582,5 +2582,5 @@ the recipe + extra per box), **Stock value** (by group, opening stock per group 
 (last 4 digits, month-end balances from statements, corrections with a reason, statement copies; expenses pick the
 account); the P&L's cost of goods = what was used where stock is known at both ends. Floor Stock: read-only endpoint
 `/api/plantops/stock-quantities` (counts only). Platform: `LOOKUPS` gains `stock_quantities` (types only). Sales migration
-`0031_books_f2_f3.sql`. SSO token unchanged. **Release F1 + F2 + F3 together** (owner): steps in
-`docs/FINANCIALS_PHASE_PLAN.md` section 3 "Release F1 + F2 + F3 together", waiting for the owner's go-ahead.
+`0031_books_f2_f3.sql`. SSO token unchanged. **Live 2026-11-28** with F1 (migrations `0030` + `0031` applied; `docs/deployments/shared.md`). **Next session:** the owner's
+8 setup steps, then Attendance salary split (ask) → Break-even planner BE1; handover `docs/FINANCIALS_PHASE_PLAN.md` section 0.
