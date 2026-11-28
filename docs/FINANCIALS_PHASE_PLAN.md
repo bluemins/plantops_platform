@@ -35,7 +35,9 @@ a new session for it.
   owner).
 
 **Decided 2026-11-28 (second session):** BE-D1…BE-D6 (section 8.3 "Owner's answers", with why).
-**Open:** the owner's OK on the updated mock-up (electricity all per box, 30 days).
+**Also decided the same day:** BE-D8 reference month, BE-D9 profit target, BE-D10 last 3 months, BE-D12 quarter +
+month plans (section 8.3, second table).
+**Open:** the owner's OK on the updated mock-up; BE-D11 (push ranking) and BE-D12's split rule / 30 % limit.
 
 **Next steps:**
 1. ~~Ask BE-D1…BE-D6~~ (done); get the OK on the updated mock-up.
@@ -283,16 +285,25 @@ switches it on) could later write a short plan in words from the same numbers, n
   box.
 - **What each box leaves** = price − cost of one box, per product.
 - **Break-even boxes** = fixed costs ÷ what an average box leaves at last month's product mix; per working day too.
+- **Target boxes** = (fixed costs + profit wanted) ÷ what an average box leaves (BE-D9). Quarter: 3 months' fixed costs
+  + the quarter's profit goal, split into months by the owner (BE-D12).
+- Worked example (mock-up sample): fixed ₹2,45,000; boxes left ₹2,11,642 on 6,900 boxes = ₹30.67 a box; break-even
+  7,988 boxes (267 a day); with ₹50,000 profit wanted, target 9,618 (321 a day); November result −₹33,358.
 
 ### 8.2 The page (Sales → Reports → Business Overview → Break-even planner; owner only, support reads, logged)
 Top to bottom, as in the mock-up:
 1. **Headline:** boxes needed next month (and a day), last month sold, gap, extra a day; last month's result (₹ short or
    over).
+   Under it the **target with your profit** (BE-D9). Above it a line with the quarter so far (BE-D12). Tabs at the top:
+   **Month plan | Quarter plan** (BE-D12: this quarter's months with target / sold / result and the catch-up; plan next
+   quarter with the profit goal and the split per month).
+1b. **Last 3 months** (BE-D10).
 2. **Before you trust this:** what is missing (electricity bill not entered, materials without a price, last stock count
    date, which salary month was used), each linking to where it is entered. Same idea as F7's Month close.
 3. **Fixed costs a month:** each line with its source tag (Attendance, Other expenses, Loans, Cash book, Purchases).
 4. **What each box leaves:** per product price, cost, leaves, last month sold; "How ₹58 is worked out" opens the cost lines
    (materials with the purchase bill they came from, electricity, delivery, per-day staff).
+4b. **Which product to push** (BE-D11): ranked by ₹ left per box, with stock room and shops.
 5. **Ways to close the gap** (worked out, in ₹ for the month): sell a better-leaving product instead of a weaker one;
    ₹2 more on a product; call the shops that are late to reorder (from "Buying & paying"); material prices that went up
    (with the purchase bill). A line says how much of the gap they close together.
@@ -334,6 +345,16 @@ Plant answers later gets a card from it ("Am I on the way to break even this mon
 
 Mock-up: the owner asked for it to be updated with BE-D2 and BE-D5 first, then checked again (2026-11-28).
 
+**Added by the owner later the same day (2026-11-28), with why:**
+
+| # | Decided | Why |
+|---|---|---|
+| BE-D8 | **Reference month = the last full calendar month** (plan December from 1–30 Nov). Exceptions: material rates = latest purchase bill; salary = last month marked paid (the page says which). | Closest finished month to the one being planned. Materials use the newest bill because that is what the next purchase will cost; salary is paid on the 1st, so the planned-from month may not be marked paid yet. |
+| BE-D9 | **"Profit I want this month"** box: target = (fixed costs + profit wanted) ÷ what an average box leaves, shown beside break-even. Saved with the month's plan. | Owner (2026-11-28): break-even is "just achieving target for the month". Break-even is only the no-loss floor; the owner needs the number that actually gives a profit. |
+| BE-D10 | **"Last 3 months" row**: break-even, sold, % reached and result for each of the last three months, each worked out from that month's own figures. | One odd month can mislead; three months show whether costs or sales are moving the wrong way, without changing the monthly calculation. |
+| BE-D11 | **"Which product to push"** card: products ranked by what one box leaves (₹ per box), each tagged Push / Keep / Keep steady / Short of stock, with "100 more boxes = +₹…", how many more boxes the stock allows ("Can make") and how many shops buy it / are late (Buying & paying). Share of price left (%) shown as extra information. _Recommended, waiting for the owner's OK._ | Owner (2026-11-28): "which item I should push for". Break-even counts boxes, so ₹ per box decides which product closes the gap fastest; stock and shops show whether pushing it is actually possible. |
+| BE-D12 | **Two plans: Quarter plan + Month plan** (tabs). Quarters are the financial year's (Apr–Jun, Jul–Sep, Oct–Dec, Jan–Mar). The owner sets the quarter's profit goal and splits it across its 3 months (any split; the page warns when the split doesn't add up). Each month's target starts from its share. A month that falls short moves its gap to the months left in the quarter; when that catch-up needs more than 30 % over the last month's sales, the page says "out of reach" and shows two realistic aims instead (break even; reach the month's own target). Next quarter's plan uses the last full quarter's mix and prices (a draft until that quarter closes). Month plan shows a line with the quarter so far. _Split rule and the 30 % "out of reach" limit recommended, waiting for the owner's OK._ | Owner (2026-11-28): "two plans, quarterly + monthly, so it helps plan correctly". Water sales are seasonal (summer high, monsoon low), so one month alone is a short view; the quarter goal lets a strong month cover a weak one, and the month plan stays the thing staff act on. The owner splits the profit because PlantOps has under a year of history (from Feb 2026); a split from last year's same months can be offered from Apr 2027. The "out of reach" limit stops the page showing an impossible target. |
+
 ### 8.4 Dependency blockers (build order)
 
 | Order | Blocker | Why the planner needs it | Where |
@@ -353,12 +374,16 @@ shops (Receivables, Buying & paying) all exist.
 - Sales migration for the planner settings: expense group → fixed / per box, working days (default 30, BE-D5; no
   electricity fixed charge since BE-D2) (one
   small table, FORCE RLS, SELECT + INSERT, history by date), and **`breakeven_plans`** (plant, month, owner's note ≤ 1,000
-  characters, slider values, saved by / at; a new row per save, FORCE RLS, SELECT + INSERT only). Shown first.
+  characters, slider values, **profit wanted**, saved by / at; a new row per save, FORCE RLS, SELECT + INSERT only), and
+  **`breakeven_quarter_plans`** (plant, quarter, profit goal, profit share per month, saved by / at; a new row per save,
+  same rules). Shown first.
 - Attendance's salary-totals answer gains the per staff type split (no Attendance schema change expected).
 - No platform schema, no SSO token change, no new service.
 
 ### 8.6 Tests
 - The arithmetic with the mock-up's sample (fixed ₹2,60,000, four products, 6,900 boxes → 8,002 boxes, −₹35,800).
+- Target with profit wanted (₹50,000 → 9,618); quarter target and split (sum check); a short month's gap moving to the
+  months left; "out of reach" above 30 % over last month's sales; push ranking order.
 - Missing data is listed, never treated as ₹0 (no electricity bill, material without a price, no salary month).
 - Levers add up to what the page says; sliders match the server's numbers at zero.
 - Owner only; Accounts, Order desk and others refused; support read-only and logged; tenant isolation.
