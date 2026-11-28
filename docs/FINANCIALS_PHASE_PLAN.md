@@ -39,7 +39,10 @@ a new session for it.
 month plans (section 8.3, second table).
 Then BE-D13…BE-D18 (item-wise plan, quarter target planned monthly, progress, can-you-make-it, collection target,
 salesperson split later) and the **build phases BE1–BE5 (section 8.4b)**.
-**Open:** the owner's OK on the updated mock-up (v8); BE-D11 (push ranking) and BE-D12's split rule / 30 % limit.
+**Owner 2026-11-28:** mock-up OK (v8); BE-D11 and BE-D12's split rule / 30 % limit **as recommended**.
+**F1 planned in detail** (section 3, "F1 in detail"): decisions F1-a…F1-j, migration `0030` draft, screens, tests.
+F1 mock-up: https://claude.ai/artifact/QLq6ztGnmjQ7WMVxs477wc
+**Open:** F1 mock-up OK, F1-a…F1-j OK, migration `0030` approval; then build F1.
 
 **Next steps:**
 1. ~~Ask BE-D1…BE-D6~~ (done); get the OK on the updated mock-up.
@@ -174,6 +177,113 @@ SELECT + INSERT only (corrections = new rows / cancel with a reason, like the ca
   - Depreciation (from F4), interest (from F5)
   - **Profit before tax**, income tax paid (F5), **net profit**
 - Migration (Sales `0030`, the next free number on 2026-11-28; check again before writing it): `purchase_items.kind`, `expense_categories.pl_group`, `other_expenses` (+ cancels).
+
+### F1 in detail (planned 2026-11-28; owner: "mock-up OK, go with your recommendations, plan F1")
+
+**Goal:** a Profit & Loss page the owner can trust month by month, and the costs PlantOps doesn't have today
+(electricity, rent, phone, EMI paid from the bank). Also gives the Break-even planner its fixed costs and electricity.
+
+**F1 decisions (my recommendation first; waiting for the owner's OK, with why):**
+
+| # | Question | Recommended | Why |
+|---|---|---|---|
+| F1-a | One list or "kind" + mapping? | **One list of cost groups** used everywhere (purchase items, cash-book expense types, other expenses), instead of a purchase "kind" plus a separate P&L mapping as written above | One choice per item instead of two; the same word means the same thing on every screen and in the P&L. |
+| F1-b | The groups | Cost of goods: **Raw material** (preforms, bottles, jars), **Packing** (caps, labels, shrink, cartons), **Consumables** (chemicals, filters, ink). Running costs: **Power**, **Van running** (diesel, toll, trip meals), **Rent**, **Repairs & spares**, **Transport** (freight, courier, hired vehicle), **Office** (phone, internet, stationery, software), **Licences & testing** (FSSAI, BIS, lab fees), **Other**. Not a cost: **Equipment** (an asset, F4), **Loan EMI** (split into interest in F5). Salary (Attendance) and Bad debts (write-offs) are filled automatically, never picked. | Matches how a water plant's money goes out; licences / testing is a real recurring cost for this industry; Equipment and EMI kept out of profit so the P&L isn't wrong before F4 / F5. |
+| F1-c | Who sorts items into groups | **Owner only** on Books → Sort your costs, with a starter guess from the name (shown as "guess" until saved). Accounts' screens don't change (D3); a new item Accounts adds gets a guess and shows in "Not sorted yet". | D3 = owner only; a guess means one "Save" instead of typing every item. |
+| F1-d | Paid from | **Bank / UPI / Card / Other** + an optional name ("SBI current"). **Cash is refused** with "use the cash book". | Cash is already counted in the cash book; typing it here too would count it twice. Bank accounts become real in F3. |
+| F1-e | Repeat monthly (rent, internet, EMI) | A **repeat expense** (name, group, amount, paid from, day of month). Books shows "Due this month: Rent ₹20,000 · Confirm" (amount can be changed on confirm); confirming saves that month's entry. Once per repeat per month. | One tap a month; the same repeat is never entered twice for a month. |
+| F1-f | Double entries | When the same amount is already in the cash book or a purchase bill within 3 days, **warn** ("Looks like PB-0046 on 12 Nov. Save anyway?"); never refuse. | The commonest mistake (D-section 6 "counts twice"); a warning, because two equal bills can be real. |
+| F1-g | Bill photo on an other expense | **Yes**, one PDF or up to 3 photos, same rules and storage as purchase bill copies (v0.82.0). | The electricity bill is the proof of the amount; the storage code already exists. |
+| F1-h | Books start date | Owner sets it once on Books (plant 001: **1 Apr 2026**, D1); the P&L shows nothing before it. Saved as a dated row (a later change keeps the old one). | Generic for every plant; D1's date for plant 001. |
+| F1-i | Business Overview's charts | **Unchanged in F1** (they keep their 4 groups). The P&L is a new page. | Doesn't change a report the owner already uses; the charts can move to the new groups later. |
+| F1-j | Notifications | **None in F1.** The "October books: 3 things to enter" bell comes with F7. | Only the owner enters; nothing to tell anyone else. (N5+ rule: listed here as "no events".) |
+
+**Screens** (Sales; mock-up first):
+1. **Books tab** (owner; PlantOps support reads, logged; everyone else 403):
+   - **Due this month**: repeat expenses not yet confirmed for the month (Confirm / change amount).
+   - **Other expenses**: month list with totals by group, "+ Other expense" (date, group, amount, paid from, paid to,
+     note, bill copy, "repeat every month" tick), cancel with a reason (owner), CSV.
+   - **Repeat expenses**: list, add, change amount / day, switch off.
+   - **Sort your costs**: every purchase item and cash-book expense type with its group (guess shown in grey), "Save";
+     filter "Not sorted yet".
+   - **Books start date** (once).
+2. **Reports → Business Overview → Profit & Loss** (owner; support reads): period month / quarter / financial year /
+   custom; a column per month; CSV, print.
+   - Sales (after discounts, before GST): the Business Overview sales facts (bills, van cash sales, 20 L month bills).
+   - Cost of goods: Raw material + Packing + Consumables from purchase bills (before GST; a bill's discount / rounding
+     shared over its lines) and cash book. **Until F2:** "Stock change not counted yet" (purchases ≠ use).
+   - **Gross profit** (₹ and % of sales).
+   - Running costs by group: Salary (Attendance paid months; a month not marked paid says so, never ₹0), Power, Van
+     running, Rent, Repairs & spares, Transport, Office, Licences & testing, Bad debts (write-offs), Other.
+   - **Profit before depreciation and interest**; Depreciation "from F4", Interest "from F5", Income tax "from F5".
+   - Below: Equipment bought and Loan EMI paid ("not costs, shown so the money is accounted for").
+   - **Before you trust this**: items not sorted, months without a Power entry, salary months not paid, stock change not
+     counted, entries before the start date.
+   Sources: purchase bills (bill date), cash book and van reports (work day), staff-cash spending, other expenses (date
+   spent), write-offs (their date), Attendance salary (`salary_totals`, existing lookup).
+
+**Migration `0030_books_f1.sql`** (Sales; draft, to show the owner before building):
+```sql
+-- cost groups (one list, F1-b); null = not sorted yet (the guess lives in code)
+alter table order_capture.purchase_items add column pl_group text check (pl_group in ('raw_material','packing',
+  'consumables','power','van_running','rent','repairs','transport','office','licences_testing','other','equipment','loan_emi'));
+alter table order_capture.expense_categories add column pl_group text check (/* same list */);
+grant update (pl_group) on order_capture.purchase_items, order_capture.expense_categories to order_app;
+
+create table order_capture.books_settings (            -- start date; latest row wins, never changed
+  id uuid primary key default gen_random_uuid(), tenant_id uuid not null, start_date date not null,
+  created_by uuid not null, created_by_name text not null, created_at timestamptz not null default now());
+
+create table order_capture.repeat_expenses (           -- rent, internet, EMI ...
+  id uuid primary key default gen_random_uuid(), tenant_id uuid not null,
+  name text not null check (length(trim(name)) between 1 and 60), pl_group text not null check (/* list */),
+  amount numeric(14,2) not null check (amount > 0 and amount <= 10000000),
+  paid_from text not null check (paid_from in ('bank','upi','card','other')), paid_from_name text check (length(paid_from_name) <= 60),
+  paid_to text check (length(paid_to) <= 100), day_of_month int not null check (day_of_month between 1 and 28),
+  active boolean not null default true, created_by uuid not null, created_by_name text not null,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(), unique (tenant_id, id));
+
+create table order_capture.other_expenses (            -- OE-0001 ... ; cancelled with a reason, never changed
+  id uuid primary key default gen_random_uuid(), tenant_id uuid not null, ref_no int not null check (ref_no >= 1),
+  spent_on date not null, pl_group text not null check (/* list */),
+  amount numeric(14,2) not null check (amount > 0 and amount <= 10000000),
+  paid_from text not null check (paid_from in ('bank','upi','card','other')), paid_from_name text check (length(paid_from_name) <= 60),
+  paid_to text check (length(paid_to) <= 100), note text check (length(note) <= 300),
+  repeat_id uuid, repeat_month date check (repeat_month is null or extract(day from repeat_month) = 1),
+  created_by uuid not null, created_by_name text not null, created_at timestamptz not null default now(),
+  cancelled_at timestamptz, cancelled_by uuid, cancelled_by_name text,
+  cancel_reason text check (cancel_reason is null or length(trim(cancel_reason)) between 3 and 300),
+  check ((repeat_id is null) = (repeat_month is null)),
+  unique (tenant_id, ref_no), unique (tenant_id, id),
+  foreign key (tenant_id, repeat_id) references order_capture.repeat_expenses (tenant_id, id));
+create unique index other_expenses_repeat_once on order_capture.other_expenses (tenant_id, repeat_id, repeat_month)
+  where repeat_id is not null and cancelled_at is null;
+
+create table order_capture.other_expense_files (       -- like purchase_bill_files (0026)
+  /* id, tenant_id, expense_id, storage_key unique, file_name, content_type (pdf/jpeg/png/webp), size_bytes ≤ 10 MB,
+     sha256, created_by, created_by_name, created_at; fk (tenant_id, expense_id) */ );
+
+-- every new table: FORCE ROW LEVEL SECURITY + tenant_isolation policy; order_app SELECT + INSERT only, plus
+grant update (name, pl_group, amount, paid_from, paid_from_name, paid_to, day_of_month, active, updated_at) on order_capture.repeat_expenses to order_app;
+grant update (cancelled_at, cancelled_by, cancelled_by_name, cancel_reason) on order_capture.other_expenses to order_app;
+```
+Backward-compatible (new columns nullable, new tables ignored by older code). No platform change, no SSO token change, no
+new lookup (salary uses the existing `salary_totals`), no new service.
+
+**Code (Sales):** `src/lib/pl-groups.ts` (the list, labels, starter guess from a name, which groups are cost of goods /
+running / not a cost; also used by BE1's fixed / per-box defaults), `src/lib/pl.ts` (pure P&L arithmetic from facts),
+`src/server/books.ts` (settings, other / repeat expenses, sorting, duplicate check), `src/server/pl.ts` (reads facts,
+reusing `business.ts`' sale and expense queries), bill copies through `purchase-files.ts`' storage code; pages
+`src/app/books/*`, `src/app/reports/pl/*`; access rows `books_view` / `books_edit` in `access.ts` (owner; support view).
+
+**Tests:** guesses for plant 001-like names; P&L arithmetic on a fixed sample (every group, discount sharing, salary
+missing ≠ ₹0, before the start date left out, equipment / EMI below the line); repeat confirmed once per month (database
+index too); cash refused; duplicate warning; cancel needs a reason; append-only refusals (UPDATE / DELETE as
+`order_app`); owner only (Accounts, Order desk, Store keeper 403; support reads, logged, can't write); tenant isolation +
+FORCE RLS guard; CSV.
+
+**Release:** Sales v0.91.0 (migration first). Owner afterwards: set the start date, sort the costs (accept the guesses),
+add rent / internet / EMI as repeat expenses, enter April–November electricity bills.
 
 ### F2: stock value
 - Floor Stock answers **quantities per item on a date** (latest count version on or before it) and the recipes, through
@@ -355,8 +465,8 @@ Mock-up: the owner asked for it to be updated with BE-D2 and BE-D5 first, then c
 | BE-D8 | **Reference month = the last full calendar month** (plan December from 1–30 Nov). Exceptions: material rates = latest purchase bill; salary = last month marked paid (the page says which). | Closest finished month to the one being planned. Materials use the newest bill because that is what the next purchase will cost; salary is paid on the 1st, so the planned-from month may not be marked paid yet. |
 | BE-D9 | **"Profit I want this month"** box: target = (fixed costs + profit wanted) ÷ what an average box leaves, shown beside break-even. Saved with the month's plan. | Owner (2026-11-28): break-even is "just achieving target for the month". Break-even is only the no-loss floor; the owner needs the number that actually gives a profit. |
 | BE-D10 | **"Last 3 months" row**: break-even, sold, % reached and result for each of the last three months, each worked out from that month's own figures. | One odd month can mislead; three months show whether costs or sales are moving the wrong way, without changing the monthly calculation. |
-| BE-D11 | **"Which product to push"** card: products ranked by what one box leaves (₹ per box), each tagged Push / Keep / Keep steady / Short of stock, with "100 more boxes = +₹…", how many more boxes the stock allows ("Can make") and how many shops buy it / are late (Buying & paying). Share of price left (%) shown as extra information. _Recommended, waiting for the owner's OK._ | Owner (2026-11-28): "which item I should push for". Break-even counts boxes, so ₹ per box decides which product closes the gap fastest; stock and shops show whether pushing it is actually possible. |
-| BE-D12 | **Two plans: Quarter plan + Month plan** (tabs). Quarters are the financial year's (Apr–Jun, Jul–Sep, Oct–Dec, Jan–Mar). The owner sets the quarter's profit goal and splits it across its 3 months (any split; the page warns when the split doesn't add up). Each month's target starts from its share. A month that falls short moves its gap to the months left in the quarter; when that catch-up needs more than 30 % over the last month's sales, the page says "out of reach" and shows two realistic aims instead (break even; reach the month's own target). Next quarter's plan uses the last full quarter's mix and prices (a draft until that quarter closes). Month plan shows a line with the quarter so far. _Split rule and the 30 % "out of reach" limit recommended, waiting for the owner's OK._ | Owner (2026-11-28): "two plans, quarterly + monthly, so it helps plan correctly". Water sales are seasonal (summer high, monsoon low), so one month alone is a short view; the quarter goal lets a strong month cover a weak one, and the month plan stays the thing staff act on. The owner splits the profit because PlantOps has under a year of history (from Feb 2026); a split from last year's same months can be offered from Apr 2027. The "out of reach" limit stops the page showing an impossible target. |
+| BE-D11 | **"Which product to push"** card: products ranked by what one box leaves (₹ per box), each tagged Push / Keep / Keep steady / Short of stock, with "100 more boxes = +₹…", how many more boxes the stock allows ("Can make") and how many shops buy it / are late (Buying & paying). Share of price left (%) shown as extra information. **OK'd by the owner 2026-11-28.** | Owner (2026-11-28): "which item I should push for". Break-even counts boxes, so ₹ per box decides which product closes the gap fastest; stock and shops show whether pushing it is actually possible. |
+| BE-D12 | **Two plans: Quarter plan + Month plan** (tabs). Quarters are the financial year's (Apr–Jun, Jul–Sep, Oct–Dec, Jan–Mar). The owner sets the quarter's profit goal and splits it across its 3 months (any split; the page warns when the split doesn't add up). Each month's target starts from its share. A month that falls short moves its gap to the months left in the quarter; when that catch-up needs more than 30 % over the last month's sales, the page says "out of reach" and shows two realistic aims instead (break even; reach the month's own target). Next quarter's plan uses the last full quarter's mix and prices (a draft until that quarter closes). Month plan shows a line with the quarter so far. **Split rule and 30 % limit OK'd by the owner 2026-11-28.** | Owner (2026-11-28): "two plans, quarterly + monthly, so it helps plan correctly". Water sales are seasonal (summer high, monsoon low), so one month alone is a short view; the quarter goal lets a strong month cover a weak one, and the month plan stays the thing staff act on. The owner splits the profit because PlantOps has under a year of history (from Feb 2026); a split from last year's same months can be offered from Apr 2027. The "out of reach" limit stops the page showing an impossible target. |
 | BE-D13 | **"Try a plan" item by item**: per product, the boxes expected and a price change (starting from last month's boxes and prices); materials % and fixed-cost change stay for all items. Each product shows its price, what a box leaves, ₹ in all and boxes a day; the page says how many more boxes of the best-leaving product would reach the target. The saved month plan keeps the boxes and price per product. Replaces the earlier "price change on every box" and "extra boxes a day" sliders. | Owner (2026-11-28): "need item-wise expectation here, not only boxes". Products leave very different amounts (₹19–39 a box), so one total hides whether the plan works; staff and production act per product. |
 | BE-D14 | **Target for the quarter, planned month by month** (confirms BE-D12). | Owner (2026-11-28): "target should be for three months, but we plan monthly". The quarter evens out seasons; the month is what can be acted on. |
 | BE-D15 | **Progress during the month**, per product: plan, "should be by today" (plan ÷ days in the month × days gone), sold, ahead / behind, and the boxes a day needed for the days left vs the pace so far. Also one line in the 8:30 morning report. | Owner's pick (2026-11-28) of my suggestion 1: at month end it is too late to fix; on the 10th it can still be fixed, and the product line shows where the gap is. |
