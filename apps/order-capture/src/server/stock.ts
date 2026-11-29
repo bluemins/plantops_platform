@@ -48,7 +48,7 @@ export async function typedPrices(tx: OcTx, t: string): Promise<Typed[]> {
 }
 
 /** Each Floor Stock item's cost group from its linked purchase items (the first one sorted wins). */
-async function linkedGroups(tx: OcTx, t: string) {
+export async function linkedGroups(tx: OcTx, t: string) {
   const r = await tx.execute<{ stock_item_id: string; pl_group: PlGroup | null }>(sql`
     select stock_item_id, pl_group from order_capture.purchase_items where tenant_id = ${t} and stock_item_id is not null order by pl_group nulls last, name`);
   const m = new Map<string, PlGroup | null>();

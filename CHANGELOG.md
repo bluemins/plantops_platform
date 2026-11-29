@@ -4,6 +4,23 @@ One entry per release. Every hosted copy (`docs/deployments/`) runs one of these
 lists the new database migrations: run `./scripts/railway-migrate.sh <copy>` for each copy **before**
 deploying a release that has any (docs/DEPLOY.md, "Releasing an update").
 
+## v0.93.0 — 2026-11-29 — Setup checklist on Business details (SC-1 + SC-2)
+
+Owner, 2026-11-29 (docs/SETUP_CHECKLIST_PHASE_PLAN.md, SC1–SC4 approved; mock-up https://claude.ai/artifact/P6S6mX9abAcQxCTZF8r4do).
+**No migration.** SSO token unchanged; the summary request token gains the view `"setup"` (approved). **Deploy Sales before
+the platform** (an older Sales answers 404 and its cards say "Couldn't check right now").
+- **Business details → Setup checklist** (owners; super_admin reads it on the plant page): one card per feature with
+  "done / total", each step Done / In progress / To do / Waiting / Couldn't check, worked out live from the plant's own data
+  each time the page opens. Nothing is ticked by hand and nothing is stored. Open steps link to their screen.
+- **Platform steps:** address, phone, logo + colour, customer support phone + hours, GSTIN (when products carry GST), a GST
+  rate on every product, phone alerts on for every owner (not on super_admin's copy: its login can't read phone
+  subscriptions).
+- **Sales steps** (`GET /api/plantops/setup`, platform ticket with view "setup" only): Books (start date, sorting, bank
+  opening and month-end balances, repeat expenses, electricity every month, stock prices, opening stock, salary paid in
+  Attendance), GST bills (salesperson, waiting for the Zoho file), purchase bills from GST vendors ticked, cash book started,
+  vehicles, last month's 20 L update, delivered orders without a bill. Counts and yes / no only, never money or names.
+- Step labels, reasons and links: `SETUP_STEPS` / `SETUP_FEATURES` in `packages/types`.
+
 ## v0.88.0 — 2026-11-24 — Plant answers, Phase 1
 
 Owner, 2026-11-24 (docs/MORNING_REPORT_PHASE_PLAN.md Phase 1, P1-a/b/c as recommended). **No migration.** Sales only;

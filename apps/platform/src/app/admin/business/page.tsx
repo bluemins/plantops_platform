@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { BusinessSections } from "@/lib/business-form";
+import { SetupChecklist } from "@/lib/setup-checklist";
 
 type Me = { roles: string[]; must_change_secret: boolean };
 
@@ -29,6 +30,7 @@ export default function BusinessPage() {
         <h1 className="text-2xl font-bold">Business details</h1>
         <Link href="/home" className="text-(--brand) font-medium">Back</Link>
       </div>
+      <SetupChecklist url="/api/admin/setup" />
       <p className="text-sm text-slate-500">Plant code and usernames can only be changed by PlantOps support.</p>
       {/* refresh re-renders the layout, so a new brand colour shows at once */}
       <BusinessSections businessUrl="/api/admin/business" skusUrl="/api/admin/skus" zohoImportHref="/admin/business/zoho-items" onSaved={() => router.refresh()} />

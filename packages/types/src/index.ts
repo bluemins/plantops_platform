@@ -255,7 +255,9 @@ export const SUMMARY_TOKEN_SECONDS = 60;
  */
 /** "reports" (v0.43.0) / "customers" (v0.44.0): the owner's Reports and Customers cards on the dashboard; only Order Capture
  * (Sales) is asked for them. "marketing" (v0.46.0): a Marketing staff tile in Sales (customer numbers, no plant money) */
-export const SummaryView = z.enum(["owner", "staff", "desk", "viewer", "reports", "customers", "marketing", "purchases", "accounts_desk"]);
+/** "setup" (v0.93.0): Business details → Setup checklist asks a module which setup steps are done, at MODULE_SETUP_PATH
+ * only (docs/SETUP_CHECKLIST_PHASE_PLAN.md); a summary endpoint never gets it. */
+export const SummaryView = z.enum(["owner", "staff", "desk", "viewer", "reports", "customers", "marketing", "purchases", "accounts_desk", "setup"]);
 export type SummaryView = z.infer<typeof SummaryView>;
 export const SummaryRequestPayload = z.object({
   iss: z.literal(TOKEN_ISSUER),
@@ -276,6 +278,67 @@ export const ModuleSummary = z.object({
 });
 export type ModuleSummary = z.infer<typeof ModuleSummary>;
 export const MODULE_SUMMARY_PATH = "/api/plantops/summary";
+
+// ---------- Business details → Setup checklist (docs/SETUP_CHECKLIST_PHASE_PLAN.md, owner 2026-11-29) ----------
+
+/**
+ * Each step's status, worked out live from the plant's own data and never stored (SC2). "doing" = partly done (the detail
+ * says how much); "waiting" = needs an earlier step first; "unknown" = couldn't be checked just now (another module
+ * didn't answer). A module leaves out a step that doesn't apply to the plant.
+ */
+export const SetupStatus = z.enum(["done", "doing", "todo", "waiting", "unknown"]);
+export type SetupStatus = z.infer<typeof SetupStatus>;
+/** What a module answers at GET <base_url>/api/plantops/setup (summary request token, view "setup"): counts and yes / no only,
+ * never money, names or phones. Labels, reasons and links live in SETUP_STEPS, so a module only names a key. */
+export const ModuleSetup = z.object({
+  steps: z.array(z.object({ key: z.string().min(1).max(60), status: SetupStatus, detail: z.string().trim().max(120).optional() })).max(60),
+});
+export type ModuleSetup = z.infer<typeof ModuleSetup>;
+export const MODULE_SETUP_PATH = "/api/plantops/setup";
+
+/** A feature card on the checklist; module null = checked by the platform itself. */
+export type SetupFeature = { id: string; title: string; module: ModuleId | null };
+export const SETUP_FEATURES: SetupFeature[] = [
+  { id: "business", title: "Business details", module: null },
+  { id: "books", title: "Books and Profit & Loss", module: "order_capture" },
+  { id: "gst", title: "GST bills → Zoho", module: "order_capture" },
+  { id: "purchases", title: "Purchases", module: "order_capture" },
+  { id: "cash", title: "Cash book", module: "order_capture" },
+  { id: "orders", title: "Orders and bills", module: "order_capture" },
+];
+/** One step: its card, what to do, why it matters, and the screen where it's done (a path in its module, or the platform's). */
+export type SetupStep = { feature: string; label: string; why: string; path: string };
+export const SETUP_STEPS: Record<string, SetupStep> = {
+  // platform (checked by the platform itself)
+  "business.address": { feature: "business", label: "Address, city, state and PIN code", why: "Printed on bills and statements", path: "/admin/business" },
+  "business.phone": { feature: "business", label: "Plant phone number", why: "Shown to customers on bills and statements", path: "/admin/business" },
+  "business.look": { feature: "business", label: "Logo and brand colour", why: "Every screen and the installed app use them", path: "/admin/business" },
+  "business.support": { feature: "business", label: "Customer support phone and hours", why: "The WhatsApp bot and the Drop app give them to customers", path: "/admin/business" },
+  "business.gstin": { feature: "business", label: "Plant GSTIN", why: "Your products carry GST, so GST bills need it", path: "/admin/business" },
+  "business.gst_rates": { feature: "business", label: "GST rate on every product", why: "GST bills and the Zoho file take the rate from the product", path: "/admin/business" },
+  "business.push": { feature: "business", label: "Phone alerts on for every owner", why: "Hold, low stock and the morning report reach you on the phone", path: "/notifications" },
+  // Sales: Books (docs/FINANCIALS_PHASE_PLAN.md)
+  "books.start": { feature: "books", label: "Books start date", why: "The Profit & Loss counts from this day", path: "/books" },
+  "books.sort": { feature: "books", label: "Sort your costs into groups", why: "Costs not sorted show as \"Not sorted yet\" in the Profit & Loss", path: "/books/sort" },
+  "books.bank_opening": { feature: "books", label: "Each bank account with its balance on the day before the books start", why: "The starting point for every bank balance", path: "/books/bank" },
+  "books.bank_months": { feature: "books", label: "Month-end bank balances from the statements", why: "Shows money in the bank month by month", path: "/books/bank" },
+  "books.repeat": { feature: "books", label: "Repeat expenses (rent, internet, loan EMI)", why: "Monthly costs paid from the bank are otherwise missing", path: "/books" },
+  "books.power": { feature: "books", label: "Electricity bill for every month", why: "A month without power cost makes that month's profit too high", path: "/books" },
+  "books.stock_prices": { feature: "books", label: "A price for every counted stock item", why: "Items without a price are left out of the stock value", path: "/books/stock" },
+  "books.opening_stock": { feature: "books", label: "Opening stock on the books start date", why: "The first month's cost of goods needs it", path: "/books/stock/value" },
+  "books.salary": { feature: "books", label: "Salary marked paid in Attendance for every month", why: "A month without paid salary shows a blank profit", path: "/reports/pl" },
+  // Sales: GST bills → Zoho
+  "gst.salesperson": { feature: "gst", label: "Salesperson on GST invoices", why: "Zoho's import needs a salesperson on every GST invoice", path: "/rates" },
+  "gst.waiting": { feature: "gst", label: "GST invoices sent to Zoho", why: "A GST bill isn't a tax invoice until it's made in Zoho", path: "/bills/gst" },
+  // Sales: Purchases
+  "purchases.gst_tick": { feature: "purchases", label: "\"GST bill\" ticked on bills from GST vendors", why: "Reports and the GST check count only ticked bills", path: "/purchases" },
+  // Sales: Cash book
+  "cash.started": { feature: "cash", label: "Cash book started with the cash counted", why: "Every day's expected cash starts from it", path: "/cash" },
+  "cash.vehicles": { feature: "cash", label: "Vehicles added", why: "Van reports pick the vehicle", path: "/cash/settings" },
+  "cash.jar_month": { feature: "cash", label: "Last month's 20 L month update", why: "20 L customers' dues come from the monthly report", path: "/cash/jar" },
+  // Sales: Orders and bills
+  "orders.unbilled": { feature: "orders", label: "Every delivered order has a bill", why: "A delivered order without a bill isn't counted as owed", path: "/accounts" },
+};
 
 /** GET /api/m/tenants/:tid/branding - what a module needs to show the plant's look. */
 export const TenantBranding = z.object({

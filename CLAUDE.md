@@ -2584,3 +2584,13 @@ account); the P&L's cost of goods = what was used where stock is known at both e
 `/api/plantops/stock-quantities` (counts only). Platform: `LOOKUPS` gains `stock_quantities` (types only). Sales migration
 `0031_books_f2_f3.sql`. SSO token unchanged. **Live 2026-11-28** with F1 (migrations `0030` + `0031` applied; `docs/deployments/shared.md`). **Next session:** the owner's
 8 setup steps, then Attendance salary split (ask) → Break-even planner BE1; handover `docs/FINANCIALS_PHASE_PLAN.md` section 0.
+
+### 2026-11-29 — Setup checklist on Business details, SC-1 + SC-2 (v0.93.0) — built, not deployed
+Owner 2026-11-29: a page of what's left before each feature works, updated automatically, owner only reviews (mock-up
+https://claude.ai/artifact/P6S6mX9abAcQxCTZF8r4do, kept up to date until SC-4). Plan `docs/SETUP_CHECKLIST_PHASE_PLAN.md`
+(SC1–SC4). **Business details → Setup checklist** (owners; super_admin reads it on the plant page, without the phone-alerts
+step): cards per feature, each step Done / In progress / To do / Waiting / Couldn't check, worked out live, never stored.
+Platform steps from its own tables; Sales' from `GET /api/plantops/setup` with the summary request token's new view
+`"setup"` (approved). Catalogue `SETUP_STEPS` / `SETUP_FEATURES` in `packages/types`. No migration; SSO token unchanged.
+**Deploy Sales before the platform.** Next: SC-3 (Floor Stock, Attendance), SC-4 (super_admin "PlantOps work").
+

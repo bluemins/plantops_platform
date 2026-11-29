@@ -5,7 +5,7 @@ status". The first version is a private artifact (https://claude.ai/artifact/P6S
 owner as the mock-up for the layout. Then: "keep it in the Business info page. I want it to update automatically. I will
 not touch to update. I will only review."
 
-**Status:** plan approved by the owner 2026-11-29 ("go ahead, build SC-1 + SC-2"; section 6 items 1–3 all yes). SC-1 + SC-2 being built.
+**Status:** plan approved by the owner 2026-11-29 ("go ahead, build SC-1 + SC-2"; section 6 items 1–3 all yes). SC-1 + SC-2 **built as v0.93.0** (2026-11-29, not deployed); SC-3 (Floor Stock, Attendance) and SC-4 (super_admin "PlantOps work") next.
 
 ## 0. Decisions (owner, 2026-11-29)
 
@@ -93,6 +93,19 @@ salary type and work hours set for everyone paid.
 
 Tests with each phase: owner only (staff 403, support read-only), plant A never sees B's steps, a module timeout shows
 "Couldn't check right now", every check against sample rows (done / doing / todo), the answer has no money or names.
+
+## 4b. Made while building SC-1 + SC-2 (2026-11-29)
+
+- **super_admin's copy has no "phone alerts" step.** Its login can't read `push_subscriptions`, and a grant would be a
+  permission change. The owner's own page has it.
+- **The GSTIN is asked for only when the plant's products carry a GST rate above 0.** Not every plant is GST-registered, and
+  a step that can never be done would stay To do forever.
+- **Returnable jars and dispensers don't count as "without a price"** (owner, 2026-11-28: they can stay without one).
+- **The 20 L month update is asked for only from the month the 20 L list was imported**, so plant 001 isn't asked for October.
+- **Steps that don't apply are left out:** GST bills only when the plant has GST bills; purchase ticks only with a GST
+  vendor's bill; 20 L only with a 20 L list; "every delivered order has a bill" only once an order is delivered; stock
+  prices only with Floor Stock on; salary only with Attendance on.
+- **The platform waits up to 6 s for Sales** (tiles wait 3 s), because Sales asks Floor Stock and Attendance too.
 
 ## 5. Not in this version
 

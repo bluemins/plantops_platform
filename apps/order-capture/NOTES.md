@@ -1132,3 +1132,12 @@ section 3. SSO token unchanged. Owner only (D3), support reads (logged).
   before the day, or the typed opening stock on the start date); else what was bought, and "Before you trust this" says
   which months; unpriced counted items listed.
 - Tests: `test/stock-value-lib.test.ts` (9), `test/books-stock-bank.test.ts` (9); guard tests count the five tables. Sales 1,609, Floor Stock 210, platform 454; typecheck and `next build` pass for all three. Not yet clicked through in a browser.
+
+## 2026-11-29 — Setup checklist, Sales' part (v0.93.0, SC-2)
+Owner 2026-11-29 (`docs/SETUP_CHECKLIST_PHASE_PLAN.md`). `GET /api/plantops/setup` (outside the login proxy like the
+tile): only the platform's 60-second summary ticket with `view: "setup"` (a tile ticket gets 401). `src/server/setup.ts`
+works out each step from Sales' own tables (Books, GST bills, purchase ticks, cash book, 20 L month, delivered orders
+without a bill) plus Floor Stock (`stock_quantities`, stock prices) and Attendance (`salary_totals`, paid months). Counts
+and yes / no only; labels and links in `SETUP_STEPS` (`packages/types`). A step that doesn't apply is left out; a module
+that doesn't answer gives "unknown". `linkedGroups` in `stock.ts` is now exported. No migration.
+Tests: `test/setup-checklist.test.ts` (11).

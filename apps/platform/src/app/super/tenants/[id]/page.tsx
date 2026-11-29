@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Button, Card, ErrorText, TextField } from "@plantops/ui";
 import { api } from "@/lib/api";
 import { BusinessSections } from "@/lib/business-form";
+import { SetupChecklist } from "@/lib/setup-checklist";
 import { PlanFields, moduleLimitFormValues, planBody, type PlanFormValue } from "@/lib/plan-form";
 import { TempSecret, UserCard, type UserView } from "@/lib/user-form";
 
@@ -153,6 +154,8 @@ export default function TenantPage() {
         </form>
         <p className="mt-2 text-sm text-slate-500">Staff are added by the plant owner.</p>
       </Card>
+
+      <SetupChecklist url={`/api/super/tenants/${id}/setup`} links={false} />
 
       <BusinessSections
         businessUrl={`/api/super/tenants/${id}/business`}
