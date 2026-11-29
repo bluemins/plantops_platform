@@ -5,7 +5,7 @@ status". The first version is a private artifact (https://claude.ai/artifact/P6S
 owner as the mock-up for the layout. Then: "keep it in the Business info page. I want it to update automatically. I will
 not touch to update. I will only review."
 
-**Status:** plan approved by the owner 2026-11-29 ("go ahead, build SC-1 + SC-2"; section 6 items 1–3 all yes). SC-1 + SC-2 **built as v0.93.0** (2026-11-29, not deployed); SC-3 (Floor Stock, Attendance) and SC-4 (super_admin "PlantOps work") next.
+**Status:** plan approved by the owner 2026-11-29 ("go ahead, build SC-1 + SC-2"; section 6 items 1–3 all yes). SC-1 + SC-2 **live as v0.93.0** (2026-11-29, `3ce683c`); SC-3 (Floor Stock, Attendance) and SC-4 (super_admin "PlantOps work") next.
 
 ## 0. Decisions (owner, 2026-11-29)
 

@@ -2585,7 +2585,7 @@ account); the P&L's cost of goods = what was used where stock is known at both e
 `0031_books_f2_f3.sql`. SSO token unchanged. **Live 2026-11-28** with F1 (migrations `0030` + `0031` applied; `docs/deployments/shared.md`). **Next session:** the owner's
 8 setup steps, then Attendance salary split (ask) → Break-even planner BE1; handover `docs/FINANCIALS_PHASE_PLAN.md` section 0.
 
-### 2026-11-29 — Setup checklist on Business details, SC-1 + SC-2 (v0.93.0) — built, not deployed
+### 2026-11-29 — Setup checklist on Business details, SC-1 + SC-2 (v0.93.0) — live 2026-11-29 (`3ce683c`)
 Owner 2026-11-29: a page of what's left before each feature works, updated automatically, owner only reviews (mock-up
 https://claude.ai/artifact/P6S6mX9abAcQxCTZF8r4do, kept up to date until SC-4). Plan `docs/SETUP_CHECKLIST_PHASE_PLAN.md`
 (SC1–SC4). **Business details → Setup checklist** (owners; super_admin reads it on the plant page, without the phone-alerts
