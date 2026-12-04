@@ -193,20 +193,25 @@ export async function tabCounts(user: OcUser): Promise<Record<Tab, number>> {
 
 export interface PendingSummary {
   orders: number;
-  total: string;
-  /** one row per product and unit, biggest amount first */
-  products: { sku_id: string; product: string; unit: string; quantity: number; free_quantity: number; orders: number; min_rate: string | null; max_rate: string | null; amount: string }[];
+  /** null for staff (pending_quantities): plant totals are owner-only */
+  total: string | null;
+  /** every pending paid line's quantity added up per unit ("853 box") */
+  units: string;
+  /** one row per product and unit, biggest amount first; rates and amounts null for staff */
+  products: { sku_id: string; product: string; unit: string; quantity: number; free_quantity: number; orders: number; min_rate: string | null; max_rate: string | null; amount: string | null }[];
   /** one row per brand ("" = products with no brand), biggest amount first; empty when no product has a brand */
-  brands: { brand: string; orders: number; units: string; amount: string }[];
+  brands: { brand: string; orders: number; units: string; amount: string | null }[];
 }
 
 /**
- * Owner: every pending order of the plant added up (not the search), from each order's CURRENT lines. Worked out
+ * Owner (with ₹) and staff who see the Pending list (boxes only, amounts removed here on the server; owner
+ * 2026-12-04): every pending order of the plant added up (not the search), from each order's CURRENT lines. Worked out
  * when the page opens, never stored. A product's name is the one on its newest order; rates differ per customer,
  * so the lowest and highest are given.
  */
 export async function pendingSummary(user: OcUser): Promise<PendingSummary> {
-  requireAccess(user, "pending_summary");
+  const money = can(user, "pending_summary");
+  if (!money) requireAccess(user, "pending_quantities");
   return withTenant(user.tenantId, async (tx) => {
     const [head] = (
       await tx.execute<{ orders: number; total: string }>(sql`
@@ -246,7 +251,20 @@ export async function pendingSummary(user: OcUser): Promise<PendingSummary> {
     const brands = [...per]
       .sort(([a, x], [b, y]) => (x.paise === y.paise ? a.localeCompare(b) : x.paise > y.paise ? -1 : 1))
       .map(([brand, r]) => ({ brand, orders: r.orders.size, units: unitsText(r.lines), amount: fromPaise(r.paise) }));
-    return { orders: head!.orders, total: head!.total, products: rows, brands: brands.some((b) => b.brand) ? brands : [] };
+    const summary: PendingSummary = {
+      orders: head!.orders,
+      total: head!.total,
+      units: unitsText(lines),
+      products: rows,
+      brands: brands.some((b) => b.brand) ? brands : [],
+    };
+    if (money) return summary;
+    return {
+      ...summary,
+      total: null,
+      products: summary.products.map((p) => ({ ...p, min_rate: null, max_rate: null, amount: null })),
+      brands: summary.brands.map((b) => ({ ...b, amount: null })),
+    };
   });
 }
 

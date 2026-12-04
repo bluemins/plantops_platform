@@ -129,7 +129,7 @@ describe("the order list", () => {
     const [desk] = (await listOrders(p.desk)).orders;
     expect([desk!.total, desk!.phone, desk!.lines[0]!.rate]).toEqual(["510.00", "9876543210", "90.00"]);
     expect(await tabCounts(p.staff)).toEqual({ pending: 1, delivered: 0, cancelled: 0 });
-    expect((await refused(() => pendingSummary(p.staff))).status).toBe(403);
+    expect(await pendingSummary(p.staff)).toMatchObject({ orders: 1, total: null, units: "4 box" });
     expect((await refused(() => exportCsv(p.staff))).status).toBe(403);
   });
 });
@@ -137,7 +137,7 @@ describe("the order list", () => {
 describe("the owner's pending summary", () => {
   it("adds up every pending order's current lines: total, and quantity / rate range / amount per product", async () => {
     const p = plant();
-    expect(await pendingSummary(p.owner)).toEqual({ orders: 0, total: "0", products: [], brands: [] });
+    expect(await pendingSummary(p.owner)).toEqual({ orders: 0, total: "0", units: "", products: [], brands: [] });
     const a = await add(p, "9000000001", "Hotel Annapurna", "Sambalpur"); // 500ml 1 × 90 + 1L 3 × 140 = 510
     const b = await add(p, "9000000002", "Maa Tarini Store", "Bargarh", 4); // 500ml 4 × 90 + 1L 3 × 140 = 780
     // a change: only the current version counts (500ml 2 × 100 = 200)
@@ -151,6 +151,7 @@ describe("the owner's pending summary", () => {
     expect(await pendingSummary(p.owner)).toEqual({
       orders: 2,
       total: "710.00",
+      units: "6 box",
       products: [
         { sku_id: b1l.id, product: "Bluemins (1 L × 12)", unit: "box", quantity: 3, free_quantity: 0, orders: 1, min_rate: "140.00", max_rate: "140.00", amount: "420.00" },
         { sku_id: b500.id, product: "Bluemins (500 ml × 24)", unit: "box", quantity: 3, free_quantity: 0, orders: 2, min_rate: "90.00", max_rate: "100.00", amount: "290.00" },
@@ -159,11 +160,21 @@ describe("the owner's pending summary", () => {
     });
   });
 
-  it("owner only; another plant's orders never count", async () => {
+  it("staff who see the Pending list get boxes only, never ₹ (owner 2026-12-04); another plant's orders never count", async () => {
     const a = plant();
     const b = plant();
-    await add(a, "9876543210", "Sri ram hotel", "bijepur");
-    for (const u of [a.desk, a.support, a.staff]) expect((await refused(() => pendingSummary(u))).status).toBe(403);
+    await add(a, "9876543210", "Sri ram hotel", "bijepur"); // 500ml 1 × 90 + 1L 3 × 140 = 510
+    for (const u of [a.desk, a.support, a.staff]) {
+      const s = await pendingSummary(u);
+      expect(s).toMatchObject({ orders: 1, total: null, units: "4 box" });
+      expect(s.products.map((x) => [x.quantity, x.orders, x.min_rate, x.max_rate, x.amount])).toEqual([
+        [3, 1, null, null, null],
+        [1, 1, null, null, null],
+      ]);
+      expect(s.brands.map((x) => x.amount)).toEqual(s.brands.map(() => null));
+      expect(JSON.stringify(s)).not.toMatch(/"(90|140|420|510)(\.00)?"/);
+    }
+    expect((await refused(() => pendingSummary(a.keeper))).status).toBe(403);
     expect((await pendingSummary(b.owner)).orders).toBe(0);
   });
 });

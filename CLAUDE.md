@@ -2606,3 +2606,9 @@ last order or bill; By place with "Sales 90 d" for the owner only. **SM3:** `/ro
 from the phone's location, Google Maps 9 stops per link, products and quantities only; **Delivery staff may use it**
 (D5, widens their role). Notes: `apps/order-capture/NOTES.md`. **Next:** fix plant 001's 3 wrong pins, staff pin shops on
 rounds; SM4 (public "Find Bluemins", Sales migration `0032`, ask first) at about 50 Bluemins shops.
+
+### 2026-12-04 — Sales: pending summary for staff, boxes only (v0.94.1)
+Owner 2026-12-04 (mock-up https://claude.ai/artifact/L5buNAQkzCyhheFfAeYAoR). The Pending tab's "All pending orders" card
+also shows for Order desk, Accounts, Plant staff (view), Order viewer and support, with boxes only: total, rates and
+amounts removed on the server (access row `pending_quantities`). Owner's card unchanged; plant 001 = 17 people. No
+migration; SSO token unchanged. Notes: `apps/order-capture/NOTES.md`.

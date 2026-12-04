@@ -1168,3 +1168,11 @@ No migration; no platform change; SSO token unchanged. One new npm package: `lea
 - **Made while building:** the Map is a link ("🗺 Shop map" on Orders, Customers and Calls), not a new top tab (the
   tab bar is full); the route page has its own order picker (Delivery staff can't tick on the Pending tab).
 Tests: `test/shop-map.test.ts` (20), access table rows, the location save test.
+
+### 2026-12-04 — Pending summary for staff, boxes only (v0.94.1)
+Owner 2026-12-04 (mock-up https://claude.ai/artifact/L5buNAQkzCyhheFfAeYAoR, "all 17, build it"). The "All pending
+orders" card on the Pending tab now also shows for everyone who sees the order list: Order desk, Accounts, Plant staff
+(view), Order viewer, support. New access row `pending_quantities`; `pendingSummary` removes the total, rates and
+amounts on the server for them (`total: null`), and the card shows the boxes added up ("853 box") instead of ₹, with
+Qty columns only. Owner's card unchanged. Plant 001: 17 active people see it. No migration; SSO token unchanged.
+Tests: `test/list.test.ts`, `test/access.test.ts`.

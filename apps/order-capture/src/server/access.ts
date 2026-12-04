@@ -32,6 +32,7 @@ export type Action =
   | "view_changes" // Recent changes
   | "export" // CSV
   | "pending_summary" // all pending orders added up: total value, quantity / rate / amount per product
+  | "pending_quantities" // the same card with boxes only, no ₹ (owner 2026-12-04: staff who see the Pending list)
   | "consent" // tick / untick "Agreed to WhatsApp reminders" on a customer (read out on the phone)
   | "reminder_pilot" // the WhatsApp reminder pilot page
   | "support_log" // the owner's "Support access" page
@@ -119,6 +120,7 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   view_changes: ["owner", "support"],
   export: ["owner"],
   pending_summary: ["owner"],
+  pending_quantities: ["desk", "viewer", "accounts", "support"], // owner has pending_summary (with ₹)
   consent: ["owner", "desk"],
   reminder_pilot: ["owner", "support"],
   support_log: ["owner"],

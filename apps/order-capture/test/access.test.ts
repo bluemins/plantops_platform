@@ -25,6 +25,7 @@ const TABLE: [Action, boolean, boolean, boolean, boolean, boolean][] = [
   ["view_changes", true, false, false, false, true],
   ["export", true, false, false, false, false],
   ["pending_summary", true, false, false, false, false],
+  ["pending_quantities", false, true, true, false, true],
   ["support_log", true, false, false, false, false],
   ["consent", true, true, false, false, false],
   ["reminder_pilot", true, false, false, false, true],
@@ -177,7 +178,7 @@ describe("the access table", () => {
 describe("Accounts", () => {
   const acc = ocUser(p.owner.tenantId, ["accounts"], "Kedar");
   const both = ocUser(p.owner.tenantId, ["order_desk", "accounts"], "Kedar");
-  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route"];
+  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "pending_quantities", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route"];
   it.each(TABLE)("%s: Accounts may only read orders and work on bills / payments", (action) => {
     expect(can(acc, action)).toBe(ACCOUNTS_MAY.includes(action));
   });

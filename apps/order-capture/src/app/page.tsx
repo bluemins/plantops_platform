@@ -39,7 +39,7 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
   const [list, counts, summary, waiting, palette] = await Promise.all([
     listOrders(user, filters),
     tabCounts(user),
-    tab === "pending" && can(user, "pending_summary") ? pendingSummary(user) : null,
+    tab === "pending" && (can(user, "pending_summary") || can(user, "pending_quantities")) ? pendingSummary(user) : null,
     waitingCount(user),
     plantPalette(user.tenantId),
   ]);
@@ -182,8 +182,9 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
   );
 }
 
-/** Owner only: all pending orders added up (the whole plant, not the search). */
+/** All pending orders added up (the whole plant, not the search): the owner with ₹, staff boxes only (total null). */
 function PendingTotals({ summary, palette }: { summary: PendingSummary; palette: BrandPalette }) {
+  const withMoney = summary.total !== null;
   const rate = (p: PendingSummary["products"][number]) =>
     p.min_rate === null || p.max_rate === null ? "—" : p.min_rate === p.max_rate ? money(p.min_rate) : `${money(p.min_rate)}–${money(p.max_rate)}`;
   return (
@@ -191,7 +192,7 @@ function PendingTotals({ summary, palette }: { summary: PendingSummary; palette:
       <summary className="flex min-h-10 cursor-pointer list-none items-baseline justify-between gap-3">
         <span>
           <span className="block text-sm text-slate-500">All pending orders · {summary.orders.toLocaleString("en-IN")}</span>
-          <span className="text-2xl font-bold">{money(summary.total)}</span>
+          <span className="text-2xl font-bold">{summary.total !== null ? money(summary.total) : summary.units}</span>
         </span>
         <span className="shrink-0 text-sm font-semibold text-(--brand)">{summary.brands.length ? "By brand & product ▾" : "By product ▾"}</span>
       </summary>
@@ -201,7 +202,7 @@ function PendingTotals({ summary, palette }: { summary: PendingSummary; palette:
             <tr className="text-left text-slate-500">
               <th className="pb-1 font-normal">Brand</th>
               <th className="pb-1 text-right font-normal">Qty</th>
-              <th className="pb-1 text-right font-normal">Amount</th>
+              {withMoney && <th className="pb-1 text-right font-normal">Amount</th>}
             </tr>
           </thead>
           <tbody>
@@ -214,7 +215,7 @@ function PendingTotals({ summary, palette }: { summary: PendingSummary; palette:
                   </span>
                 </td>
                 <td className="py-1.5 pl-2 text-right">{b.units}</td>
-                <td className="py-1.5 pl-2 text-right font-semibold whitespace-nowrap">{money(b.amount)}</td>
+                {b.amount !== null && <td className="py-1.5 pl-2 text-right font-semibold whitespace-nowrap">{money(b.amount)}</td>}
               </tr>
             ))}
           </tbody>
@@ -225,8 +226,8 @@ function PendingTotals({ summary, palette }: { summary: PendingSummary; palette:
           <tr className="text-left text-slate-500">
             <th className="pb-1 font-normal">Product</th>
             <th className="pb-1 text-right font-normal">Qty</th>
-            <th className="pb-1 text-right font-normal">Rate</th>
-            <th className="pb-1 text-right font-normal">Amount</th>
+            {withMoney && <th className="pb-1 text-right font-normal">Rate</th>}
+            {withMoney && <th className="pb-1 text-right font-normal">Amount</th>}
           </tr>
         </thead>
         <tbody>
@@ -242,19 +243,21 @@ function PendingTotals({ summary, palette }: { summary: PendingSummary; palette:
                 {p.quantity.toLocaleString("en-IN")} {p.unit}
                 {p.free_quantity > 0 && <span className="block text-xs font-semibold text-green-800">+ {p.free_quantity.toLocaleString("en-IN")} free</span>}
               </td>
-              <td className="py-1.5 pl-2 text-right whitespace-nowrap">{rate(p)}</td>
-              <td className="py-1.5 pl-2 text-right font-semibold whitespace-nowrap">{money(p.amount)}</td>
+              {p.amount !== null && <td className="py-1.5 pl-2 text-right whitespace-nowrap">{rate(p)}</td>}
+              {p.amount !== null && <td className="py-1.5 pl-2 text-right font-semibold whitespace-nowrap">{money(p.amount)}</td>}
             </tr>
           ))}
         </tbody>
-        <tfoot>
-          <tr className="border-t-2 border-slate-200 font-bold">
-            <td className="pt-2" colSpan={3}>
-              Total
-            </td>
-            <td className="pt-2 text-right whitespace-nowrap">{money(summary.total)}</td>
-          </tr>
-        </tfoot>
+        {summary.total !== null && (
+          <tfoot>
+            <tr className="border-t-2 border-slate-200 font-bold">
+              <td className="pt-2" colSpan={3}>
+                Total
+              </td>
+              <td className="pt-2 text-right whitespace-nowrap">{money(summary.total)}</td>
+            </tr>
+          </tfoot>
+        )}
       </table>
     </details>
   );
