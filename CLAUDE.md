@@ -2618,4 +2618,6 @@ Owner 2026-12-04 (mock-up https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G, "bu
 (owner; support reads): every place with its customer count and the look-alike spellings (Locations to check's rule);
 **Merge…** gives every switched-on customer with the other spellings the right name (same change as Select → Place, one
 Recent changes line each). Also fixed: Recent changes showed "customer.details" raw. No migration; SSO token and platform
-unchanged. Notes: `apps/order-capture/NOTES.md`. **Next:** G4 step 2, the place list (Sales migration, shown first).
+unchanged. Notes: `apps/order-capture/NOTES.md`. **Live 2026-12-04** (`fbdc5d3`). **Next:** G4 step 2, the place list
+(Sales migration, shown first); the Plant answers trial runs a few more days (handover `docs/MORNING_REPORT_PHASE_PLAN.md`
+section 0).
