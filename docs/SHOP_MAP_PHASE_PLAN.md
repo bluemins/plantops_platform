@@ -1,21 +1,35 @@
 # Shop map (Sales): Phase Plan and Build Prompts
 
-> **Status: PLAN, waiting for the owner (2026-12-03).** Decisions D1–D9 in section 3 and the mock-ups need the owner's
-> OK before any code. Mock-ups: https://claude.ai/artifact/Kz4ySYrWzB1K9EjJRQQcTc
+> **Status: SM1–SM3 built (v0.94.0, 2026-12-04), not deployed. SM4 waits (D9).** Decisions D1–D9 approved by the owner
+> 2026-12-04 ("all as recommended"). Mock-ups: https://claude.ai/artifact/Kz4ySYrWzB1K9EjJRQQcTc
 
 ## 0. Handover: where things stand (read this first)
-_Updated 2026-12-03._
+_Updated 2026-12-04._
 
 | Phase | What | Schema | State |
 |---|---|---|---|
-| SM0 | Decisions D1–D9, mock-ups | — | **Waiting for the owner** |
-| SM1 | Collect locations: "No location" filter + counter, checks before saving, "Locations to check" | none | planned |
-| SM2 | Staff map: Map tab + By place | none | planned |
-| SM3 | Route planning from Pending orders | none | planned |
-| SM4 | Public "Find Bluemins" page + owner's "Show on public map" | Sales `0032_public_map.sql` (**ask**) | planned |
+| SM0 | Decisions D1–D9, mock-ups | — | **Done 2026-12-04:** all as recommended |
+| SM1 | Collect locations: "No location" filter + counter, checks before saving, "Locations to check" | none | **Built v0.94.0** |
+| SM2 | Staff map + By place | none | **Built v0.94.0** |
+| SM3 | Route planning from pending orders | none | **Built v0.94.0** |
+| SM4 | Public "Find Bluemins" page + owner's "Show on public map" | Sales `0032_public_map.sql` (**ask**) | waits for D9 (about 50 Bluemins shops pinned) |
 
-**Order:** SM1 first and on its own (small, no schema). Staff then pin shops on their normal rounds. SM2 and SM3 can
-follow straight away. SM4 waits until enough shops are pinned and ticked (D9).
+**Owner, 2026-12-04:** "all as recommended, build SM1, SM2 and SM3 together." What was built and the choices made while
+building: `apps/order-capture/NOTES.md` "2026-12-04 — Shop map SM1 + SM2 + SM3". Changes from this plan:
+- **Field visits from Attendance are not warned** before saving (their save is Sales' lookup route, and the visit is
+  already a chosen shop). Their pins still appear on Locations to check. Why: it would need an Attendance screen change
+  for the same result.
+- **The map is a link** ("🗺 Shop map" on Orders, Customers and Calls), not a new top tab, because the tab bar is full.
+- **The route page has its own order picker** (all pending orders, tick the trip). The Pending tab's tick bar also gets
+  "🗺 Plan route for N orders". Why: Delivery staff never see the Pending tab.
+- Pin colour uses the last order **or bill** (Zoho bills too), because most of plant 001's history is in Zoho bills.
+
+**Deploying v0.94.0:** Sales only, no migration, no new required setting (`MAP_TILES_URL` / `MAP_TILES_CREDIT` are
+optional). Push to `production`. Checks: `/map` and `/route` open for the owner; a Delivery staff login sees both from
+Calls; `/customers/locations-check` lists Bada Dhaba and the two same-spot pairs at plant 001.
+
+**Next for the owner:** fix the 3 wrong pins (Locations to check), then staff press 📍 inside each shop on their rounds
+(Customers → No location, with a brand chip). SM4 when about 50 Bluemins shops are pinned.
 
 ## 1. Why (owner, 2026-12-03)
 The owner asked for plant 001's saved shop locations on a public Google map. The intention behind it:
@@ -59,6 +73,8 @@ in the shop (📍), on deliveries and field visits (Field day log, live since v0
 
 ## 3. Decisions for the owner (SM0)
 Each has a recommendation and the reason.
+
+All nine approved by the owner 2026-12-04 ("all as recommended").
 
 | # | Question | Recommendation | Why |
 |---|---|---|---|

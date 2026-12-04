@@ -15,7 +15,7 @@ const day = (iso: string) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/
  * order, Select all / Clear, and a bar to copy the ticked orders as one WhatsApp message (mock-up v0.14). Ticks live
  * on this page only: nothing is saved, the orders stay Pending.
  */
-export function OrderCards({ orders, tickable, plainPhones, palette }: { orders: ListRow[]; tickable: boolean; plainPhones: boolean; palette?: BrandPalette }) {
+export function OrderCards({ orders, tickable, plainPhones, palette, route = false }: { orders: ListRow[]; tickable: boolean; plainPhones: boolean; palette?: BrandPalette; route?: boolean }) {
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [copy, setCopy] = useState<"idle" | "copied" | "show">("idle");
   const picked = orders.filter((o) => ticked.has(o.id));
@@ -119,6 +119,11 @@ export function OrderCards({ orders, tickable, plainPhones, palette }: { orders:
             <button type="button" onClick={copyNow} className="min-h-14 w-full rounded-xl bg-green-700 px-5 text-lg font-semibold text-white hover:bg-green-800">
               {copy === "copied" ? "✓ Copied" : copy === "show" ? "Select the text above and copy it" : `Copy ${picked.length} order${picked.length === 1 ? "" : "s"} as WhatsApp message`}
             </button>
+            {route && (
+              <a href={`/route?o=${picked.map((o) => o.id).join(",")}`} className="flex min-h-12 w-full items-center justify-center rounded-xl border border-(--brand) bg-white px-5 font-semibold text-(--brand)">
+                🗺 Plan route for {picked.length} order{picked.length === 1 ? "" : "s"}
+              </a>
+            )}
           </div>
         </div>
       )}

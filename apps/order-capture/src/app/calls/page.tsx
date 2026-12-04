@@ -68,6 +68,16 @@ export default async function CallsPage() {
               Shop locations
             </LinkRow>
           )}
+          {can(user, "route") && (
+            <LinkRow href="/route" note="Today's pending orders in a short order, then Google Maps">
+              🗺 Plan route
+            </LinkRow>
+          )}
+          {can(user, "map_view") && (
+            <LinkRow href="/map" note="Every pinned shop on a map">
+              🗺 Shop map
+            </LinkRow>
+          )}
           {can(user, "calls_numbers") && (
             <LinkRow href="/calls/numbers" note="Calls, missed, attended and waiting by day">
               Calls numbers

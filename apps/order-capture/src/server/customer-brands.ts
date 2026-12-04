@@ -186,8 +186,14 @@ export interface BrandIndex {
  */
 export async function customerBrandIndex(user: OcUser, opts: { showOff?: boolean } = {}): Promise<BrandIndex> {
   requireAccess(user, "view_customers");
-  const products = await activeProducts(user.tenantId);
-  return withTenant(user.tenantId, async (tx) => {
+  return brandIndexOf(user.tenantId, opts);
+}
+
+/** The same index without an access check: callers check their own row first (the Shop map: map_view). */
+export async function brandIndexOf(tenantId: string, opts: { showOff?: boolean } = {}): Promise<BrandIndex> {
+  const products = await activeProducts(tenantId);
+  return withTenant(tenantId, async (tx) => {
+    const user = { tenantId };
     const rates = await effectiveRates(tx, user.tenantId, products);
     const palette = brandPalette(rates.map((r) => r.brand));
     const labels = await labelsOf(tx, user.tenantId, rates, null);

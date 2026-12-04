@@ -56,18 +56,35 @@ export function LocationBox({ customerId, location, canSave, canClear, canPaste 
   const [error, setError] = useState<string>();
   const [mode, setMode] = useState<"none" | "paste" | "clear">("none");
   const [text, setText] = useState("");
+  // a pin that looks wrong (Shop map SM1): the server says why and waits for "Yes, I'm inside this shop"
+  const [pending, setPending] = useState<{ body: Record<string, unknown>; message: string }>();
 
+  /** Sends a pin; a warning comes back instead of a save until the person confirms. */
+  async function sendPin(body: Record<string, unknown>) {
+    const r = await api<{ saved: boolean; warning?: { message: string } }>(`/api/customers/${customerId}/location`, { body });
+    if (!r.ok) return setError(r.error);
+    if (!r.data.saved && r.data.warning) return setPending({ body, message: r.data.warning.message });
+    setPending(undefined);
+    setMode("none");
+    setText("");
+    router.refresh();
+  }
   async function saveHere() {
     setError(undefined);
     setBusy("Finding your location…");
     try {
       const p = await bestPosition((m) => setBusy(`Finding your location… ±${m} m`));
-      const r = await api(`/api/customers/${customerId}/location`, { body: { source: "phone", lat: p.coords.latitude, lng: p.coords.longitude, accuracy_m: p.coords.accuracy } });
-      if (!r.ok) setError(r.error);
-      else router.refresh();
+      await sendPin({ source: "phone", lat: p.coords.latitude, lng: p.coords.longitude, accuracy_m: p.coords.accuracy });
     } catch (e) {
       setError((e as Error).message);
     }
+    setBusy(undefined);
+  }
+  async function confirmPin() {
+    if (!pending) return;
+    setError(undefined);
+    setBusy("Saving…");
+    await sendPin({ ...pending.body, confirm: true });
     setBusy(undefined);
   }
   async function send(path: string, body: unknown) {
@@ -99,7 +116,16 @@ export function LocationBox({ customerId, location, canSave, canClear, canPaste 
       )}
       {busy && <p className="text-sm text-slate-600" role="status">{busy}</p>}
       <ErrorText>{error}</ErrorText>
-      {mode === "none" && (canSave || canPaste || (canClear && location)) && (
+      {pending && (
+        <div className="space-y-2 rounded-xl border-l-4 border-amber-500 bg-amber-50 p-3" role="alert">
+          <p className="text-sm text-amber-950">{pending.message}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={!!busy} onClick={confirmPin}>Yes, I&apos;m inside this shop: save</Button>
+            <Button variant="secondary" disabled={!!busy} onClick={() => setPending(undefined)}>Cancel</Button>
+          </div>
+        </div>
+      )}
+      {!pending && mode === "none" && (canSave || canPaste || (canClear && location)) && (
         <div className="flex flex-wrap gap-2">
           {canSave && (
             <button type="button" className={small} disabled={!!busy} onClick={saveHere}>
@@ -124,7 +150,7 @@ export function LocationBox({ customerId, location, canSave, canClear, canPaste 
           <label className="block text-sm font-semibold" htmlFor={`maplink-${customerId}`}>Google Maps link or numbers</label>
           <input id={`maplink-${customerId}`} className={field} value={text} onChange={(e) => setText(e.target.value)} placeholder="https://maps.app.goo.gl/… or 21.0234, 83.7841" />
           <div className="flex gap-2">
-            <Button disabled={!!busy || text.trim().length < 3} onClick={() => send(`/api/customers/${customerId}/location`, { source: "map_link", link: text })}>Save</Button>
+            <Button disabled={!!busy || text.trim().length < 3} onClick={async () => { setError(undefined); setBusy("Saving…"); await sendPin({ source: "map_link", link: text }); setBusy(undefined); }}>Save</Button>
             <Button variant="secondary" onClick={() => setMode("none")}>Cancel</Button>
           </div>
         </div>

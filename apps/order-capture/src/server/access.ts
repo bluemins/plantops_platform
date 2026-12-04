@@ -66,6 +66,9 @@ export type Action =
   | "location_view" // a customer's shop location and the Shop locations search (no amounts)
   | "location_save" // "Save my location here" (standing at the shop)
   | "location_clear" // clear a wrong pin, with a reason
+  | "map_view" // the Shop map and By place (docs/SHOP_MAP_PHASE_PLAN.md D2: who already sees shop locations)
+  | "locations_check" // Locations to check: pins that look wrong (who may clear a pin, + support)
+  | "route" // Plan route: pending orders' shops in a short order, products and quantities only (D5: Delivery staff too)
   // Brands a customer buys (owner, 2026-11-15): New order / Change order list only these brands for the customer
   | "brands_view" // see a customer's "Brands they buy"
   | "brands_set" // change them
@@ -150,6 +153,9 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   location_view: ["owner", "desk", "accounts", "delivery", "marketing", "support"],
   location_save: ["owner", "desk", "accounts", "delivery", "marketing"],
   location_clear: ["owner", "desk"],
+  map_view: ["owner", "desk", "accounts", "delivery", "marketing", "support"],
+  locations_check: ["owner", "desk", "support"],
+  route: ["owner", "desk", "viewer", "accounts", "delivery", "support"],
   brands_view: ["owner", "desk", "accounts", "marketing", "support"],
   brands_set: ["owner", "desk"],
   customers_bulk: ["owner"], // change many customers at once (owner only, 2026-11-20)

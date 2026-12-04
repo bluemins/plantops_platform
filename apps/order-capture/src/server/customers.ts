@@ -11,6 +11,7 @@ import { normalisePhone } from "@plantops/module-kit/phone";
 import { LETTERS, type Letter } from "@/lib/letters";
 import { clean, NAME_MAX, NAME_MIN, PHONE_TYPED_MAX, PLACE_MAX, PLACE_MIN } from "@/lib/upload";
 import { can, requireAccess } from "./access";
+import { latestLocations } from "./customer-details";
 import { listBalances, writtenOffBy } from "./ledger";
 import { audit } from "./audit";
 import { latestConsents, recordConsent } from "./consent";
@@ -77,7 +78,11 @@ export async function findByPhone(tx: OcTx, tenantId: string, phone: string) {
 /** A name's letter on the customer list's strip (`LETTERS`): its first A–Z letter, else "#". */
 const firstLetter = sql<string>`case when upper(left(btrim(${customers.name}), 1)) between 'A' and 'Z' then upper(left(btrim(${customers.name}), 1)) else '#' end`;
 
-export async function listCustomers(user: OcUser, opts: { q?: string; showOff?: boolean; limit?: number; letter?: Letter; onlyIds?: string[] } = {}) {
+/** The customer's pin now is a 'set' (Shop map SM1): the newest location row, unless it is a clear. */
+const pinNow = sql`(select l.kind from order_capture.customer_locations l
+  where l.tenant_id = ${customers.tenantId} and l.customer_id = ${customers.id} order by l.created_at desc limit 1)`;
+
+export async function listCustomers(user: OcUser, opts: { q?: string; showOff?: boolean; limit?: number; letter?: Letter; onlyIds?: string[]; loc?: "yes" | "no" } = {}) {
   requireAccess(user, "view_customers");
   const q = (opts.q ?? "").trim();
   const digits = normalisePhone(q) ?? q.replace(/\D/g, "");
@@ -87,6 +92,9 @@ export async function listCustomers(user: OcUser, opts: { q?: string; showOff?: 
     // the brand filter: only these customers (none = an empty list)
     if (opts.onlyIds) where.push(opts.onlyIds.length ? inArray(customers.id, opts.onlyIds) : sql`false`);
     // the letters that have a customer (search and switched-off respected, the picked letter not), for greying the rest
+    // the location filter (Shop map SM1): who sees shop locations only
+    const pins = can(user, "location_view");
+    if (pins && opts.loc) where.push(opts.loc === "yes" ? sql`${pinNow} = 'set'` : sql`${pinNow} is distinct from 'set'`);
     const lettersWhere = [...where];
     if (opts.letter) where.push(sql`${firstLetter} = ${opts.letter}`);
     if (q) {
@@ -108,7 +116,17 @@ export async function listCustomers(user: OcUser, opts: { q?: string; showOff?: 
     const balances = can(user, "ledger_totals") ? await listBalances(tx, user.tenantId, shown.map((c) => c.id)) : null;
     // what was written off (owner, 2026-11-20): the same people as the balances
     const writtenOff = balances ? Object.fromEntries(Object.entries(await writtenOffBy(tx, user.tenantId, shown.map((c) => c.id))).map(([id, w]) => [id, w.amount])) : null;
-    return { customers: await views(tx, user.tenantId, shown), more: rows.length > limit, total: counts?.total ?? 0, off: counts?.off ?? 0, balances, writtenOff, letters };
+    // "📍 16 of 976 customers have a shop location" + each shown row's pin date (switched-off customers not counted)
+    let locations: { pinned: number; active: number; at: Record<string, string> } | null = null;
+    if (pins) {
+      const [n] = await tx
+        .select({ active: sql<number>`count(*)::int`, pinned: sql<number>`count(*) filter (where ${pinNow} = 'set')::int` })
+        .from(customers)
+        .where(and(eq(customers.tenantId, user.tenantId), eq(customers.active, true)));
+      const now = await latestLocations(tx, user.tenantId, shown.map((c) => c.id));
+      locations = { pinned: n?.pinned ?? 0, active: n?.active ?? 0, at: Object.fromEntries([...now].map(([id, l]) => [id, l.at])) };
+    }
+    return { customers: await views(tx, user.tenantId, shown), more: rows.length > limit, total: counts?.total ?? 0, off: counts?.off ?? 0, balances, writtenOff, letters, locations };
   });
 }
 

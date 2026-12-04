@@ -9,6 +9,7 @@ import { normalisePhone } from "@plantops/module-kit/phone";
 import { GST_STATES, gstinProblem, gstinState, normaliseGstin } from "@plantops/types";
 import { BILL_TERMS, type BillTerms } from "@/lib/ledger";
 import { isShortMapLink, MAX_ACCURACY_M, parseMapPosition } from "@/lib/customer-page";
+import { pinWarning, type OtherPin } from "@/lib/shop-map";
 import { NAME_MAX, NAME_MIN, PLACE_MAX, PLACE_MIN } from "@/lib/upload";
 import { can, requireAccess } from "./access";
 import { audit } from "./audit";
@@ -225,8 +226,8 @@ export async function setPersonActive(user: OcUser, customerId: string, personId
 // ---------- shop location ----------
 
 export const LocationInput = z.discriminatedUnion("source", [
-  z.object({ source: z.literal("phone"), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy_m: z.number().min(0).max(100_000) }),
-  z.object({ source: z.literal("map_link"), link: z.string().trim().min(3).max(2000) }),
+  z.object({ source: z.literal("phone"), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180), accuracy_m: z.number().min(0).max(100_000), confirm: z.boolean().optional() }),
+  z.object({ source: z.literal("map_link"), link: z.string().trim().min(3).max(2000), confirm: z.boolean().optional() }),
 ]);
 
 /** Opens a maps.app.goo.gl / goo.gl short link (Google only, 3 s, no body read) and returns where it points. */
@@ -257,6 +258,11 @@ export async function saveLocation(user: OcUser, customerId: string, raw: z.inpu
   }
   return withTenant(user.tenantId, async (tx) => {
     const c = await mustExist(tx, user.tenantId, customerId);
+    // Shop map SM1 (D4): a pin that looks wrong is not saved until the person says "Yes, I'm inside this shop"
+    if (!input.confirm) {
+      const warning = pinWarning(pos, user.userId, await otherPins(tx, user.tenantId, customerId), new Date(), c.name);
+      if (warning) return { saved: false as const, warning };
+    }
     await tx.insert(customerLocations).values({
       tenantId: user.tenantId,
       customerId,
@@ -269,8 +275,21 @@ export async function saveLocation(user: OcUser, customerId: string, raw: z.inpu
       byName: user.name,
     });
     await audit(tx, user, "customer.location", customerId, { name: c.name, kind: "set", source: input.source, accuracy_m: accuracy });
-    return { ...pos, accuracy_m: accuracy };
+    return { saved: true as const, ...pos, accuracy_m: accuracy };
   });
+}
+
+/** The plant's current pins of every customer except this one (for the checks before saving). */
+async function otherPins(tx: OcTx, tenantId: string, customerId: string): Promise<OtherPin[]> {
+  const { rows } = await tx.execute<{ customer_id: string; name: string; lat: string; lng: string; by_user: string; created_at: Date | string }>(sql`
+    select x.customer_id, c.name, x.lat::text, x.lng::text, x.by_user, x.created_at
+      from (select distinct on (l.customer_id) l.customer_id, l.kind, l.lat, l.lng, l.by_user, l.created_at
+              from order_capture.customer_locations l
+             where l.tenant_id = ${tenantId} and l.customer_id <> ${customerId}
+             order by l.customer_id, l.created_at desc) x
+      join order_capture.customers c on c.tenant_id = ${tenantId} and c.id = x.customer_id
+     where x.kind = 'set'`);
+  return rows.map((r) => ({ customerId: r.customer_id, name: r.name, lat: Number(r.lat), lng: Number(r.lng), byUser: r.by_user, at: new Date(r.created_at) }));
 }
 
 export const ClearLocationInput = z.object({ reason: z.string().trim().min(3, "Say why (e.g. wrong shop)").max(200) });

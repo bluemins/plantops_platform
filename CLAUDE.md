@@ -2594,3 +2594,15 @@ Platform steps from its own tables; Sales' from `GET /api/plantops/setup` with t
 `"setup"` (approved). Catalogue `SETUP_STEPS` / `SETUP_FEATURES` in `packages/types`. No migration; SSO token unchanged.
 **Deploy Sales before the platform.** Next: SC-3 (Floor Stock, Attendance), SC-4 (super_admin "PlantOps work").
 
+
+### 2026-12-04 — Shop map SM1 + SM2 + SM3 (v0.94.0)
+Owner 2026-12-03/04 (plan + mock-ups `docs/SHOP_MAP_PHASE_PLAN.md`, https://claude.ai/artifact/Kz4ySYrWzB1K9EjJRQQcTc; D1–D9
+"all as recommended"). Sales only, no migration, SSO token and platform unchanged; one npm package (`leaflet`).
+**SM1:** "Save my location here" warns before a pin that looks wrong (another shop you pinned within 25 m in the last 30
+min, or over 50 km from the other pins) and saves on "Yes, I'm inside this shop"; customer list counter + Has / No
+location filter; **Locations to check** (owner, Order desk, support): far pins, two shops on one spot, rough GPS, places
+spelled two ways. **SM2:** `/map` (OpenStreetMap, free; Directions open Google Maps) for the shop-location roles, dots by
+last order or bill; By place with "Sales 90 d" for the owner only. **SM3:** `/route`: pending orders in a short order
+from the phone's location, Google Maps 9 stops per link, products and quantities only; **Delivery staff may use it**
+(D5, widens their role). Notes: `apps/order-capture/NOTES.md`. **Next:** fix plant 001's 3 wrong pins, staff pin shops on
+rounds; SM4 (public "Find Bluemins", Sales migration `0032`, ask first) at about 50 Bluemins shops.

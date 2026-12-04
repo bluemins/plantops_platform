@@ -95,7 +95,7 @@ describe("shop location", () => {
   it("Delivery staff save it at the shop; too rough (worse than ±150 m) is refused", async () => {
     expect((await refused(() => saveLocation(raju, id, { source: "phone", lat: 21.02, lng: 83.78, accuracy_m: 320 }))).message).toMatch(/too rough \(±320 m\)/);
     const r = await saveLocation(raju, id, { source: "phone", lat: 21.0234567, lng: 83.7841234, accuracy_m: 17.6 });
-    expect(r).toEqual({ lat: 21.023457, lng: 83.784123, accuracy_m: 18 });
+    expect(r).toEqual({ saved: true, lat: 21.023457, lng: 83.784123, accuracy_m: 18 });
     const s = await shopView(raju, id);
     expect(s.location).toMatchObject({ lat: "21.023457", lng: "83.784123", accuracy_m: 18, source: "phone", by: "Raju" });
     expect(s).toMatchObject({ can_save: true, can_clear: false, can_paste: false });

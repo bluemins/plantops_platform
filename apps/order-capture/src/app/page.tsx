@@ -127,11 +127,21 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
           <p className="text-slate-500">{filtered ? `No order matches this ${filters.brand && !filters.q && !filters.from && !filters.to ? "brand" : "search"}.` : tab === "pending" ? "No pending orders." : `No ${tab} orders yet.`}</p>
         </Card>
       ) : (
-        <OrderCards orders={list.orders} tickable={tab === "pending" && can(user, "copy_list")} plainPhones={user.isSupport} palette={palette} />
+        <OrderCards orders={list.orders} tickable={tab === "pending" && can(user, "copy_list")} plainPhones={user.isSupport} palette={palette} route={can(user, "route")} />
       )}
       {list.more && <p className="text-sm text-slate-500">More orders than shown: search or pick dates to narrow the list.</p>}
 
       <nav className="space-y-3 pt-2" aria-label="More">
+        {can(user, "route") && list.orders.length > 0 && tab === "pending" && (
+          <LinkRow href="/route" note="Pending orders' shops in a short order, then Google Maps">
+            🗺 Plan route
+          </LinkRow>
+        )}
+        {can(user, "map_view") && (
+          <LinkRow href="/map" note="Every pinned shop, coloured by its last order; shops by place">
+            🗺 Shop map
+          </LinkRow>
+        )}
         {can(user, "view_rates") && (
           <LinkRow href="/rates" note="Unit and default rate per product">
             Rates

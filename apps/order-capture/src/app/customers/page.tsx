@@ -23,7 +23,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   const letter = asLetter(one(sp.l));
   const index = await customerBrandIndex(user, { showOff });
   const brand = pickBrand(index, one(sp.b));
-  const [plant, list] = await Promise.all([kit.branding(user.tenantId), listCustomers(user, { q, showOff, letter, onlyIds: brand ? index.ids[brand] : undefined })]);
+  const loc = one(sp.loc) === "yes" ? "yes" : one(sp.loc) === "no" ? "no" : undefined;
+  const [plant, list] = await Promise.all([kit.branding(user.tenantId), listCustomers(user, { q, showOff, letter, loc, onlyIds: brand ? index.ids[brand] : undefined })]);
   // only the shown customers' labels go to the page
   const labels = Object.fromEntries(list.customers.filter((c) => index.labels[c.id]).map((c) => [c.id, index.labels[c.id]!]));
   const brands = { labels, palette: index.palette, chips: index.chips, none: index.none };
@@ -34,12 +35,17 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       <Header user={user} plant={plant} />
       {can(user, "read") && <BackLink />}
       <h1 className="text-2xl font-bold">Customers</h1>
+      {can(user, "map_view") && (
+        <LinkRow href="/map" note="Every pinned shop on a map, and shops by place">
+          🗺 Shop map
+        </LinkRow>
+      )}
       {!can(user, "read") && can(user, "location_view") && (
         <LinkRow href="/shops" note="Find a shop and its saved pin">
           Shop locations
         </LinkRow>
       )}
-      <CustomersEditor list={list} brands={brands} q={q} showOff={showOff} letter={letter} brand={brand} canEdit={can(user, "customers")} plainPhones={user.isSupport} accounts={can(user, "account_view")} dropPhones={can(user, "drop_phones")} brandsLink={can(user, "brands_set")} bulk={bulk} />
+      <CustomersEditor list={list} brands={brands} q={q} showOff={showOff} letter={letter} brand={brand} loc={loc} canEdit={can(user, "customers")} plainPhones={user.isSupport} accounts={can(user, "account_view")} dropPhones={can(user, "drop_phones")} brandsLink={can(user, "brands_set")} bulk={bulk} />
       {can(user, "drop_shops") && (
         <LinkRow href="/customers/drop" note="Shops switched on for the Drop app, last logins">
           Drop shops

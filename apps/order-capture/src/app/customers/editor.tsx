@@ -13,7 +13,7 @@ import { BrandTag, PhoneLink } from "../parts";
 import { BulkBar, BulkPanel, type BulkSetup } from "./bulk";
 
 /** balances: owner only (null for everyone else): rupees, > 0 = they owe, < 0 = advance; missing = no bills */
-type List = { customers: CustomerView[]; more: boolean; total: number; off: number; balances: Record<string, string> | null; writtenOff?: Record<string, string> | null; letters: Letter[] };
+type List = { customers: CustomerView[]; more: boolean; total: number; off: number; balances: Record<string, string> | null; writtenOff?: Record<string, string> | null; letters: Letter[]; locations?: { pinned: number; active: number; at: Record<string, string> } | null };
 type Editing = { kind: "new" } | { kind: "edit"; id: string } | null;
 
 const reload = () => window.location.reload();
@@ -31,11 +31,12 @@ function Money({ balance }: { balance?: string }) {
 /** "No brand yet" in the address (NO_BRAND on the server). */
 const NO_BRAND = "_";
 type Brands = { labels: Record<string, string[]>; palette: BrandPalette; chips: { brand: string; count: number }[]; none: number };
-type Where = { q: string; showOff: boolean; letter?: Letter; brand?: string };
+type Where = { q: string; showOff: boolean; letter?: Letter; brand?: string; loc?: Loc };
+type Loc = "yes" | "no";
 
 /** The list's address with search, switched-off, brand and letter kept (a value of undefined drops that one). */
 function listHref(p: Where) {
-  const s = new URLSearchParams({ ...(p.q ? { q: p.q } : {}), ...(p.showOff ? { off: "1" } : {}), ...(p.brand ? { b: p.brand } : {}), ...(p.letter ? { l: p.letter } : {}) });
+  const s = new URLSearchParams({ ...(p.q ? { q: p.q } : {}), ...(p.showOff ? { off: "1" } : {}), ...(p.brand ? { b: p.brand } : {}), ...(p.letter ? { l: p.letter } : {}), ...(p.loc ? { loc: p.loc } : {}) });
   return s.size ? `/customers?${s}` : "/customers";
 }
 
@@ -80,22 +81,22 @@ function brandName(brands: Brands, b: string) {
 }
 
 /** All · A–Z · #: one row that scrolls sideways on a phone. Letters with no customer (for this search) are greyed. */
-function LetterStrip({ q, showOff, letter, brand, have }: { q: string; showOff: boolean; letter?: Letter; brand?: string; have: Letter[] }) {
+function LetterStrip({ q, showOff, letter, brand, loc, have }: { q: string; showOff: boolean; letter?: Letter; brand?: string; loc?: Loc; have: Letter[] }) {
   const chip = "flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg border px-2 font-bold";
   const on = `${chip} border-(--brand) bg-(--brand) text-(--brand-contrast)`;
   const off = `${chip} border-slate-200 bg-white text-slate-800 hover:bg-slate-50`;
   return (
     <nav aria-label="Show customers by first letter" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-      <a href={listHref({ q, showOff, brand })} aria-current={!letter ? "page" : undefined} className={!letter ? on : off}>
+      <a href={listHref({ q, showOff, brand, loc })} aria-current={!letter ? "page" : undefined} className={!letter ? on : off}>
         All
       </a>
       {LETTERS.map((l) =>
         l === letter ? (
-          <a key={l} href={listHref({ q, showOff, brand, letter: l })} aria-current="page" className={on}>
+          <a key={l} href={listHref({ q, showOff, brand, loc, letter: l })} aria-current="page" className={on}>
             {l}
           </a>
         ) : have.includes(l) ? (
-          <a key={l} href={listHref({ q, showOff, brand, letter: l })} className={off} title={l === "#" ? "Names starting with a number or other sign" : undefined}>
+          <a key={l} href={listHref({ q, showOff, brand, loc, letter: l })} className={off} title={l === "#" ? "Names starting with a number or other sign" : undefined}>
             {l}
           </a>
         ) : (
@@ -109,7 +110,36 @@ function LetterStrip({ q, showOff, letter, brand, have }: { q: string; showOff: 
 }
 
 /** Search, add, edit name / place, switch off / on. PlantOps support gets the same list without buttons. */
-export function CustomersEditor({ list, brands, q, showOff, letter, brand, canEdit, plainPhones, accounts = false, dropPhones = false, brandsLink = false, bulk = null }: { list: List; brands: Brands; q: string; showOff: boolean; letter?: Letter; brand?: string; canEdit: boolean; plainPhones: boolean; accounts?: boolean; dropPhones?: boolean; brandsLink?: boolean; bulk?: BulkSetup | null }) {
+const SHORT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+
+/** "📍 16 of 976 customers have a shop location" + All · Has location · No location (Shop map SM1, mock-up A). */
+function LocationStrip({ where, pinned, active }: { where: Where; pinned: number; active: number }) {
+  const chip = "flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-sm font-semibold";
+  const on = `${chip} bg-(--brand) text-(--brand-contrast)`;
+  const off = `${chip} border border-slate-200 bg-white text-slate-700 hover:bg-slate-50`;
+  const pct = active ? Math.round((pinned / active) * 1000) / 10 : 0;
+  return (
+    <div className="space-y-2">
+      <div className="rounded-xl bg-(--brand-soft) px-3 py-2 text-sm">
+        <b>📍 {pinned.toLocaleString("en-IN")} of {active.toLocaleString("en-IN")}</b> customers have a shop location
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white" aria-hidden>
+          <div className="h-full bg-(--brand)" style={{ width: `${Math.max(pct, pinned ? 1 : 0)}%` }} />
+        </div>
+      </div>
+      <nav aria-label="Show customers by shop location" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        <a href={listHref({ ...where, loc: undefined })} aria-current={!where.loc ? "page" : undefined} className={!where.loc ? on : off}>All</a>
+        <a href={listHref({ ...where, loc: "yes" })} aria-current={where.loc === "yes" ? "page" : undefined} className={where.loc === "yes" ? on : off}>
+          📍 Has location <span className="font-normal opacity-75">{pinned}</span>
+        </a>
+        <a href={listHref({ ...where, loc: "no" })} aria-current={where.loc === "no" ? "page" : undefined} className={where.loc === "no" ? on : off}>
+          No location <span className="font-normal opacity-75">{Math.max(0, active - pinned)}</span>
+        </a>
+      </nav>
+    </div>
+  );
+}
+
+export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, canEdit, plainPhones, accounts = false, dropPhones = false, brandsLink = false, bulk = null }: { list: List; brands: Brands; q: string; showOff: boolean; letter?: Letter; brand?: string; loc?: Loc; canEdit: boolean; plainPhones: boolean; accounts?: boolean; dropPhones?: boolean; brandsLink?: boolean; bulk?: BulkSetup | null }) {
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string>();
   const close = () => setEditing(null);
@@ -151,6 +181,7 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, canEd
         {showOff && <input type="hidden" name="off" value="1" />}
         {brand && <input type="hidden" name="b" value={brand} />}
         {letter && <input type="hidden" name="l" value={letter} />}
+        {loc && <input type="hidden" name="loc" value={loc} />}
         <Button type="submit" variant="secondary">
           Search
         </Button>
@@ -173,7 +204,7 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, canEd
             </Button>
           ))}
         {list.off > 0 && (
-          <a href={listHref({ q, showOff: !showOff, letter, brand })} className="flex min-h-12 items-center text-sm font-semibold text-(--brand)">
+          <a href={listHref({ q, showOff: !showOff, letter, brand, loc })} className="flex min-h-12 items-center text-sm font-semibold text-(--brand)">
             {showOff ? "Hide switched-off" : `Show switched-off (${list.off})`}
           </a>
         )}
@@ -181,18 +212,20 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, canEd
       {editing?.kind === "new" && <CustomerForm onClose={close} />}
       <ErrorText>{error}</ErrorText>
 
-      {list.total > 0 && (brands.chips.length > 0 || brand) && <BrandStrip where={{ q, showOff, letter, brand }} brands={brands} />}
+      {list.total > 0 && list.locations && <LocationStrip where={{ q, showOff, letter, brand, loc }} pinned={list.locations.pinned} active={list.locations.active} />}
+      {list.total > 0 && (brands.chips.length > 0 || brand) && <BrandStrip where={{ q, showOff, letter, brand, loc }} brands={brands} />}
       {list.total > 0 && (
         <div className="space-y-1">
           {(brands.chips.length > 0 || brand) && <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Name</p>}
-          <LetterStrip q={q} showOff={showOff} letter={letter} brand={brand} have={list.letters} />
+          <LetterStrip q={q} showOff={showOff} letter={letter} brand={brand} loc={loc} have={list.letters} />
         </div>
       )}
-      {(letter || brand) && list.customers.length > 0 && (
+      {(letter || brand || loc) && list.customers.length > 0 && (
         <p className="text-sm text-slate-500">
           <b className="text-slate-800">{list.more ? `More than ${list.customers.length}` : list.customers.length}</b> customer{list.customers.length === 1 ? "" : "s"}
           {brand && (brand === NO_BRAND ? " with no brand yet" : <> buying <b className="text-slate-800">{brandName(brands, brand)}</b></>)}
           {letter ? ` starting with ${letter === "#" ? "a number or other sign" : letter}` : ""}
+          {loc === "yes" ? " with a shop location" : loc === "no" ? " with no shop location" : ""}
           {q ? ` matching “${q}”` : ""}{" "}
           <a href={listHref({ q, showOff })} className="ml-1 font-semibold text-(--brand)">
             ✕ Clear
@@ -213,7 +246,9 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, canEd
       <Card className={`p-3 ${selecting ? "mb-24" : ""}`}>
         {list.customers.length === 0 ? (
           <p className="p-2 text-slate-500">
-            {brand || letter
+            {loc && !brand && !letter
+              ? `No customer ${loc === "yes" ? "with" : "without"} a shop location${q ? " for this search" : ""}.`
+              : brand || letter
               ? `No customer${brand ? (brand === NO_BRAND ? " without a brand" : ` buying ${brandName(brands, brand)}`) : ""}${letter ? ` starts with ${letter === "#" ? "a number or other sign" : letter}` : ""}${q ? " for this search" : ""}.`
               : q ? "No customer matches this search." : list.total === 0 ? "No customers yet." : "No customers to show."}
           </p>
@@ -270,6 +305,12 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, canEd
                     <div className="flex items-center justify-between gap-3 text-sm">
                       <p className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                         <span className={c.active ? "text-slate-500" : ""}>{c.place}</span>
+                        {list.locations &&
+                          (list.locations.at[c.id] ? (
+                            <span className="text-xs font-semibold text-green-700">📍 {SHORT.format(new Date(list.locations.at[c.id]!))}</span>
+                          ) : (
+                            <span className="text-xs font-semibold text-amber-700">No location</span>
+                          ))}
                         {list.balances && <Money balance={list.balances[c.id]} />}
                         {list.writtenOff?.[c.id] && <span className="rounded-full bg-red-100 px-2 py-px text-xs font-semibold text-red-800">Written off {rs(Number(list.writtenOff[c.id]))}</span>}
                       </p>

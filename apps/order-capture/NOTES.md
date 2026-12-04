@@ -1141,3 +1141,30 @@ without a bill) plus Floor Stock (`stock_quantities`, stock prices) and Attendan
 and yes / no only; labels and links in `SETUP_STEPS` (`packages/types`). A step that doesn't apply is left out; a module
 that doesn't answer gives "unknown". `linkedGroups` in `stock.ts` is now exported. No migration.
 Tests: `test/setup-checklist.test.ts` (11).
+
+## 2026-12-04 — Shop map SM1 + SM2 + SM3 (v0.94.0)
+Owner 2026-12-03/04 (`docs/SHOP_MAP_PHASE_PLAN.md`, D1–D9 "all as recommended", the three phases built together).
+No migration; no platform change; SSO token unchanged. One new npm package: `leaflet` 1.9.4 (bundled, no CDN).
+- **SM1:** `saveLocation` warns before saving (`pinWarning` in `src/lib/shop-map.ts`): another customer's pin saved by
+  the same person within 25 m in the last 30 min, or more than 50 km from the middle of the plant's other pins (≥ 5).
+  Answer `{ saved: false, warning }` (200, not an error) until the screen sends `confirm: true`; the location box shows
+  "Yes, I'm inside this shop: save". Paste-a-link is checked too. **Field visits from Attendance are not checked**
+  (their save is a separate route; the visit is already a chosen shop) — they show on Locations to check instead.
+  Customer list: counter "📍 N of M customers have a shop location" + All / Has location / No location (`?loc=`), and
+  each row's pin date, for `location_view` roles. **Locations to check** (`/customers/locations-check`, new row
+  `locations_check` = owner, Order desk, support): far pins, two shops within 10 m, GPS worse than ±50 m, places spelled
+  more than one way (case / spaces / brackets / one letter, names of 5+ letters); Clear pin with a reason.
+- **SM2:** `/map` (new row `map_view` = the `location_view` roles): Leaflet + OpenStreetMap tiles (`MAP_TILES_URL`,
+  `MAP_TILES_CREDIT` to swap), one dot per pinned active customer coloured by the last order **or bill** (Zoho bills
+  through the matched contact; ≤ 30 / 31–90 / over 90 days / never); filters brand / place / last order / has pending
+  (pending only for `read` roles). By place (`?view=place`): spellings joined, shops, pinned, ordered 30 d; "Sales 90 d"
+  (bills with GST, opening balances out) only with `ledger_totals`. `brandIndexOf` split out of `customerBrandIndex`
+  so Delivery staff's map gets brand tags without the customer list right.
+- **SM3:** `/route` (new row `route` = owner, desk, viewer, accounts, **delivery** (D5), support): every pending order
+  with its current lines (product, unit, quantity, free; never rate or total) and the shop's pin. Tick orders (or come
+  from the Pending tab's tick bar "🗺 Plan route for N orders"), start from the phone's location or stop 1; order =
+  nearest next + 2-opt (straight lines); ↑ / ↓ to change; Google Maps links 9 stops each; no-pin orders last ("call
+  first"); Copy as WhatsApp. Nothing stored.
+- **Made while building:** the Map is a link ("🗺 Shop map" on Orders, Customers and Calls), not a new top tab (the
+  tab bar is full); the route page has its own order picker (Delivery staff can't tick on the Pending tab).
+Tests: `test/shop-map.test.ts` (20), access table rows, the location save test.
