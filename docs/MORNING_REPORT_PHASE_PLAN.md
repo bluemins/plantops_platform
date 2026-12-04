@@ -33,8 +33,8 @@ Replaces the "Daily action agent" idea in `docs/TODO.md` (2026-11-01). The model
 **When the owner restarts this plan (in this order, each needs the owner's "start"):**
 1. Read the trial's taps (`morning_report_marks`) and the owner's notes; **Phase 7, tune the rules** (drop unused
    action types, change limits / order, add what the owner wished for).
-2. **G4 fixed place list** (decided G4-a…d as recommended): Places screen mock-up first, then the migration shown.
-   Can come before Phase 7 if the owner prefers.
+2. **G4 fixed place list** (decided G4-a…d as recommended): **started 2026-12-04 during the trial (owner)**. The mock-up
+   is published and waiting for the owner's OK (link in "G4" below). Next comes the migration, shown first, and then the build: Step 1 (merge) needs no migration.
 3. Then Phases 8–15 one at a time (section 7). No AI before Phase 15.
 4. After the trial: switch other plants on (`PLANT_ANSWERS_PLANTS`, D9) only when the owner says.
 
@@ -492,6 +492,19 @@ to vendors (P1, Phase 8).
 | G4-d | Odia / Hindi names | **Later**, with Phase 13 | One spelling per place first |
 
 Mock-up of the Places screen and the place box before any code (rule: mock-up before UI); the migration shown first.
+
+**Mock-up (2026-12-04, sample data, waiting for the owner's OK):** https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G.
+The owner asked for it on 2026-12-04 while the Phase 6 trial carries on for a few more days. It has four screens:
+(1) Customers → Places, with look-alike groups (the same rule as Locations to check, `placeSpellings`), Merge… and all places
+with their customer counts; (2) the merge sheet, which asks for the right spelling or a typed one and shows "N customers change";
+(3) the place box, with suggestions while typing and, on Save, "not on your list: did you mean X?", then Use X or Add as a new place;
+(4) Places with the list, which has the first-time "Start the list with N places" button, + Add place, switch off / on, and
+"On customers, not on the list" (the bot, CSV upload and Drop never ask) with Merge / Add.
+**Proposed in the mock-up, beyond G4-a…d (needs the owner's OK):**
+- "Did you mean" offers the closest place on the list (one letter apart).
+- The list starts from the places already in use, with one button.
+- Only the owner merges and switches off. Owner, Order desk, Accounts and Marketing staff add (G4-c).
+- A place added by staff shows who added it and when.
 
 ### Phase 4: Stock and production cards (S1–S4)
 Reuse `recipe.ts` and `not-updated.ts` in Floor Stock. Compare results with the owner's knowledge of the plant for 3 days.
