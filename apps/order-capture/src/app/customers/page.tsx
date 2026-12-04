@@ -40,6 +40,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
           🗺 Shop map
         </LinkRow>
       )}
+      {can(user, "places") && (
+        <LinkRow href="/customers/places" note="Places your customers are in; merge spellings of one place">
+          Places
+        </LinkRow>
+      )}
       {!can(user, "read") && can(user, "location_view") && (
         <LinkRow href="/shops" note="Find a shop and its saved pin">
           Shop locations

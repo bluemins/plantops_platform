@@ -1176,3 +1176,18 @@ orders" card on the Pending tab now also shows for everyone who sees the order l
 amounts on the server for them (`total: null`), and the card shows the boxes added up ("853 box") instead of ₹, with
 Qty columns only. Owner's card unchanged. Plant 001: 17 active people see it. No migration; SSO token unchanged.
 Tests: `test/list.test.ts`, `test/access.test.ts`.
+
+## 2026-12-04 — Places: merge look-alike spellings (v0.95.0, G4 step 1)
+Owner 2026-12-04 ("build step 1 first"; plan `docs/MORNING_REPORT_PHASE_PLAN.md` "G4", mock-up
+https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G screens 1–2). **Customers → Places** (`/customers/places`): every place on
+the switched-on customers with its customer count (search, "N customers ›" opens the customer list), and the look-alike
+groups ("Barpali (41) · BARPALI (6) · Barpalli (2)") found by the same rule as Locations to check (`placeSpellings`).
+**Merge…** (owner only): pick the right spelling or type one; every switched-on customer with the other spellings gets
+it through `updateCustomerDetails` (the same change as Select → Place), one Recent changes line each; a refused customer
+is skipped with the reason; at most 1,000 customers per merge. Switched-off customers and orders keep their place
+(reports use the customer's place). Access rows `places` (owner, support reads, page views logged) and `places_merge`
+(owner). Locations to check links to it for the owner. Code `src/server/places.ts`, `POST /api/places/merge`.
+**Also fixed:** Recent changes showed "customer.details" as a raw code for every Edit customer / Select → Place /
+Payment terms change since v0.45.0; now "Customer X (phone): place A → B" (name / place / mobile with values, other
+fields by name). No migration; platform and SSO token unchanged. Tests: `test/places.test.ts` (6), `test/access.test.ts`.
+**Next:** G4 step 2 (the place list, Sales migration shown to the owner first).

@@ -72,6 +72,14 @@ export function describeChange(action: string, details: Record<string, unknown>)
       if (changes.active) parts.push(changes.active.to ? "switched on" : "switched off");
       return `Customer ${show(details.name)} (${phone(details.phone)}): ${parts.join(", ")}`;
     }
+    case "customer.details": {
+      // Edit customer, Select → Place / Payment terms, Places → Merge: name, place and mobile with their values, other
+      // fields (GST details, address, terms…) by name
+      const parts = Object.entries(changes).map(([key, c]) =>
+        key === "phone" ? `mobile ${phone(c.from)} → ${phone(c.to)}` : key === "name" || key === "place" ? `${key} ${show(c.from)} → ${show(c.to)}` : key.replace(/_/g, " "),
+      );
+      return `Customer ${show(details.name)} (${phone(details.phone)}): ${parts.join(", ") || "details changed"}${details.reason ? ` (${show(details.reason)})` : ""}`;
+    }
     case "customer.location":
       return details.kind === "clear"
         ? `Shop location cleared for ${show(details.name)}: ${show(details.reason)}`

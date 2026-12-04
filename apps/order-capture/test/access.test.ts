@@ -70,6 +70,9 @@ const TABLE: [Action, boolean, boolean, boolean, boolean, boolean][] = [
   ["brands_view", true, true, false, false, true],
   ["brands_set", true, true, false, false, false],
   ["customers_bulk", true, false, false, false, false],
+  // Places (G4 step 1): owner merges; support reads
+  ["places", true, false, false, false, true],
+  ["places_merge", true, false, false, false, false],
   ["drop_view", true, true, false, false, true],
   ["drop_manage", true, false, false, false, false],
   ["drop_phones", true, true, false, false, false],

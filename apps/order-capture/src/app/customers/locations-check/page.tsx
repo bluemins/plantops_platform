@@ -92,7 +92,14 @@ export default async function LocationsCheckPage() {
       {c.spellings.length > 0 && (
         <section className="space-y-2">
           <h2 className="text-xs font-semibold tracking-wider text-slate-500 uppercase">Places written more than one way</h2>
-          <p className="text-sm text-slate-600">The map and By place count these as one place. To make them the same, edit the customers&apos; place.</p>
+          <p className="text-sm text-slate-600">
+            The map and By place count these as one place.{" "}
+            {can(user, "places_merge") ? (
+              <a href="/customers/places" className="font-semibold text-(--brand)">Merge them on Places ›</a>
+            ) : (
+              "To make them the same, edit the customers' place."
+            )}
+          </p>
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
             {c.spellings.map((g) => (
               <li key={g.names.map((x) => x.place).join("|")} className="px-3 py-2 text-sm">

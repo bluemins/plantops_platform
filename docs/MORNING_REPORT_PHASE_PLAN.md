@@ -34,7 +34,8 @@ Replaces the "Daily action agent" idea in `docs/TODO.md` (2026-11-01). The model
 1. Read the trial's taps (`morning_report_marks`) and the owner's notes; **Phase 7, tune the rules** (drop unused
    action types, change limits / order, add what the owner wished for).
 2. **G4 fixed place list** (decided G4-a…d as recommended): **started 2026-12-04 during the trial (owner)**. The mock-up
-   is published and waiting for the owner's OK (link in "G4" below). Next comes the migration, shown first, and then the build: Step 1 (merge) needs no migration.
+   was approved and **Step 1 (Places screen + Merge) is built, v0.95.0** (owner "build step 1 first", 2026-12-04). Next is Step 2,
+   the place list: show the owner the Sales migration (`places` table) first, then build it.
 3. Then Phases 8–15 one at a time (section 7). No AI before Phase 15.
 4. After the trial: switch other plants on (`PLANT_ANSWERS_PLANTS`, D9) only when the owner says.
 
@@ -505,6 +506,10 @@ with their customer counts; (2) the merge sheet, which asks for the right spelli
 - The list starts from the places already in use, with one button.
 - Only the owner merges and switches off. Owner, Order desk, Accounts and Marketing staff add (G4-c).
 - A place added by staff shows who added it and when.
+
+**Step 1 built 2026-12-04 (v0.95.0, not deployed):** Customers → Places with look-alike groups and Merge (owner),
+all places with counts; details in `apps/order-capture/NOTES.md`. The owner OK'd the mock-up by saying "build step 1
+first". No migration. Recent changes now words customer detail changes (it showed a raw code).
 
 ### Phase 4: Stock and production cards (S1–S4)
 Reuse `recipe.ts` and `not-updated.ts` in Floor Stock. Compare results with the owner's knowledge of the plant for 3 days.

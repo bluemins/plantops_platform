@@ -2612,3 +2612,10 @@ Owner 2026-12-04 (mock-up https://claude.ai/artifact/L5buNAQkzCyhheFfAeYAoR). Th
 also shows for Order desk, Accounts, Plant staff (view), Order viewer and support, with boxes only: total, rates and
 amounts removed on the server (access row `pending_quantities`). Owner's card unchanged; plant 001 = 17 people. No
 migration; SSO token unchanged. Notes: `apps/order-capture/NOTES.md`.
+
+### 2026-12-04 — Sales: Places, merge look-alike spellings (v0.95.0, G4 step 1)
+Owner 2026-12-04 (mock-up https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G, "build step 1 first"). Customers → **Places**
+(owner; support reads): every place with its customer count and the look-alike spellings (Locations to check's rule);
+**Merge…** gives every switched-on customer with the other spellings the right name (same change as Select → Place, one
+Recent changes line each). Also fixed: Recent changes showed "customer.details" raw. No migration; SSO token and platform
+unchanged. Notes: `apps/order-capture/NOTES.md`. **Next:** G4 step 2, the place list (Sales migration, shown first).
