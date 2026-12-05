@@ -2627,7 +2627,7 @@ Owner 2026-12-05. Sales → Bills: chips **All bills · 20 L (OB20 / J20) · Oth
 opening dues `OB20-…` and month bills `J20-…`. No migration; SSO token and platform unchanged. Notes:
 `apps/order-capture/NOTES.md`.
 
-### 2026-12-05 — Sales: Find a bill + bill status timeline (v0.96.0)
+### 2026-12-05 — Sales: Find a bill + bill status timeline (v0.96.0) — live 2026-12-05 (`c372b9e`)
 Owner 2026-12-05 ("when I provide the bill number or invoice number, I wish to see the complete status"; decisions and
 mock-up `docs/FIND_BILL_PHASE_PLAN.md`). **Find a bill** box (Accounts desk, Bills, Purchase bills → `/find`): any sales or
 purchase bill by B-, INV-, Zoho bill no., PB- or the vendor's invoice no.; one match opens it. Sales and purchase bill pages

@@ -3,7 +3,7 @@
 Asked by the owner 2026-12-05: "when I provide the bill number or invoice number, I wish to see the complete status of
 the same". Mock-up: https://claude.ai/artifact/4qgz7dyLJTrqoZCBnShFFW, OK'd by the owner 2026-12-05 ("OK, build it").
 
-**Status:** built 2026-12-05 as Sales v0.96.0 (notes: `apps/order-capture/NOTES.md`). Not yet deployed.
+**Status:** built 2026-12-05 as Sales v0.96.0 (notes: `apps/order-capture/NOTES.md`); **live 2026-12-05** (`c372b9e`).
 
 ## What exists today
 - Sales → Bills search finds B-numbers, imported Zoho bill numbers, names and mobiles, but **not** the Zoho GST invoice
