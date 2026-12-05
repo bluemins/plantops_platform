@@ -43,6 +43,16 @@ export function describeChange(action: string, d: Record<string, unknown>): stri
       const h = (v: unknown) => (typeof v === "number" ? `${String(v).padStart(2, "0")}:00` : "Off");
       return `Not-marked alert ${h(d.from)} → ${h(d.to)}`;
     }
+    case "settings.min_on_duty":
+      // Month plan (docs/MONTH_PLAN_PHASE_PLAN.md): amber below this many on duty
+      return `Month plan minimum on duty ${d.from == null ? "none" : show(d.from)} → ${d.to == null ? "none" : show(d.to)}`;
+    case "plan.day": {
+      // Month plan: planning only, never attendance or salary
+      const label = (k: unknown) => (k === "weekly_off" ? "Weekly off" : k === "leave" ? "Leave" : k === "holiday" ? "Holiday" : "Working");
+      return `Month plan: ${show(d.person)} on ${fmtDayLong(show(d.day))} ${label(d.from)} → ${label(d.kind)}${d.note ? ` (${show(d.note)})` : ""}`;
+    }
+    case "plan.copy":
+      return `Month plan: copied weekly offs from ${fmtMonth(show(d.from))} into ${fmtMonth(show(d.month))} (${show(d.days)} days, ${show(d.people)} people)`;
     case "qr.new":
       return "New QR made (old prints stopped working)";
     case "mark.desk":

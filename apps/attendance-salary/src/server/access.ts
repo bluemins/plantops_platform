@@ -43,6 +43,9 @@ export type Action =
   | "field_own" // My field day: start / visit / end, fix your own on the same day (only with the Field staff tick)
   | "field_view" // anyone's field days, day pages and meter photos (Supervisor and support: read-only)
   | "field_fix" // correct a start / end or remove a visit on any day; the visits CSV
+  // month plan (docs/MONTH_PLAN_PHASE_PLAN.md; owner 2026-12-05: owner + Supervisor only, planning only)
+  | "plan_view" // the Month plan tab: everyone's plan ahead and present / absent for days gone by (support: read-only)
+  | "plan_edit" // change a day of the plan, copy last month's weekly offs
 
 export const ACCESS: Record<Action, readonly Capacity[]> = {
   mark: ["employee"],
@@ -72,6 +75,8 @@ export const ACCESS: Record<Action, readonly Capacity[]> = {
   field_own: ["employee"],
   field_view: ["owner", "supervisor", "support"],
   field_fix: ["owner"],
+  plan_view: ["owner", "supervisor", "support"],
+  plan_edit: ["owner", "supervisor"],
 };
 
 /**
@@ -99,6 +104,8 @@ export function requireAccess(user: Actor, action: Action) {
   if (action === "claim_view" && has(user, "employee") && !has(user, "owner")) throw notFound();
   // Office staff and Supervisors never learn that salary or claims pages exist
   if (SALARY_ACTIONS.includes(action) && !has(user, "owner") && (has(user, "office") || has(user, "supervisor"))) throw notFound();
+  // the month plan is for owners and Supervisors only (owner 2026-12-05): nobody else learns it exists
+  if ((action === "plan_view" || action === "plan_edit") && !has(user, "owner") && !has(user, "supervisor")) throw notFound();
   if (has(user, "owner") && action === "mark_for") throw forbidden("Owners use Fix on the person's day to add a time");
   if (has(user, "owner") && (action === "mark" || action === "see_own")) {
     throw forbidden("Owners don't mark attendance. Add Plant staff to yourself on Manage users to mark.");

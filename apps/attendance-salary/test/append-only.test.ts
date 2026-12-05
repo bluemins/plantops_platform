@@ -11,6 +11,9 @@ const DAY_MARK_COLUMNS = ["id", "tenant_id", "user_id", "user_name", "day", "mar
 /** Every column of person_holidays (migration 0012): none may change. */
 const HOLIDAY_COLUMNS = ["id", "tenant_id", "user_id", "user_name", "day", "action", "name", "paid", "choice_group", "created_by", "created_by_name", "created_at"];
 
+/** Every column of plan_days (migration 0015): none may change. */
+const PLAN_COLUMNS = ["id", "tenant_id", "user_id", "user_name", "day", "kind", "note", "created_by", "created_by_name", "created_at"];
+
 /** Every column of the field day tables (migration 0014): none may change. */
 const FIELD_COLUMNS: Record<string, string[]> = {
   field_event_files: ["id", "tenant_id", "user_id", "storage_key", "content_type", "size_bytes", "sha256", "created_by", "created_by_name", "created_at"],
@@ -89,6 +92,8 @@ describe("append-only for attendance_app", () => {
       ...HOLIDAY_COLUMNS.map((c) => `update attendance_salary.person_holidays set ${c} = ${c}`),
       // field day (0014): a correction or a removal is a new row
       ...Object.entries(FIELD_COLUMNS).flatMap(([tbl, cols]) => cols.map((c) => `update attendance_salary.${tbl} set ${c} = ${c}`)),
+      // month plan (0015): a change is a new row
+      ...PLAN_COLUMNS.map((c) => `update attendance_salary.plan_days set ${c} = ${c}`),
     ];
   };
 
@@ -96,6 +101,12 @@ describe("append-only for attendance_app", () => {
     const { rows } = await asOwner<{ column_name: string }>(`
       select column_name from information_schema.columns where table_schema = 'attendance_salary' and table_name = 'day_marks' order by ordinal_position`);
     expect(rows.map((r) => r.column_name)).toEqual(DAY_MARK_COLUMNS);
+  });
+
+  it("the plan column list covers every column of plan_days", async () => {
+    const { rows } = await asOwner<{ column_name: string }>(`
+      select column_name from information_schema.columns where table_schema = 'attendance_salary' and table_name = 'plan_days' order by ordinal_position`);
+    expect(rows.map((r) => r.column_name)).toEqual(PLAN_COLUMNS);
   });
 
   it("the holiday column list covers every column of person_holidays", async () => {
@@ -124,13 +135,13 @@ describe("append-only for attendance_app", () => {
 
   it("refuses every DELETE, TRUNCATE and locked UPDATE (each statement listed)", async () => {
     const list = refusedStatements();
-    expect(list.length).toBe(225); // field day (0014): 3 deletes, 3 truncates, 40 columns; + salary_advances.source_ref (0013); person_holidays (0012): delete, truncate, 12 columns; + field_staff (0005), staff_type (0006), wants_da (0007); day_marks (0008): delete, truncate, 9 columns; lunch_minutes (0009); work_start_minutes (0011)
+    expect(list.length).toBe(237); // plan_days (0015): delete, truncate, 10 columns; field day (0014): 3 deletes, 3 truncates, 40 columns; + salary_advances.source_ref (0013); person_holidays (0012): delete, truncate, 12 columns; + field_staff (0005), staff_type (0006), wants_da (0007); day_marks (0008): delete, truncate, 9 columns; lunch_minutes (0009); work_start_minutes (0011)
     for (const stmt of list) expect(await dbError(asApp(t, stmt)), stmt).toMatch(/permission denied/);
   });
 
   it("allows what the app needs: the plant settings and the outbox retry columns", async () => {
     expect(
-      (await asApp(t, `update attendance_salary.plant_settings set lat = 21.5, lng = 83.9, radius_m = 500, qr_key_hash = '${"b".repeat(64)}', qr_made_at = now(), not_marked_hour = 9, updated_by = gen_random_uuid(), updated_by_name = 'Sujata', updated_at = now()`)).rowCount,
+      (await asApp(t, `update attendance_salary.plant_settings set lat = 21.5, lng = 83.9, radius_m = 500, qr_key_hash = '${"b".repeat(64)}', qr_made_at = now(), not_marked_hour = 9, min_on_duty = 5, updated_by = gen_random_uuid(), updated_by_name = 'Sujata', updated_at = now()`)).rowCount,
     ).toBe(1);
     expect((await asApp(t, `update attendance_salary.notification_outbox set attempts = 1, last_error = 'x', sent_at = now(), given_up_at = null where id = '${ids.outbox}'`)).rowCount).toBe(1);
   });

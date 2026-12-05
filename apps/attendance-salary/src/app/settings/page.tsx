@@ -7,6 +7,8 @@ import { Header } from "../header";
 import { OwnerNav } from "../owner-nav";
 import { SettingsEditor } from "./editor";
 import { NotMarkedCard } from "./not-marked";
+import { MinOnDutyCard } from "./min-on-duty";
+import { minOnDutyFor } from "@/server/plan";
 import { waitingClaims } from "@/server/claims";
 
 /** Owner: Location & QR (mock-up "Owner · Settings"). PlantOps support sees it read-only. */
@@ -17,7 +19,7 @@ export default async function SettingsPage() {
     if (user.who.includes("office") || user.who.includes("supervisor")) notFound();
     redirect("/");
   }
-  const [plant, settings] = await Promise.all([kit.branding(user.tenantId), settingsFor(user)]);
+  const [plant, settings, minOnDuty] = await Promise.all([kit.branding(user.tenantId), settingsFor(user), minOnDutyFor(user)]);
   return (
     <div className="space-y-5">
       <Header user={user} plant={plant} />
@@ -25,6 +27,7 @@ export default async function SettingsPage() {
       <h1 className="text-2xl font-bold">Location &amp; QR</h1>
       <SettingsEditor initial={settings} canEdit={can(user, "settings")} />
       <NotMarkedCard initial={settings.not_marked_hour} canEdit={can(user, "settings")} />
+      <MinOnDutyCard initial={minOnDuty} canEdit={can(user, "settings")} />
     </div>
   );
 }

@@ -2664,3 +2664,14 @@ other bills or who took the order; one reason). Sales migration `0032_bill_edits
 bill columns only + append-only `bill_edits`, FORCE RLS). SSO token unchanged. **Deploy:** migration `0032` first, then
 Sales, then the platform (kind label). Next: Accounts fixes the 100 November bills (Bills → No salesperson).
 
+### 2026-12-05 — Attendance: Month plan for owner + Supervisor (v0.99.0) — built, not deployed
+Asked by the owner 2026-12-05 (staff tell the Supervisor their leave in advance; mock-up
+https://claude.ai/artifact/6dNMnGChREw6RCWfzXPmt8; "all as recommended"). Attendance → **Month plan**: one row per Plant staff
+person, a box per day (Working / Weekly off / Leave / Holiday + note), this month + the next 2, editable today and later;
+days gone by show who came and flag "absent, not planned" / "came on a planned day off"; "On duty" row amber below the
+owner's minimum (Settings, default 7); "Copy weekly offs from last month". **Owner + Supervisor only** (support reads;
+staff never see it, owner's choice). **Only for planning:** never attendance, alerts or salary. Attendance migration
+`0015_month_plan.sql` (approved: `plan_days` append-only + `plant_settings.min_on_duty`). Platform and SSO token unchanged.
+Plan `docs/MONTH_PLAN_PHASE_PLAN.md`; notes `apps/attendance-salary/NOTES.md`. Tests: Attendance 544. **Deploy:** migration
+`0015` first, then `attendance-salary`.
+

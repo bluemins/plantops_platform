@@ -6,13 +6,14 @@ const TABS: readonly (readonly [string, string, string, Action])[] = [
   ["today", "/", "Today", "see_today"],
   ["desk", "/desk", "Mark for someone", "mark_for"],
   ["staff", "/staff", "Staff", "see_everyone"],
+  ["plan", "/plan", "Month plan", "plan_view"],
   ["salary", "/salary", "Salary", "salary_view"],
   ["claims", "/claims", "Claims", "claim_view"],
   ["changes", "/changes", "Recent changes", "view_changes"],
   ["settings", "/settings", "Settings", "view_settings"],
 ] as const;
 
-type Tab = "today" | "desk" | "staff" | "salary" | "claims" | "changes" | "settings" | "mine";
+type Tab = "today" | "desk" | "staff" | "plan" | "salary" | "claims" | "changes" | "settings" | "mine";
 
 /**
  * The tabs of everyone who sees more than their own attendance (mock-up "Owner · Today"; docs/ATTENDANCE_ROLES_PHASE_PLAN.md

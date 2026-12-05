@@ -976,3 +976,22 @@ corrections and cash brought back), `last_paid_month`. No migration. Tests: `tes
 open it): present / not marked / day off / came after "Work starts at" / no OUT / field days (`fieldDaysOn` in
 `src/server/field.ts`) / claims waiting, worked out with the Today board's rules (`boardFor`) for the end of that day.
 Names, never money (owner 2026-11-16). Code `src/server/day-report.ts`; tests `test/day-report.test.ts`.
+
+### 2026-12-05 — Month plan (v0.99.0)
+Asked by the owner 2026-12-05; plan, decisions MP1–MP8 with reasons: `docs/MONTH_PLAN_PHASE_PLAN.md`; mock-up
+https://claude.ai/artifact/6dNMnGChREw6RCWfzXPmt8.
+- **Month plan** tab (`/plan?m=YYYY-MM`) for owners and Supervisors (`plan_view` / `plan_edit`; support reads; Office
+  staff, Plant staff and everyone else get 404). One row per active Plant staff person, one box per day: Working /
+  Weekly off / Leave (told in advance) / Holiday + note ≤ 120. PC: whole month; phone: one week, tap a box → sheet.
+- **Only for planning (owner):** nothing reads the plan except this page; attendance, day marks, holidays, alerts and
+  salary are unchanged.
+- Editable today and later, up to this month + 2. Days gone by show what happened with the calendar's own rules
+  (salary setting's work hours when there is one, else marked = present) and, when the month has any plan, flag
+  "absent, not planned" and "came on a planned day off". Today is never flagged.
+- "On duty" row: days ahead = planned working, days gone by = came. Amber below the owner's **minimum on duty**
+  (Settings, default 7, empty = no warning).
+- **Copy weekly offs from last month:** weekdays with a Weekly off last month, onto Working days today or later.
+- Migration `0015_month_plan.sql` (approved): `plan_days` append-only (SELECT + INSERT, newest row wins, FORCE RLS) and
+  `plant_settings.min_on_duty` (+ UPDATE grant). Recent changes: `plan.day`, `plan.copy`, `settings.min_on_duty`.
+- Code: `src/lib/plan.ts`, `src/server/plan.ts`, `src/app/plan/`, `src/app/settings/min-on-duty.tsx`. Tests: 544 (+12
+  `test/plan.test.ts`; guard tests updated for the new table).

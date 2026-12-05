@@ -22,6 +22,8 @@ export const plantSettings = at.table("plant_settings", {
   qrMadeAt: ts("qr_made_at"),
   /** hour (IST, 8-11) of the morning "not marked" alert; null = Off (migration 0006) */
   notMarkedHour: smallint("not_marked_hour").default(10),
+  /** Month plan: fewer people working than this shows amber; null = no warning (migration 0015) */
+  minOnDuty: smallint("min_on_duty").default(7),
   updatedBy: uuid("updated_by").notNull(),
   updatedByName: text("updated_by_name").notNull(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
@@ -81,6 +83,22 @@ export const personHolidays = at.table("person_holidays", {
   name: text("name"),
   paid: boolean("paid"),
   choiceGroup: text("choice_group"),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** Month plan (migration 0015): newest row per person and day is the plan; planning only, never salary */
+export type PlanKind = "working" | "weekly_off" | "leave" | "holiday";
+
+export const planDays = at.table("plan_days", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  userName: text("user_name").notNull(),
+  day: date("day").notNull(),
+  kind: text("kind").$type<PlanKind>().notNull(),
+  note: text("note"),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),

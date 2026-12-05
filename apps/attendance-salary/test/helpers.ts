@@ -125,12 +125,15 @@ export async function seedPlant(tenantId: string) {
     values ('${tenantId}', '${worker}', 'Ramu', '2026-11-17', 'visit', 21.056300, 86.502100, 8, 'Sai Stores', '${worker}', 'Ramu') returning id`);
   const fieldCancel = await one(`insert into attendance_salary.field_event_cancels (tenant_id, event_id, reason, created_by, created_by_name)
     values ('${tenantId}', '${fieldVisit}', 'wrong shop picked', '${worker}', 'Ramu') returning id`);
-  return { worker, owner, scan, fix, cancel, outbox, setting, advance, correction, visibility, payment, undo, claim, decision, file, dayMark, holiday, fieldFile, fieldStart, fieldVisit, fieldCancel };
+  // month plan (migration 0015): a planned leave
+  const planDay = await one(`insert into attendance_salary.plan_days (tenant_id, user_id, user_name, day, kind, note, created_by, created_by_name)
+    values ('${tenantId}', '${worker}', 'Ramu', '2027-01-18', 'leave', 'sister''s wedding', '${owner}', 'Sujata') returning id`);
+  return { planDay, worker, owner, scan, fix, cancel, outbox, setting, advance, correction, visibility, payment, undo, claim, decision, file, dayMark, holiday, fieldFile, fieldStart, fieldVisit, fieldCancel };
 }
 
 /** The tables in the attendance_salary schema (the guard tests compare against this list). */
 export const TABLES = [
-  "audit_log", "day_marks", "field_event_cancels", "field_event_files", "field_events", "notification_outbox", "person_holidays", "plant_settings", "punch_cancels", "punches",
+  "audit_log", "day_marks", "field_event_cancels", "field_event_files", "field_events", "notification_outbox", "person_holidays", "plan_days", "plant_settings", "punch_cancels", "punches",
   "salary_advances", "salary_claim_decisions", "salary_claim_files", "salary_claims", "salary_payment_undos",
   "salary_payments", "salary_settings", "salary_visibility", "support_views",
 ];
