@@ -2634,3 +2634,11 @@ purchase bill by B-, INV-, Zoho bill no., PB- or the vendor's invoice no.; one m
 get a status box and a dated timeline (order → delivered → bill → Zoho / INV → payments → paid). **Copy as WhatsApp
 message** at the bottom (for staff: with who did each step; owner chose names over a customer-safe text). Owner + Accounts (support
 reads; access row `find_bill`). No migration; SSO token and platform unchanged. Notes: `apps/order-capture/NOTES.md`.
+
+### 2026-12-05 — Owners stay logged in for 7 days (v0.96.1)
+Owner 2026-12-05 (logins ran out every day). A plant **owner's** (tenant_admin) platform login lasts 7 days and every
+use restarts the 7 days (`OWNER_SESSION_DAYS` in `apps/platform/src/server/auth.ts`; the new expiry is written at most
+once an hour; the owner's cookie is kept up to 400 days, the session row decides). **Staff keep the 12-hour shift**;
+super_admin 8 h. Logout, disabling a user and resets still end it at once. Module sessions stay 12 h and renew silently
+through `/sso/start` while the platform login is alive. No migration (`platform_app` already has UPDATE on sessions);
+SSO token unchanged. Tests: platform 465 (+4, `test/owner-session.test.ts`). Owners log in once more after the deploy.

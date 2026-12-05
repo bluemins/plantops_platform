@@ -13,6 +13,16 @@ const { users, userRoles, sessions, tenants } = schema;
 
 export const SESSION_COOKIE = "plantops_session";
 const SESSION_HOURS = 12; // one shift
+/**
+ * Owners (tenant_admin) stay logged in for 7 days, and every use restarts the 7 days (owner, 2026-12-05). Staff keep
+ * the 12-hour shift. The database row's expires_at is the real limit; the owner's cookie is kept by the browser for
+ * as long as it allows (OWNER_COOKIE_DAYS) so a sliding session isn't cut off by an older cookie expiry.
+ */
+export const OWNER_SESSION_DAYS = 7;
+const OWNER_COOKIE_DAYS = 400;
+/** Write the new expiry at most once an hour, not on every request. */
+const OWNER_SLIDE_EVERY_MS = 3_600_000;
+const DAY_MS = 86_400_000;
 export const MAX_FAILED_ATTEMPTS = 5;
 export const LOCK_MINUTES = 15;
 
@@ -122,13 +132,14 @@ export async function loginUser(input: { plantCode: string; username: string; se
       await audit(tx, { tenantId, actor: `user:${user.id}`, action: "user.login", target: user.id, details: { ...client, ...(module ? { module } : {}), ...before } });
     }
     const token = randomToken();
+    const owner = (await loadRoles(tx, user.id)).includes("tenant_admin");
     await tx.insert(sessions).values({
       idHash: sha256(token),
       tenantId,
       userId: user.id,
-      expiresAt: new Date(Date.now() + SESSION_HOURS * 3_600_000),
+      expiresAt: new Date(Date.now() + (owner ? OWNER_SESSION_DAYS * DAY_MS : SESSION_HOURS * 3_600_000)),
     });
-    return { kind: "ok" as const, cookieValue: `${tenantId}.${token}`, mustChangeSecret: user.mustChangeSecret };
+    return { kind: "ok" as const, cookieValue: `${tenantId}.${token}`, mustChangeSecret: user.mustChangeSecret, owner };
   });
 
   if (outcome.kind === "invalid") throw invalidLogin();
@@ -142,8 +153,9 @@ export async function loginUser(input: { plantCode: string; username: string; se
   return outcome;
 }
 
-export function sessionCookie(value: string) {
-  return cookieHeader(SESSION_COOKIE, value, { maxAgeSeconds: SESSION_HOURS * 3600, secure: env.secureCookies });
+export function sessionCookie(value: string, owner = false) {
+  const maxAgeSeconds = owner ? OWNER_COOKIE_DAYS * 86_400 : SESSION_HOURS * 3600;
+  return cookieHeader(SESSION_COOKIE, value, { maxAgeSeconds, secure: env.secureCookies });
 }
 export function clearedSessionCookie() {
   return cookieHeader(SESSION_COOKIE, "", { maxAgeSeconds: 0, secure: env.secureCookies });
@@ -167,7 +179,7 @@ export async function getCurrentUser(req: Request): Promise<CurrentUser | null> 
   if (!parsed) return null;
   return withTenant(parsed.tenantId, async (tx) => {
     const [row] = await tx
-      .select({ user: users })
+      .select({ user: users, expiresAt: sessions.expiresAt })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
       .innerJoin(tenants, eq(tenants.id, sessions.tenantId))
@@ -181,12 +193,20 @@ export async function getCurrentUser(req: Request): Promise<CurrentUser | null> 
         ),
       );
     if (!row) return null;
+    const roles = await loadRoles(tx, row.user.id);
+    // Owners: each use restarts the 7 days (written at most once an hour). Staff sessions never slide.
+    if (roles.includes("tenant_admin")) {
+      const renewed = Date.now() + OWNER_SESSION_DAYS * DAY_MS;
+      if (renewed - row.expiresAt.getTime() >= OWNER_SLIDE_EVERY_MS) {
+        await tx.update(sessions).set({ expiresAt: new Date(renewed) }).where(eq(sessions.idHash, parsed.sessionHash));
+      }
+    }
     return {
       tenantId: parsed.tenantId,
       userId: row.user.id,
       username: row.user.username,
       displayName: row.user.displayName,
-      roles: await loadRoles(tx, row.user.id),
+      roles,
       secretKind: row.user.secretKind,
       mustChangeSecret: row.user.mustChangeSecret,
       sessionHash: parsed.sessionHash,

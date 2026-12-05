@@ -26,5 +26,5 @@ export const POST = handle(async (req) => {
       previous: readSessionCookie(req),
     },
   });
-  return json({ must_change_secret: result.mustChangeSecret }, { headers: { "set-cookie": sessionCookie(result.cookieValue) } });
+  return json({ must_change_secret: result.mustChangeSecret }, { headers: { "set-cookie": sessionCookie(result.cookieValue, result.owner) } });
 });
