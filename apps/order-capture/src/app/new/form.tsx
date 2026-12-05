@@ -7,6 +7,7 @@ import { api } from "@/lib/api";
 import { money } from "@/lib/money";
 import { NOTE_MAX } from "@/lib/note";
 import { NAME_MAX, PLACE_MAX } from "@/lib/upload";
+import type { OrderCopy } from "@/server/order-copy";
 import type { SavedOrder } from "@/server/orders";
 import type { RateView } from "@/server/rates";
 import { FreeTag } from "../parts";
@@ -45,15 +46,31 @@ function startRate(skuId: string, products: RateView[], found: Lookup | null) {
   return def ? plainRate(def) : "";
 }
 
-export function OrderForm({ products, ownerNotified }: { products: RateView[]; ownerNotified: boolean }) {
+/** "Order again": the copied lines start with an empty rate; the customer lookup then gives them today's rate. */
+const copiedLines = (copy: OrderCopy | null | undefined): EditLine[] =>
+  copy ? copy.lines.map((l) => ({ sku_id: l.sku_id, quantity: String(l.quantity), rate: "", edited: false })) : [];
+
+export function OrderForm({
+  products,
+  ownerNotified,
+  copy,
+  copyFailed,
+}: {
+  products: RateView[];
+  ownerNotified: boolean;
+  /** "Order again" from an old order (`?from=`); only the note "Copied from O-0123" is put in the note box */
+  copy?: OrderCopy | null;
+  copyFailed?: boolean;
+}) {
   const [key, setKey] = useState(newKey);
-  const [phone, setPhone] = useState("");
+  const [from, setFrom] = useState(copy ?? null);
+  const [phone, setPhone] = useState(copy ? spaced(copy.phone) : "");
   const [found, setFound] = useState<Lookup | null>(null);
   const [looking, setLooking] = useState(false);
   const [name, setName] = useState("");
   const [place, setPlace] = useState("");
-  const [lines, setLines] = useState<EditLine[]>([]);
-  const [note, setNote] = useState("");
+  const [lines, setLines] = useState<EditLine[]>(() => copiedLines(copy));
+  const [note, setNote] = useState(copy ? `Copied from ${copy.from_ref}` : "");
   const [addReward, setAddReward] = useState(true);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -158,6 +175,7 @@ export function OrderForm({ products, ownerNotified }: { products: RateView[]; o
 
   function again() {
     setKey(newKey());
+    setFrom(null);
     setPhone("");
     setFound(null);
     asked.current = "";
@@ -177,6 +195,18 @@ export function OrderForm({ products, ownerNotified }: { products: RateView[]; o
 
   return (
     <div className="space-y-4">
+      {from && (
+        <div className="space-y-1 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3 text-sm text-indigo-950">
+          <p className="font-bold">
+            Copied from {from.from_ref} ({day(from.from_at)})
+          </p>
+          <p>Rates are today&apos;s rates. Check the quantities, then Save. It gets its own new order number.</p>
+          {from.skipped.length > 0 && <p className="font-semibold text-amber-900">Not copied: {from.skipped.join(", ")}</p>}
+        </div>
+      )}
+      {copyFailed && !from && !saved && (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">That order can&apos;t be copied (cancelled or not found). Enter the order here.</p>
+      )}
       <label className="block">
         <span className="mb-1 block text-sm font-semibold">Customer name or phone</span>
         <input
@@ -276,7 +306,10 @@ export function OrderForm({ products, ownerNotified }: { products: RateView[]; o
         customer={found?.customer ? { brands: found.brands ?? [], lastRates: found.last_rates } : undefined}
         hint={(l, p) => {
           const last = found?.last_rates[l.sku_id];
-          return last ? `Their last rate: ${money(last)}` : p.default_rate ? "Default rate" : "No default rate: type the rate";
+          const text = last ? `Their last rate: ${money(last)}` : p.default_rate ? "Default rate" : "No default rate: type the rate";
+          // "Order again": say when today's rate differs from the copied order's
+          const old = !l.free && from?.lines.find((x) => x.sku_id === l.sku_id)?.old_rate;
+          return old && Number(old) !== Number(l.rate || NaN) ? `${text} · was ${money(old)} on ${from!.from_ref}` : text;
         }}
       />
 

@@ -2642,3 +2642,10 @@ once an hour; the owner's cookie is kept up to 400 days, the session row decides
 super_admin 8 h. Logout, disabling a user and resets still end it at once. Module sessions stay 12 h and renew silently
 through `/sso/start` while the platform login is alive. No migration (`platform_app` already has UPDATE on sessions);
 SSO token unchanged. Tests: platform 465 (+4, `test/owner-session.test.ts`). Owners log in once more after the deploy.
+
+### 2026-12-05 — Sales: "Order again" (v0.97.0)
+Owner 2026-12-05 (mock-up https://claude.ai/artifact/UCX2GoVzD6BXz1ZtdnQK72). **↻ Order again** on a pending or delivered
+order (and on a customer's Orders tab), Owner + Order desk: opens New order with that customer and the old order's charged
+products and quantities at **today's rates**; the note says only "Copied from O-0123" (old note and free boxes not copied);
+switched-off products and brands the customer doesn't buy are left out and named. Saved as a normal new order with its own
+number; every New order rule stays. No migration; SSO token and platform unchanged. Notes: `apps/order-capture/NOTES.md`.

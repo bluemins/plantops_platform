@@ -12,6 +12,7 @@ import { billOfOrder } from "@/server/ledger";
 import { linkSuggestions } from "@/server/bill-link";
 import { RANK_LABEL } from "@/lib/bill-link";
 import { kit } from "@/server/kit";
+import { copyable } from "@/server/order-copy";
 import { orNotFound } from "@/server/pages";
 import { requirePageUser } from "@/server/session";
 import { Header } from "../../header";
@@ -207,6 +208,15 @@ export default async function OrderPage({ params }: { params: Params }) {
       />
 
       {can(user, "add_note") && <AddNote orderId={o.id} />}
+
+      {copyable(o.status) && can(user, "enter") && (
+        <div className="space-y-1">
+          <a href={`/new?from=${o.id}`} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white font-semibold text-(--brand) hover:bg-slate-50">
+            <span aria-hidden="true">↻</span> Order again
+          </a>
+          <p className="text-center text-sm text-slate-500">Opens New order with these products and quantities. Nothing is saved until you press Save.</p>
+        </div>
+      )}
 
       <section className="space-y-2">
         <h2 className="text-sm font-semibold">History</h2>

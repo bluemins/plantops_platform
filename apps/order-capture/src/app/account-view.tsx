@@ -434,6 +434,12 @@ export function AccountView({
                   {o.status === "closed" ? <BillBadge status="closed" /> : <StatusBadge status={o.status} />}
                 </span>
               </a>
+              {/* "Order again" (owner, 2026-12-05): a closed order is a delivered one that is paid */}
+              {o.status !== "cancelled" && can(user, "enter") && (
+                <a href={`/new?from=${o.id}`} className="mt-1 ml-auto flex min-h-11 w-fit items-center gap-1 px-2 text-sm font-semibold text-(--brand) hover:underline">
+                  <span aria-hidden="true">↻</span> Order again
+                </a>
+              )}
             </li>
           ))}
         </ul>

@@ -1213,3 +1213,19 @@ Readers who can't see orders (Marketing staff) get no order link or products. Th
 status, Total / Paid / Due, the promise and every step with who did it (`storyMessage`). Access row `find_bill` (owner, Accounts; support reads). Rules `src/lib/bill-story.ts`, queries `src/server/bill-find.ts`,
 screens `src/app/bill-story.tsx`, `src/app/find/page.tsx`. No migration; platform and SSO token unchanged. Tests:
 `test/find-bill.test.ts` (17), `test/access.test.ts`; Sales 1,715.
+
+## 2026-12-05 — v0.97.0: "Order again" (copy an old order into a new one)
+Owner 2026-12-05 ("a way to clone old order of a customer"; mock-up https://claude.ai/artifact/UCX2GoVzD6BXz1ZtdnQK72 approved
+with two changes). **↻ Order again** on a pending or delivered order's page and under each such order on a customer's
+Orders tab (Owner + Order desk = access row `enter`; never cancelled orders) opens **New order** (`/new?from=<order id>`)
+with the customer and the old order's charged products and quantities. Owner's choices and why:
+- **Rates are today's** (their last rate, else the Rates default), not the old order's: prices change. The line hint says
+  "was ₹120 on O-0123" when today's rate differs.
+- **Only products and quantities.** The note box starts with just **"Copied from O-0123"** (owner: "do not copy whole
+  stuff"); the old note and the free boxes are not copied. Staff may edit the note before saving, like any note.
+- **A product switched off since, or not one of the brands the customer buys, is left out** and named ("Not copied: BM 2L
+  (switched off)"), so the form never offers something Save would refuse or the shop doesn't buy.
+- Nothing is saved until Save: the copy is an ordinary new order with **its own new O-number**, and every New order rule
+  stays (one pending order per customer, switched-off customer, …).
+Code `src/server/order-copy.ts`, `src/app/new/{page,form}.tsx`, `src/app/o/[id]/page.tsx`, `src/app/account-view.tsx`.
+No migration; platform and SSO token unchanged. Tests: `test/order-copy.test.ts` (4).
