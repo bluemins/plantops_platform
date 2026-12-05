@@ -9,7 +9,7 @@ import { jarMonthPlan, monthEnd, monthNumber, readJarSheet, type KnownJar } from
 import { jarImport, jarList, jarPreview, type JarImportInput } from "@/server/collections";
 import { createCustomer } from "@/server/customers";
 import { monthHistory, monthImport, monthLines, monthPreview, monthUndo, type MonthInput } from "@/server/jar-month";
-import { account, receivePayment } from "@/server/ledger";
+import { account, billsList, receivePayment, type BillKind } from "@/server/ledger";
 import { asOwner, auditRows, ocUser, plant, refused } from "./helpers";
 
 afterEach(() => vi.restoreAllMocks());
@@ -95,6 +95,11 @@ describe("the month update, in the database", () => {
     const bill = (await asOwner(`select number, source, bill_date::text, due_date::text, total::text, ref_no, order_id from order_capture.bills where tenant_id = $1 and source = 'jar_month'`, [s.p.tenantId])).rows;
     expect(bill).toEqual([{ number: "J20-3287-2026-10", source: "jar_month", bill_date: "2026-10-31", due_date: "2026-10-31", total: "600.00", ref_no: null, order_id: null }]);
     expect(await s.due(s.ekart)).toBe("900.00");
+    // Bills list "20 L" filter: the OB20 opening dues + the J20 month bill, never the box bill B-0001 (owner, 2026-12-05)
+    const nums = async (kind: BillKind) => (await billsList(s.p.owner, { show: "all", kind })).bills.map((b) => b.number).sort();
+    expect(await nums("jar")).toEqual(["J20-3287-2026-10", "OB20-000123811", "OB20-1521", "OB20-3287"]);
+    expect(await nums("other")).toEqual(["B-0001"]);
+    expect((await nums("all")).length).toBe(5);
     expect((await jarList(s.p.owner)).customers.find((c) => c.customer_id === s.ekart)!.due).toBe("900.00");
     const hist = await monthHistory(s.p.owner);
     expect(hist.map((h) => [h.month, h.live, h.undone])).toEqual([["2026-10", 1, false]]);

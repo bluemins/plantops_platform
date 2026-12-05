@@ -1191,3 +1191,9 @@ is skipped with the reason; at most 1,000 customers per merge. Switched-off cust
 Payment terms change since v0.45.0; now "Customer X (phone): place A → B" (name / place / mobile with values, other
 fields by name). No migration; platform and SSO token unchanged. Tests: `test/places.test.ts` (6), `test/access.test.ts`.
 **Next:** G4 step 2 (the place list, Sales migration shown to the owner first).
+
+## 2026-12-05 — v0.95.1: "20 L" filter on Bills
+Owner 2026-12-05 ("a filter to identify which are 20 L bills, OB20*"). Sales → Bills gets a second chip row **All bills ·
+20 L (OB20 / J20) · Other bills** (`?kind=jar|other`), working with Due / Overdue / Paid / … , search and dates. 20 L =
+`bills.source` 'opening' (OB20-…, C2) or 'jar_month' (J20-…, C5). `BILL_KINDS` in `src/server/ledger.ts`; test in
+`test/jar-month.test.ts`. No migration; SSO token unchanged.

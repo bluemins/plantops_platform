@@ -2621,3 +2621,8 @@ Recent changes line each). Also fixed: Recent changes showed "customer.details" 
 unchanged. Notes: `apps/order-capture/NOTES.md`. **Live 2026-12-04** (`fbdc5d3`). **Next:** G4 step 2, the place list
 (Sales migration, shown first); the Plant answers trial runs a few more days (handover `docs/MORNING_REPORT_PHASE_PLAN.md`
 section 0).
+
+### 2026-12-05 — Sales: "20 L" filter on Bills (v0.95.1)
+Owner 2026-12-05. Sales → Bills: chips **All bills · 20 L (OB20 / J20) · Other bills** next to Due / Overdue / …; 20 L =
+opening dues `OB20-…` and month bills `J20-…`. No migration; SSO token and platform unchanged. Notes:
+`apps/order-capture/NOTES.md`.

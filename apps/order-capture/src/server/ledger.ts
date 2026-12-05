@@ -396,11 +396,16 @@ async function buyingAndPaying(
 export const BILL_FILTERS = ["open", "overdue", "paid", "written_off", "cancelled", "all"] as const;
 export type BillFilter = (typeof BILL_FILTERS)[number];
 
-export async function billsList(user: OcUser, f: { show?: BillFilter; q?: string; from?: string; to?: string } = {}, limit = 200) {
+/** Which bills: every bill, only 20 L bills (OB20-… opening dues + J20-… month bills, cash book C2 / C5), or the rest (owner, 2026-12-05). */
+export const BILL_KINDS = ["all", "jar", "other"] as const;
+export type BillKind = (typeof BILL_KINDS)[number];
+
+export async function billsList(user: OcUser, f: { show?: BillFilter; kind?: BillKind; q?: string; from?: string; to?: string } = {}, limit = 200) {
   requireAccess(user, "ledger_view");
   const today = istToday();
   return withTenant(user.tenantId, async (tx) => {
     const show = f.show ?? "open";
+    const kind = f.kind ?? "all";
     const q = (f.q ?? "").trim().slice(0, 100);
     const digits = q.replace(/\D/g, "");
     const rows = await tx.execute<{
@@ -429,6 +434,7 @@ export async function billsList(user: OcUser, f: { show?: BillFilter; q?: string
               or (${show} = 'paid' and not cancelled and due_n <= 0 and not wo)
               or (${show} = 'written_off' and not cancelled and wo)
               or (${show} = 'cancelled' and cancelled))
+         and (${kind} = 'all' or (${kind} = 'jar') = (source in ('opening', 'jar_month')))
          and (${q} = '' or number ilike ${"%" + q + "%"} or name ilike ${"%" + q + "%"} or (${digits} <> '' and length(${digits}) >= 4 and phone like ${"%" + digits + "%"}))
          and bill_date::date between ${f.from && YMD.test(f.from) ? f.from : "1900-01-01"}::date and ${f.to && YMD.test(f.to) ? f.to : "2999-12-31"}::date
        order by ${show === "open" || show === "overdue" ? sql`bill_date asc, number asc` : sql`bill_date desc, number desc`}
