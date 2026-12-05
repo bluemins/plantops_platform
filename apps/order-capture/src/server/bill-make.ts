@@ -98,6 +98,39 @@ async function salespeople(tenantId: string) {
   return ((await kit.contacts(tenantId)) ?? []).map((c) => ({ id: c.user_id, name: c.display_name }));
 }
 
+/** Where Make bill's salesperson came from (owner 2026-12-05: 100 November bills were saved with none). */
+export type SalespersonFrom = "customer" | "order" | "you";
+
+/**
+ * The salesperson a new bill starts with: the customer's last PlantOps bill's, else the person who took the order,
+ * else the one this staff member picked last (any customer). Only people still on the plant's Sales list count.
+ */
+async function defaultSalesperson(
+  tx: OcTx,
+  tenantId: string,
+  customerId: string,
+  orderEnteredBy: string,
+  userId: string,
+  people: { id: string }[],
+): Promise<{ id: string; from: SalespersonFrom } | null> {
+  const known = (id: string | null | undefined) => !!id && people.some((p) => p.id === id);
+  const lastPick = async (where: ReturnType<typeof and>) =>
+    (
+      await tx
+        .select({ id: bills.salespersonId })
+        .from(bills)
+        .where(and(eq(bills.tenantId, tenantId), eq(bills.source, "plantops"), isNull(bills.cancelledAt), isNotNull(bills.salespersonId), where))
+        .orderBy(desc(bills.createdAt))
+        .limit(1)
+    )[0]?.id;
+  const cust = await lastPick(eq(bills.customerId, customerId));
+  if (known(cust)) return { id: cust!, from: "customer" };
+  if (known(orderEnteredBy)) return { id: orderEnteredBy, from: "order" };
+  const mine = await lastPick(eq(bills.createdBy, userId));
+  if (known(mine)) return { id: mine!, from: "you" };
+  return null;
+}
+
 export async function billForm(user: OcUser, orderId: string) {
   requireAccess(user, "bill_make");
   const [products, gst, people] = await Promise.all([kit.products(user.tenantId), plantGst(user.tenantId), salespeople(user.tenantId)]);
@@ -113,11 +146,12 @@ export async function billForm(user: OcUser, orderId: string) {
     const [c] = await tx.select().from(customers).where(and(eq(customers.tenantId, user.tenantId), eq(customers.id, o.customerId)));
     const zohoName = await linkedZohoName(tx, user.tenantId, o.customerId);
     const [last] = await tx
-      .select({ salespersonId: bills.salespersonId, vehicle: bills.vehicle })
+      .select({ vehicle: bills.vehicle })
       .from(bills)
       .where(and(eq(bills.tenantId, user.tenantId), eq(bills.customerId, o.customerId), eq(bills.source, "plantops"), isNull(bills.cancelledAt)))
       .orderBy(desc(bills.createdAt))
       .limit(1);
+    const sp = await defaultSalesperson(tx, user.tenantId, o.customerId, o.enteredBy, user.userId, people);
     const vehicles = await tx.execute<{ vehicle: string }>(sql`
       select vehicle from order_capture.bills where tenant_id = ${user.tenantId} and vehicle is not null
        group by vehicle order by max(created_at) desc limit 30`);
@@ -141,7 +175,10 @@ export async function billForm(user: OcUser, orderId: string) {
         billing_pin: c?.billingPin ?? null,
       },
       salespeople: people,
-      last: { salesperson_id: last?.salespersonId && people.some((p) => p.id === last.salespersonId) ? last.salespersonId : null, vehicle: last?.vehicle ?? null },
+      last: { salesperson_id: sp?.id ?? null, vehicle: last?.vehicle ?? null },
+      /** why the salesperson box is already filled in (null = nobody to suggest) */
+      salesperson_from: sp?.from ?? null,
+      order_entered_by: o.enteredByName,
       vehicles: vehicles.rows.map((v) => v.vehicle),
       lines: lines.map((l) => ({
         line_no: l.lineNo,
@@ -222,11 +259,14 @@ export async function makeBill(user: OcUser, raw: z.input<typeof MakeBillInput>)
   const [products, gst, people] = await Promise.all([
     kit.products(user.tenantId),
     input.needs_gst ? plantGst(user.tenantId) : Promise.resolve(null),
-    input.salesperson_id ? salespeople(user.tenantId) : Promise.resolve([]),
+    salespeople(user.tenantId),
   ]);
   if (input.needs_gst && !gst) throw badRequest("A GST bill needs your GSTIN: add it on PlantOps → Business details first.");
-  const salesperson = input.salesperson_id ? people.find((p) => p.id === input.salesperson_id) : null;
-  if (input.salesperson_id && !salesperson) throw badRequest("That salesperson isn't one of the plant's Sales people. Pick again or choose None.");
+  let salesperson = input.salesperson_id ? people.find((p) => p.id === input.salesperson_id) : null;
+  if (input.salesperson_id && !salesperson) throw badRequest("That salesperson isn't one of the plant's Sales people. Pick again.");
+  // required (owner 2026-12-05): "None" was picked on 100 November bills. Only when the plant's people list could be
+  // read: a platform outage must not stop billing.
+  if (input.salesperson_id === null && people.length) throw badRequest("Pick the salesperson for this bill.");
   const sku = new Map(products.map((p) => [p.id, p]));
 
   return withTenant(user.tenantId, async (tx) => {
@@ -246,6 +286,12 @@ export async function makeBill(user: OcUser, raw: z.input<typeof MakeBillInput>)
     const lines = await tx.select().from(orderLines).where(and(eq(orderLines.tenantId, user.tenantId), eq(orderLines.orderId, o.id), eq(orderLines.version, o.version))).orderBy(orderLines.lineNo);
     const extra = new Map(input.lines.map((l) => [l.line_no, l]));
     for (const n of extra.keys()) if (!lines.some((l) => l.lineNo === n)) throw badRequest(`The order has no line ${n}.`);
+
+    if (input.salesperson_id === undefined && people.length) {
+      // not sent (the screen always sends it): the same fill-in the screen starts with, if there is one
+      const sp = await defaultSalesperson(tx, user.tenantId, o.customerId, o.enteredBy, user.userId, people);
+      if (sp) salesperson = people.find((p) => p.id === sp.id)!;
+    }
 
     const [c] = await tx.select().from(customers).where(and(eq(customers.tenantId, user.tenantId), eq(customers.id, o.customerId)));
     const place = input.needs_gst ? (input.place_of_supply ?? (gstin ? gstinState(gstin) : null) ?? c?.stateCode ?? gst!.state) : null;

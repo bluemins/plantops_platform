@@ -16,17 +16,20 @@ let platform: FakePlatform;
 const a = plant();
 const b = plant();
 const acct = ocUser(a.tenantId, ["accounts"], "Kedar");
+// its own plant, so its bills stay out of plant A's GST list and Zoho file
+const c = plant();
+const cAcct = ocUser(c.tenantId, ["accounts"], "Kedar");
 const [b1l, b500, jar] = SKUS as [TenantSku, TenantSku, TenantSku];
 let k = 0;
 
 /** A delivered order: lines as [sku, quantity, rate]. */
-async function delivered(lines: [TenantSku, number, string][], phone = "9876543210", name = "Larsen & Toubro") {
-  const o = await createOrder(a.desk, OrderInput.parse({
+async function delivered(lines: [TenantSku, number, string][], phone = "9876543210", name = "Larsen & Toubro", desk = a.desk) {
+  const o = await createOrder(desk, OrderInput.parse({
     request_key: `bill-make-${Date.now()}-${++k}`,
     customer: { phone, name, place: "Bijepur" },
     lines: lines.map(([s, quantity, rate]) => ({ sku_id: s.id, quantity, rate })),
   }));
-  await deliverOrder(a.desk, o.id, DeliverInput.parse({ expected: { status: "pending", version: 1 } }));
+  await deliverOrder(desk, o.id, DeliverInput.parse({ expected: { status: "pending", version: 1 } }));
   return o;
 }
 
@@ -58,6 +61,7 @@ describe("make bill: the fields", () => {
     const o2 = await delivered([[jar, 1, "55"]], "9000000001", "Hotel Sai");
     const form = await billForm(acct, o2.id);
     expect(form.last).toEqual({ salesperson_id: KEEPER_ID, vehicle: "OD-17 AB 1234" });
+    expect(form.salesperson_from).toBe("customer");
     expect(form.vehicles).toContain("OD-17 AB 1234");
     expect(form.salespeople.map((p) => p.name)).toEqual(["Sujata", "Ravi", "Atharv"]);
     expect(form.settings.default_terms).toBe("net15");
@@ -70,6 +74,27 @@ describe("make bill: the fields", () => {
     expect((await refused(() => makeBill(acct, { order_id: o.id, bill_date: "2999-01-01" }))).status).toBe(400);
     expect((await refused(() => makeBill(acct, { order_id: o.id, adjustment: "-100" }))).message).toMatch(/below ₹0/);
     expect((await refused(() => makeBill(acct, { order_id: o.id, lines: [{ line_no: 9 }] }))).message).toMatch(/no line 9/);
+  });
+
+  it("salesperson is required (owner 2026-12-05): None refused; a new customer's bill starts from who took the order, else your last pick", async () => {
+    const o = await delivered([[jar, 1, "55"]], "9000000093", "New Shop", c.desk);
+    expect((await refused(() => makeBill(cAcct, { order_id: o.id, salesperson_id: null }))).message).toMatch(/Pick the salesperson/);
+
+    // the order was taken by someone on the Sales list → that person
+    const o2 = await delivered([[jar, 1, "55"]], "9000000094", "Taker Shop", { ...c.desk, userId: KEEPER_ID, name: "Atharv" });
+    const f2 = await billForm(cAcct, o2.id);
+    expect(f2).toMatchObject({ last: { salesperson_id: KEEPER_ID }, salesperson_from: "order", order_entered_by: "Atharv" });
+
+    // a new customer whose order taker isn't on the list → the person this staff member picked last
+    const raviId = f2.salespeople.find((p) => p.name === "Ravi")!.id;
+    const ravi = await makeBill(cAcct, { order_id: o.id, salesperson_id: raviId });
+    expect((await billDetail(cAcct, ravi.id)).salesperson).toBe("Ravi");
+    const o3 = await delivered([[jar, 1, "55"]], "9000000095", "Third Shop", c.desk);
+    const f3 = await billForm(cAcct, o3.id);
+    expect(f3).toMatchObject({ last: { salesperson_id: raviId }, salesperson_from: "you" });
+    // not sent at all: the server fills in the same person
+    const made = await makeBill(cAcct, { order_id: o3.id });
+    expect((await billDetail(cAcct, made.id)).salesperson).toBe("Ravi");
   });
 });
 
@@ -161,7 +186,8 @@ describe("GST invoices to make → Zoho", () => {
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
     expect(col("Invoice Date")).toBe(today);
     expect(col("Due Date")! >= today).toBe(true);
-    expect(col("Salesperson")).toBe(""); // no plant setting and no salesperson on this bill
+    // no plant setting: the bill's own; none was sent, so the server filled in Kedar's last pick (2026-12-05)
+    expect(col("Salesperson")).toBe("Atharv");
     expect((file.rows[3] as string[])[head.indexOf("GST Treatment")]).toBe("consumer");
     expect((file.rows[3] as string[])[head.indexOf("Billing Address")]).toBe("");
     expect((file.rows[4] as string[])[head.indexOf("Item Tax")]).toBe("IGST5");

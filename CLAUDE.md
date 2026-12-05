@@ -2649,3 +2649,9 @@ order (and on a customer's Orders tab), Owner + Order desk: opens New order with
 products and quantities at **today's rates**; the note says only "Copied from O-0123" (old note and free boxes not copied);
 switched-off products and brands the customer doesn't buy are left out and named. Saved as a normal new order with its own
 number; every New order rule stays. No migration; SSO token and platform unchanged. Notes: `apps/order-capture/NOTES.md`.
+
+### 2026-12-05 — Sales: Make bill needs a salesperson (v0.97.1)
+Owner 2026-12-05 (Sales by Item: 100 November bills "Not mentioned"). Make bill has no "None" any more (server refuses
+it while the people list can be read); the box starts from the customer's last bill, else who took the order, else your
+own last pick. No migration; SSO token unchanged. Notes: `apps/order-capture/NOTES.md`. Next: Edit bill details (below).
+

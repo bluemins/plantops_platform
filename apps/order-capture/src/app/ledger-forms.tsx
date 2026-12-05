@@ -164,10 +164,19 @@ export function MakeBill({ form }: { form: BillForm }) {
   }
   const due = dueFromTerms(f.bill_date || form.today, f.terms);
   const intra = f.place === form.plant_state;
+  // required when the plant's people list could be read (owner 2026-12-05)
+  const needSalesperson = form.salespeople.length > 0;
+  const spFrom =
+    form.salesperson_from === "customer" ? `Salesperson from ${form.customer.name}'s last bill`
+    : form.salesperson_from === "order" ? `Salesperson = who took the order (${form.order_entered_by})`
+    : form.salesperson_from === "you" ? "Salesperson = the one you picked on your last bill"
+    : null;
+  const fillNote = [spFrom, form.last.vehicle && `vehicle from ${form.customer.name}'s last bill`].filter(Boolean).join("; ");
 
   async function save() {
     setError(undefined);
     if (calcError) return setError(calcError);
+    if (needSalesperson && !f.salesperson_id) return setError("Pick the salesperson for this bill.");
     setBusy(true);
     const r = await api<{ id: string }>("/api/bills", {
       body: {
@@ -230,9 +239,9 @@ export function MakeBill({ form }: { form: BillForm }) {
 
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
-          <span className={label}>Salesperson</span>
-          <select className={field} value={f.salesperson_id} onChange={set("salesperson_id")}>
-            <option value="">None</option>
+          <span className={label}>Salesperson{needSalesperson && <span className="text-red-600"> *</span>}</span>
+          <select className={field} value={f.salesperson_id} onChange={set("salesperson_id")} required={needSalesperson}>
+            <option value="" disabled={needSalesperson}>{needSalesperson ? "Pick…" : "None"}</option>
             {form.salespeople.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </label>
@@ -242,7 +251,7 @@ export function MakeBill({ form }: { form: BillForm }) {
           <datalist id="vehicles">{form.vehicles.map((v) => <option key={v} value={v} />)}</datalist>
         </label>
       </div>
-      {(form.last.salesperson_id || form.last.vehicle) && <p className="-mt-2 text-xs text-slate-500">Filled in from {form.customer.name}&apos;s last bill.</p>}
+      {fillNote && <p className="-mt-2 text-xs text-slate-500">{fillNote}</p>}
 
       <div className={`space-y-3 rounded-xl border p-3 ${f.needs_gst ? "border-(--brand) bg-(--brand-soft)" : "border-slate-200 bg-slate-50"}`}>
         <label className="flex items-start gap-3">

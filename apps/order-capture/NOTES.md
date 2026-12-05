@@ -1229,3 +1229,13 @@ with the customer and the old order's charged products and quantities. Owner's c
   stays (one pending order per customer, switched-off customer, …).
 Code `src/server/order-copy.ts`, `src/app/new/{page,form}.tsx`, `src/app/o/[id]/page.tsx`, `src/app/account-view.tsx`.
 No migration; platform and SSO token unchanged. Tests: `test/order-copy.test.ts` (4).
+
+### 2026-12-05 — Make bill: salesperson required + better fill-in (v0.97.1)
+Owner 2026-12-05: Sales by Item for November showed ₹2,64,233 (100 PlantOps bills) under "Not mentioned" because Make
+bill allowed "None" and only copied the salesperson from the **same customer's** last bill.
+- **Required:** the Salesperson box has no "None" (a "Pick…" prompt); the server refuses `salesperson_id: null` when the
+  plant's people list could be read (a platform outage never stops billing).
+- **Fill-in order** (`defaultSalesperson` in `src/server/bill-make.ts`): the customer's last PlantOps bill → who took the
+  order (if on the Sales list) → the salesperson this staff member picked on their last bill. The form says which.
+  An API call that leaves the field out gets the same fill-in.
+No migration; platform and SSO token unchanged. Tests: `test/bill-make.test.ts` (+1).

@@ -1,9 +1,10 @@
 // Reports on real rows (src/server/reports.ts; docs/REPORTS_PHASE_PLAN.md): PlantOps bills and imported Zoho bills
 // together, cancelled and opening-balance bills left out, one row per product, owner only (support reads), another
 // plant sees nothing, the dashboard card's number ("reports" summary view).
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { TenantSku } from "@plantops/types";
 import { makeBill } from "@/server/bill-make";
+import { kit } from "@/server/kit";
 import { DeliverInput, deliverOrder } from "@/server/handling";
 import { cancelBill, cancelPayment, ReceivePaymentInput, receivePayment } from "@/server/ledger";
 import { createOrder, OrderInput } from "@/server/orders";
@@ -28,7 +29,9 @@ async function billed(lines: [TenantSku, number, string][], salesperson: string 
     lines: lines.map(([s, quantity, rate]) => ({ sku_id: s.id, quantity, rate })),
   }));
   await deliverOrder(a.desk, o.id, DeliverInput.parse({ expected: { status: "pending", version: 1 } }));
-  return makeBill(acct, { order_id: o.id, salesperson_id: salesperson, vehicle: salesperson ? "OD-17 AB 1234" : undefined });
+  // a bill without a salesperson can only be made when the plant's people list can't be read (required since 2026-12-05)
+  if (!salesperson) vi.spyOn(kit, "contacts").mockResolvedValueOnce(null);
+  return makeBill(acct, { order_id: o.id, salesperson_id: salesperson ?? undefined, vehicle: salesperson ? "OD-17 AB 1234" : undefined });
 }
 
 beforeAll(async () => {
