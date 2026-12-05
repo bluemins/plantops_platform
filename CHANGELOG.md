@@ -4,6 +4,17 @@ One entry per release. Every hosted copy (`docs/deployments/`) runs one of these
 lists the new database migrations: run `./scripts/railway-migrate.sh <copy>` for each copy **before**
 deploying a release that has any (docs/DEPLOY.md, "Releasing an update").
 
+## v0.99.0 — 2026-12-05 — Attendance: Month plan
+
+Owner, 2026-12-05 (docs/MONTH_PLAN_PHASE_PLAN.md, MP1–MP8; mock-up https://claude.ai/artifact/6dNMnGChREw6RCWfzXPmt8).
+**Migration:** Attendance `0015_month_plan.sql` (`plan_days`, append-only, FORCE RLS; `plant_settings.min_on_duty` + its
+UPDATE grant). Platform and SSO token unchanged.
+- **Attendance → Month plan** (owner + Supervisor; support reads): one row per Plant staff person, a box per day:
+  Working / Weekly off / Leave (told in advance) / Holiday + note. This month and the next 2, changeable from today on.
+- Days gone by show who came; with a plan, "absent, not planned" and "came on a planned day off" stand out.
+- "On duty" row, amber below the owner's minimum (Settings, default 7, empty = off). "Copy weekly offs from last month".
+- Only for planning: attendance, alerts and salary are unchanged. Staff never see it.
+
 ## v0.93.0 — 2026-11-29 — Setup checklist on Business details (SC-1 + SC-2)
 
 Owner, 2026-11-29 (docs/SETUP_CHECKLIST_PHASE_PLAN.md, SC1–SC4 approved; mock-up https://claude.ai/artifact/P6S6mX9abAcQxCTZF8r4do).
