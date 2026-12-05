@@ -418,7 +418,7 @@ export async function billsList(user: OcUser, f: { show?: BillFilter; kind?: Bil
              select b.id, b.number, b.source, b.bill_date::text, b.due_date::text, b.total::text,
                     (b.total - coalesce(p.s, 0) - coalesce(a.s, 0)) as due_n, b.cancelled_at is not null as cancelled, coalesce(a.wo, false) as wo,
                     b.order_id, o.ref_no, coalesce(cu.name, zc.name, b.customer_name) as name, cu.id as customer_id,
-                    case when cu.id is null then zc.id end as contact_id, coalesce(cu.phone, zc.mobile) as phone,
+                    case when cu.id is null then zc.id end as contact_id, coalesce(cu.phone, zc.mobile) as phone, b.zoho_gst_invoice_no as inv,
                     ${sql.raw(OPENING_SQL("b"))} as ob, (b.needs_gst or b.tax_total > 0 or b.zoho_gst_invoice_no is not null) as gst
                from order_capture.bills b
                left join paid p on p.bill_id = b.id
@@ -435,7 +435,7 @@ export async function billsList(user: OcUser, f: { show?: BillFilter; kind?: Bil
               or (${show} = 'written_off' and not cancelled and wo)
               or (${show} = 'cancelled' and cancelled))
          and (${kind} = 'all' or (${kind} = 'jar') = (source in ('opening', 'jar_month')))
-         and (${q} = '' or number ilike ${"%" + q + "%"} or name ilike ${"%" + q + "%"} or (${digits} <> '' and length(${digits}) >= 4 and phone like ${"%" + digits + "%"}))
+         and (${q} = '' or number ilike ${"%" + q + "%"} or coalesce(inv, '') ilike ${"%" + q + "%"} or name ilike ${"%" + q + "%"} or (${digits} <> '' and length(${digits}) >= 4 and phone like ${"%" + digits + "%"}))
          and bill_date::date between ${f.from && YMD.test(f.from) ? f.from : "1900-01-01"}::date and ${f.to && YMD.test(f.to) ? f.to : "2999-12-31"}::date
        order by ${show === "open" || show === "overdue" ? sql`bill_date asc, number asc` : sql`bill_date desc, number desc`}
        limit ${limit + 1}`);

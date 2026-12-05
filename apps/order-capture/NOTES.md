@@ -1197,3 +1197,19 @@ Owner 2026-12-05 ("a filter to identify which are 20 L bills, OB20*"). Sales →
 20 L (OB20 / J20) · Other bills** (`?kind=jar|other`), working with Due / Overdue / Paid / … , search and dates. 20 L =
 `bills.source` 'opening' (OB20-…, C2) or 'jar_month' (J20-…, C5). `BILL_KINDS` in `src/server/ledger.ts`; test in
 `test/jar-month.test.ts`. No migration; SSO token unchanged.
+
+## 2026-12-05 — v0.96.0: Find a bill (full status from a bill or invoice number)
+Owner 2026-12-05 (plan + decisions `docs/FIND_BILL_PHASE_PLAN.md`, mock-up https://claude.ai/artifact/4qgz7dyLJTrqoZCBnShFFW,
+"OK, build it"). **Find a bill** box on Accounts desk, Bills and Purchase bills → `/find?q=`: any sales or purchase bill by
+part of its number, Zoho GST invoice no. (INV-…), the order's old Zoho invoice no., the bill's reference, PB-number, the
+vendor's invoice no. or PO; exactly one exact match (or only one match) opens the bill, else a list with each bill's status.
+**Bill pages** (sales and purchase) get a status box ("Part paid · overdue 12 days", Total / Paid / Still due) and a
+timeline: order entered → delivered (batch) → bill made / from Zoho / 20 L → sent to Zoho → GST INV no. (from the
+`bill.gst_invoice` audit row) → each payment (undone ones with the cancel reason) → settled / written off → due date
+passed → fully paid, order closed (status box also shows the customer's open / due-today / broken promise to pay,
+Accounts desk readers only); purchase: recorded → bill copy → payments → due → paid. Both hidden when printing.
+Readers who can't see orders (Marketing staff) get no order link or products. The Bills search also finds the INV no.
+**Copy as WhatsApp message** at the bottom of both bill pages (owner 2026-12-05: "staff only, with names"): bill,
+status, Total / Paid / Due, the promise and every step with who did it (`storyMessage`). Access row `find_bill` (owner, Accounts; support reads). Rules `src/lib/bill-story.ts`, queries `src/server/bill-find.ts`,
+screens `src/app/bill-story.tsx`, `src/app/find/page.tsx`. No migration; platform and SSO token unchanged. Tests:
+`test/find-bill.test.ts` (17), `test/access.test.ts`; Sales 1,715.

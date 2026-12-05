@@ -7,6 +7,7 @@ import { waitingCount } from "@/server/calls-tab";
 import { kit } from "@/server/kit";
 import { BILL_FILTERS, BILL_KINDS, billsList, type BillFilter, type BillKind } from "@/server/ledger";
 import { requirePageUser } from "@/server/session";
+import { FindBillBox } from "../bill-story";
 import { Header } from "../header";
 import { BillBadge, GstTag, SectionTabs } from "../parts";
 
@@ -40,6 +41,8 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
         {can(user, "ledger_export") && <a href="/api/export/bills" className="ml-auto pb-1 text-(--brand)">CSV</a>}
       </nav>
 
+      <FindBillBox />
+
       {data.summary && <Card className="grid grid-cols-2 gap-3">
         <div>
           <p className="text-xs text-slate-500">Still due</p>
@@ -70,7 +73,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
       <form method="get" className="space-y-2">
         <input type="hidden" name="show" value={show} />
         {kind !== "all" && <input type="hidden" name="kind" value={kind} />}
-        <input name="q" defaultValue={f.q} className={field} placeholder="Search bill no., name or mobile" />
+        <input name="q" defaultValue={f.q} className={field} placeholder="Search bill no., GST invoice no., name or mobile" />
         <div className="grid grid-cols-2 gap-2">
           <label className="text-sm">From<input type="date" name="from" defaultValue={f.from} className={field} /></label>
           <label className="text-sm">To<input type="date" name="to" defaultValue={f.to} className={field} /></label>

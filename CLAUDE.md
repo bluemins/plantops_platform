@@ -2626,3 +2626,11 @@ section 0).
 Owner 2026-12-05. Sales → Bills: chips **All bills · 20 L (OB20 / J20) · Other bills** next to Due / Overdue / …; 20 L =
 opening dues `OB20-…` and month bills `J20-…`. No migration; SSO token and platform unchanged. Notes:
 `apps/order-capture/NOTES.md`.
+
+### 2026-12-05 — Sales: Find a bill + bill status timeline (v0.96.0)
+Owner 2026-12-05 ("when I provide the bill number or invoice number, I wish to see the complete status"; decisions and
+mock-up `docs/FIND_BILL_PHASE_PLAN.md`). **Find a bill** box (Accounts desk, Bills, Purchase bills → `/find`): any sales or
+purchase bill by B-, INV-, Zoho bill no., PB- or the vendor's invoice no.; one match opens it. Sales and purchase bill pages
+get a status box and a dated timeline (order → delivered → bill → Zoho / INV → payments → paid). **Copy as WhatsApp
+message** at the bottom (for staff: with who did each step; owner chose names over a customer-safe text). Owner + Accounts (support
+reads; access row `find_bill`). No migration; SSO token and platform unchanged. Notes: `apps/order-capture/NOTES.md`.

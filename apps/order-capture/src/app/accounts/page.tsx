@@ -4,6 +4,7 @@ import { can } from "@/server/access";
 import { deskHome } from "@/server/accounts-desk";
 import { kit } from "@/server/kit";
 import { requirePageUser } from "@/server/session";
+import { FindBillBox } from "../bill-story";
 import { Header } from "../header";
 import { BackLink } from "../parts";
 import { DeskTabs } from "./parts";
@@ -35,6 +36,7 @@ export default async function AccountsDeskPage() {
       <BackLink>← Sales</BackLink>
       <h1 className="text-2xl font-bold">Accounts desk</h1>
       <DeskTabs current="stages" />
+      <FindBillBox />
 
       <section aria-labelledby="work" className="rounded-2xl border border-slate-200 bg-white p-3">
         <h2 id="work" className="mb-2 font-bold">Today&apos;s work</h2>

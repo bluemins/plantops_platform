@@ -6,6 +6,7 @@ import { waitingCount } from "@/server/calls-tab";
 import { kit } from "@/server/kit";
 import { purchaseBillsList, type PurchaseBillFilter } from "@/server/purchases";
 import { requirePageUser } from "@/server/session";
+import { FindBillBox } from "../bill-story";
 import { Header } from "../header";
 import { BillBadge, GstTag, SectionTabs } from "../parts";
 import { day, field, one, PurchaseNav } from "./parts";
@@ -27,6 +28,7 @@ export default async function PurchaseBillsPage({ searchParams }: { searchParams
       <Header user={user} plant={plant} />
       <SectionTabs books={can(user, "books_view")} current="purchases" waiting={waiting} bills={can(user, "ledger_view")} purchases calls={can(user, "calls_view")} cash={can(user, "cash_view")} />
       <PurchaseNav current="bills" user={user} />
+      {can(user, "find_bill") && <FindBillBox />}
 
       <Card className="grid grid-cols-2 gap-3">
         <div>

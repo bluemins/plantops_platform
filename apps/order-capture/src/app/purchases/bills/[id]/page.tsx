@@ -4,8 +4,13 @@ import { money } from "@/lib/money";
 import { can } from "@/server/access";
 import { kit } from "@/server/kit";
 import { orNotFound } from "@/server/pages";
+import { purchaseBillStory } from "@/server/bill-find";
 import { purchaseBillDetail } from "@/server/purchases";
 import { requirePageUser } from "@/server/session";
+import { storyMessage } from "@/lib/bill-story";
+import { istToday } from "@/server/ledger";
+import { CopyWhatsapp } from "../../../cash/van/van-parts";
+import { StatusBox, Timeline } from "../../../bill-story";
 import { Header } from "../../../header";
 import { CancelWithReason } from "../../../ledger-forms";
 import { BackLink, BillBadge, GstTag } from "../../../parts";
@@ -28,6 +33,7 @@ export default async function PurchaseBillPage({ params, searchParams }: { param
   const user = await requirePageUser(`/purchases/bills/${id}`);
   if (!can(user, "purchases_view")) redirect("/");
   const [plant, b] = await Promise.all([kit.branding(user.tenantId), orNotFound(purchaseBillDetail(user, id))]);
+  const story = await purchaseBillStory(user, b);
   return (
     <div className="space-y-4 pb-8">
       <div className="print:hidden"><Header user={user} plant={plant} /></div>
@@ -39,6 +45,9 @@ export default async function PurchaseBillPage({ params, searchParams }: { param
       <p className="text-sm text-slate-600">
         {b.source === "zoho" ? "Imported from Zoho" : `Entered by ${b.created_by}`} · {day(b.bill_date)}{b.due_date && b.due_date !== b.bill_date ? ` · due ${day(b.due_date)}` : ""}
       </p>
+
+      <StatusBox status={story.status} total={b.total} paid={story.paid} due={b.due} owed="Still to pay" />
+      <div className="print:hidden"><Timeline title="From bill to payment" steps={story.steps} /></div>
 
       <Card className="space-y-1">
         <p className="text-sm text-slate-500">From</p>
@@ -120,6 +129,11 @@ export default async function PurchaseBillPage({ params, searchParams }: { param
         <div className="print:hidden"><CancelWithReason url={`/api/purchases/bills/${b.id}/cancel`} what="purchase bill" effect="What was paid on it goes back to those payments as advance." /></div>
       )}
       {b.cancelled && <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">Cancelled by {b.cancelled.by}: {b.cancelled.reason}</p>}
+      {can(user, "find_bill") && (
+        <div className="print:hidden">
+          <CopyWhatsapp text={storyMessage({ heading: `Purchase bill ${b.number}${b.vendor_invoice_no ? ` (${b.vendor_invoice_no})` : ""}`, party: b.vendor.name, bill_date: b.bill_date, due_date: b.due_date, today: istToday(), status: story.status, total: b.total, paid: story.paid, due: b.due, owed: "To pay", steps: story.steps })} />
+        </div>
+      )}
     </div>
   );
 }

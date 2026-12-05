@@ -94,6 +94,7 @@ export type Action =
   | "purchase_cancel" // cancel a purchase bill or a payment made, with a reason
   | "purchases_received" // what was bought (date, vendor, item, quantity), no prices: Store keepers too (P5)
   | "payables" // what is owed to vendors, by age (Reports → Payables; P3)
+  | "find_bill" // "Find a bill": any sales or purchase bill by its number (owner 2026-12-05, docs/FIND_BILL_PHASE_PLAN.md)
   // Cash book (docs/CASHBOOK_PHASE_PLAN.md, owner 2026-11-10): the plant's petty cash
   | "cash_view" // the day sheet and the cash book (amounts)
   | "cash_enter" // an expense, staff cash, money in / out
@@ -181,6 +182,7 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   purchase_cancel: ["owner"],
   purchases_received: ["owner", "accounts", "store", "support"],
   payables: ["owner", "accounts", "support"],
+  find_bill: ["owner", "accounts", "support"], // sales bills (ledger_view) + purchase bills (purchases_view): the same people
   cash_view: ["owner", "accounts", "support"],
   cash_enter: ["owner", "accounts"],
   cash_close: ["owner", "accounts"],

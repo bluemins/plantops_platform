@@ -5,9 +5,13 @@ import { TERMS_LABEL, type BillTerms } from "@/lib/ledger";
 import { money } from "@/lib/money";
 import { can } from "@/server/access";
 import { kit } from "@/server/kit";
-import { billDetail } from "@/server/ledger";
+import { salesBillStory } from "@/server/bill-find";
 import { orNotFound } from "@/server/pages";
 import { requirePageUser } from "@/server/session";
+import { storyMessage } from "@/lib/bill-story";
+import { billDetail, istToday } from "@/server/ledger";
+import { CopyWhatsapp } from "../../cash/van/van-parts";
+import { StatusBox, Timeline } from "../../bill-story";
 import { Header } from "../../header";
 import { CancelWithReason, GstInvoice, PrintButton } from "../../ledger-forms";
 import { BackLink, BillBadge, FreeTag } from "../../parts";
@@ -26,6 +30,7 @@ export default async function BillPage({ params }: { params: Params }) {
   const user = await requirePageUser(`/bills/${id}`);
   if (!can(user, "account_view")) redirect("/");
   const [plant, b] = await Promise.all([kit.branding(user.tenantId), orNotFound(billDetail(user, id))]);
+  const story = await salesBillStory(user, b);
   const partyHref = b.party ? (b.party.kind === "customer" ? `/customers/${b.party.id}` : `/customers/z/${b.party.id}`) : null;
   return (
     <div className="space-y-4 pb-8">
@@ -39,6 +44,9 @@ export default async function BillPage({ params }: { params: Params }) {
         {plant?.name} · {b.source === "opening" ? `Opening balance brought in by ${b.created_by}` : b.source === "jar_month" ? `20 L month bill brought in by ${b.created_by}` : b.opening_balance ? "Opening balance from Zoho" : b.source === "zoho" ? "Imported from Zoho" : `Made by ${b.created_by}`} · {day(b.bill_date)}
         {b.due_date ? ` · due ${day(b.due_date)}` : ""}{b.terms ? ` (${TERMS_LABEL[b.terms as BillTerms]})` : ""}
       </p>
+
+      <StatusBox status={story.status} total={b.total} paid={story.paid} due={b.due} settled={story.settled} promise={story.promise} />
+      <div className="print:hidden"><Timeline title={b.order ? "From order to payment" : "From bill to payment"} steps={story.steps} /></div>
 
       <Card className="space-y-1">
         <p className="text-sm text-slate-500">Bill to</p>
@@ -127,6 +135,11 @@ export default async function BillPage({ params }: { params: Params }) {
       {!b.cancelled && can(user, "bill_cancel") && (
         <div className="print:hidden">
           <CancelWithReason url={`/api/bills/${b.id}/cancel`} what="bill" effect="What was paid on it goes back to those payments as the customer's advance; the order can get a new bill." />
+        </div>
+      )}
+      {can(user, "find_bill") && (
+        <div className="print:hidden">
+          <CopyWhatsapp text={storyMessage({ heading: `Bill ${b.number}`, party: b.party?.name ?? b.customer_name, bill_date: b.bill_date, due_date: b.due_date, today: istToday(), status: story.status, total: b.total, paid: story.paid, due: b.due, owed: "Due", promise: story.promise, steps: story.steps })} />
         </div>
       )}
     </div>
