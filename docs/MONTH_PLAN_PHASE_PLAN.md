@@ -14,8 +14,7 @@ Mock-up (approved in principle 2026-12-05): https://claude.ai/artifact/6dNMnGChR
   recommended"). **Built** the same day as v0.99.0 (v0.98.0 is Sales' "Edit bill details", in progress at the same
   time): migration, `src/lib/plan.ts` (rules), `src/server/plan.ts`, `/plan` page (PC month grid + phone week view +
   sheet), "Copy weekly offs", Settings "minimum on duty", Recent changes lines, tests `test/plan.test.ts`.
-  **Not yet:** committed / deployed; tried on screen. Deploy = Attendance migration `0015` first, then the
-  `attendance-salary` service (no platform change).
+  **Live 2026-12-05** (`2ea586c`, migration `0015` applied first); owner checked it on screen: "checked. all good". Done.
 
 ## 1. What it is
 
