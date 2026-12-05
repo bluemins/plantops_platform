@@ -1239,3 +1239,24 @@ bill allowed "None" and only copied the salesperson from the **same customer's**
   order (if on the Sales list) → the salesperson this staff member picked on their last bill. The form says which.
   An API call that leaves the field out gets the same fill-in.
 No migration; platform and SSO token unchanged. Tests: `test/bill-make.test.ts` (+1).
+
+### 2026-12-05 — Edit bill details, with a reason (v0.98.0)
+Owner 2026-12-05 ("Accounts may edit a bill's details, with a reason. Never its amounts"; mock-up
+https://claude.ai/artifact/3Yq81xhj5dQktDMYyhumAQ approved, migration approved).
+- **Who:** owners and Accounts (access row `bill_edit`); Order desk, staff and support only read (support sees the history).
+- **What:** salesperson, vehicle, reference no., terms / due date (new terms move the due date unless one is typed),
+  notes, private note. Never products, quantities, rates, discounts, GST or total (cancel and make again). Not on
+  cancelled bills, opening balances or 20 L bills. A reason (3–300) every time; only changed fields are saved; nothing
+  changed = 400; a page that missed someone else's edit = 409 ("just changed by …").
+- **History:** `bill_edits` (one row per bill per save, `changes` = field → { from, to }, reason, who / when, `batch_id`
+  for many-at-once). Shown as "Details changed" steps on the bill's timeline (and in its WhatsApp copy); private-note
+  words only for owners / Accounts. Audit `bill.edit` in Recent changes. Owners (+ ticked people) get a bell
+  `order_capture.bill_edited`, never for their own edit. A GST bill already sent to Zoho shows "change it in Zoho too".
+- **Many bills at once:** Bills → **No salesperson · N** (not cancelled, no opening / 20 L): tick bills or "Select all
+  shown", then "Use each suggestion" (the customer's other bills' salesperson, else who took the order) or "One
+  person", one reason; only bills still without a salesperson change (others skipped and named); one bell per batch.
+- **Migration `0032_bill_edits.sql`** (approved): column UPDATE on bills (salesperson, salesperson_id, vehicle,
+  reference_no, terms, due_date, notes, private_note) only; new `bill_edits` (FORCE RLS, SELECT + INSERT). Money columns
+  still have no UPDATE (test). Platform: one notification kind. SSO token unchanged.
+Code `src/server/bill-edit.ts`, `src/app/bills/[id]/edit-details.tsx`, `src/app/bills/bulk-salesperson.tsx`.
+Tests: `test/bill-edit.test.ts` (6) + guard tests.

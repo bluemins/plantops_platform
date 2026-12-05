@@ -110,6 +110,32 @@ export function ledgerCancelNotification(user: OcUser, what: "bill" | "payment",
   };
 }
 
+/** 7b. A bill's details changed (owner 2026-12-05): the owners + ticked people, not whoever changed it. Bell only. */
+export function billEditNotification(user: OcUser, x: { id: string; number: string; customer: string; fields: string[]; reason: string }): NotificationInput {
+  return {
+    kind: "order_capture.bill_edited",
+    title: title(`${user.name} changed bill ${x.number}: ${x.fields.join(", ").toLowerCase()}`),
+    body: body(`${x.customer}. Reason: ${x.reason}`),
+    link: `/bills/${x.id}`,
+    level: "bell",
+    dedupe_key: `bill_edit:${x.id}:${Date.now()}`,
+    exclude_user_id: user.userId,
+  };
+}
+
+/** 7c. Salesperson set on many bills at once: one bell for the batch. */
+export function billBatchNotification(user: OcUser, x: { batch: string; count: number; reason: string }): NotificationInput {
+  return {
+    kind: "order_capture.bill_edited",
+    title: title(`${user.name} set the salesperson on ${x.count} bill${x.count === 1 ? "" : "s"}`),
+    body: body(`Reason: ${x.reason}`),
+    link: "/bills?nosp=1",
+    level: "bell",
+    dedupe_key: `bill_batch:${x.batch}`,
+    exclude_user_id: user.userId,
+  };
+}
+
 /**
  * 5. "Customer called" (docs/CALLS_PHASE_PLAN.md "Notifications"): the plant's Delivery staff only, never owners (their
  * phone already rang) or Order desk. The one Order Capture alert with a phone number: a new caller's number is all

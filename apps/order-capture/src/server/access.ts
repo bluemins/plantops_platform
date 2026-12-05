@@ -47,6 +47,7 @@ export type Action =
   | "account_view" // one customer's (or Zoho contact's) page with bills, payments and statement; a bill's page
   | "bill_make" // make a delivered order's bill; the Zoho GST invoice no. on a bill
   | "bill_cancel" // cancel a bill, with a reason
+  | "bill_edit" // change a saved bill's details (salesperson, vehicle, reference, terms / due, notes), with a reason (owner 2026-12-05)
   | "payment_receive" // receive a payment from a customer
   | "payment_cancel" // cancel a payment, with a reason
   | "write_off" // write off a customer's unpaid bills (money not coming back), with a reason; no undo (owner, 2026-11-20)
@@ -138,6 +139,7 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   account_view: ["owner", "accounts", "marketing", "support"],
   bill_make: ["owner", "accounts"],
   bill_cancel: ["owner", "accounts"], // Accounts too (owner, 2026-11-13)
+  bill_edit: ["owner", "accounts"], // details only, never money; support reads the history (owner, 2026-12-05)
   payment_receive: ["owner", "accounts"],
   payment_cancel: ["owner", "accounts"], // Accounts too (owner, 2026-11-13)
   write_off: ["owner"], // owner only (owner, 2026-11-20); Accounts and support see write-offs

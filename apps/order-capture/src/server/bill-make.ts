@@ -94,7 +94,7 @@ async function plantGst(tenantId: string) {
 }
 
 /** People a bill can name as salesperson: the plant's owners + everyone with an Order Capture role. */
-async function salespeople(tenantId: string) {
+export async function salespeople(tenantId: string) {
   return ((await kit.contacts(tenantId)) ?? []).map((c) => ({ id: c.user_id, name: c.display_name }));
 }
 

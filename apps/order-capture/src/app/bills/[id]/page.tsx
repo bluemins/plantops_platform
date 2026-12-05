@@ -5,6 +5,7 @@ import { TERMS_LABEL, type BillTerms } from "@/lib/ledger";
 import { money } from "@/lib/money";
 import { can } from "@/server/access";
 import { kit } from "@/server/kit";
+import { billEditForm } from "@/server/bill-edit";
 import { salesBillStory } from "@/server/bill-find";
 import { orNotFound } from "@/server/pages";
 import { requirePageUser } from "@/server/session";
@@ -15,6 +16,7 @@ import { StatusBox, Timeline } from "../../bill-story";
 import { Header } from "../../header";
 import { CancelWithReason, GstInvoice, PrintButton } from "../../ledger-forms";
 import { BackLink, BillBadge, FreeTag } from "../../parts";
+import { EditDetails } from "./edit-details";
 
 type Params = Promise<{ id: string }>;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,7 +32,7 @@ export default async function BillPage({ params }: { params: Params }) {
   const user = await requirePageUser(`/bills/${id}`);
   if (!can(user, "account_view")) redirect("/");
   const [plant, b] = await Promise.all([kit.branding(user.tenantId), orNotFound(billDetail(user, id))]);
-  const story = await salesBillStory(user, b);
+  const [story, editForm] = await Promise.all([salesBillStory(user, b), !b.cancelled && can(user, "bill_edit") ? billEditForm(user, b.id) : null]);
   const partyHref = b.party ? (b.party.kind === "customer" ? `/customers/${b.party.id}` : `/customers/z/${b.party.id}`) : null;
   return (
     <div className="space-y-4 pb-8">
@@ -123,6 +125,7 @@ export default async function BillPage({ params }: { params: Params }) {
       {b.cancelled && (
         <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">Cancelled by {b.cancelled.by}: {b.cancelled.reason}</p>
       )}
+      {editForm && <div className="print:hidden"><EditDetails key={`${editForm.bill.edits}`} form={editForm} /></div>}
       {!b.cancelled && b.source === "plantops" && can(user, "bill_make") && (
         <div className="print:hidden"><GstInvoice billId={b.id} value={b.gst_invoice_no} /></div>
       )}

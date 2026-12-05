@@ -117,6 +117,8 @@ export interface SalesStoryFacts {
   gst: null | { sent_at: string | null; sent_by: string | null; invoice_no: string | null; invoice_at: string | null; invoice_by: string | null };
   payments: StoryPayment[];
   adjustments: { kind: string; amount: string; reason: string; date: string; by: string }[];
+  /** details changed after saving (owner 2026-12-05): "Salesperson: (none) → bindu" */
+  edits?: { at: string; by: string; text: string; reason: string }[];
   cancelled: null | { at: string; by: string | null; reason: string | null };
   status: BillStatus;
   due: string;
@@ -176,6 +178,8 @@ export function salesSteps(f: SalesStoryFacts): StoryStep[] {
       detail: [storyDay(a.date, today), `by ${a.by}`, a.reason].filter(Boolean).join(" · "),
       tone: a.kind === "write_off" ? "bad" : "done",
     });
+  for (const e of f.edits ?? [])
+    steps.push({ title: "Details changed", detail: [storyAt(e.at, today), `by ${e.by}`, e.text, `reason: ${e.reason}`].join(" · "), tone: "done" });
 
   if (f.cancelled) {
     steps.push({ title: "Bill cancelled", detail: [storyAt(f.cancelled.at, today), f.cancelled.by ? `by ${f.cancelled.by}` : null, f.cancelled.reason].filter(Boolean).join(" · "), tone: "bad" });

@@ -2653,5 +2653,14 @@ number; every New order rule stays. No migration; SSO token and platform unchang
 ### 2026-12-05 — Sales: Make bill needs a salesperson (v0.97.1)
 Owner 2026-12-05 (Sales by Item: 100 November bills "Not mentioned"). Make bill has no "None" any more (server refuses
 it while the people list can be read); the box starts from the customer's last bill, else who took the order, else your
-own last pick. No migration; SSO token unchanged. Notes: `apps/order-capture/NOTES.md`. Next: Edit bill details (below).
+own last pick. No migration; SSO token unchanged. Notes: `apps/order-capture/NOTES.md`.
+
+### 2026-12-05 — Sales: Edit bill details, with a reason (v0.98.0) — built, not deployed
+Owner 2026-12-05 (mock-up https://claude.ai/artifact/3Yq81xhj5dQktDMYyhumAQ). Owners and **Accounts** change a saved bill's
+details (salesperson, vehicle, reference no., terms / due date, notes, private note) with a reason; **never its money**
+(cancel and make again). Every old value kept (`bill_edits`), "Details changed" on the bill's timeline, Recent changes,
+owners' bell `order_capture.bill_edited`. Bills → **No salesperson** sets many at once (suggestions from the customer's
+other bills or who took the order; one reason). Sales migration `0032_bill_edits.sql` (approved: column UPDATE on those
+bill columns only + append-only `bill_edits`, FORCE RLS). SSO token unchanged. **Deploy:** migration `0032` first, then
+Sales, then the platform (kind label). Next: Accounts fixes the 100 November bills (Bills → No salesperson).
 

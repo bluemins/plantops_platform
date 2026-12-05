@@ -115,6 +115,9 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
   const adjustment = await one(`insert into order_capture.bill_adjustments (tenant_id, bill_id, kind, amount, reason, adjusted_on, import_id, created_by, created_by_name)
     values ('${tenantId}', '${zohoBill}', 'zoho_closed', 200, 'Closed in Zoho', '2026-11-05', '${imp}', '${who}', 'Sujata') returning id`);
   await asApp(tenantId, `insert into order_capture.bill_settings (tenant_id, updated_by, updated_by_name) values ('${tenantId}', '${who}', 'Sujata') on conflict do nothing`);
+  // Edit bill details (0032)
+  await asApp(tenantId, `insert into order_capture.bill_edits (tenant_id, bill_id, changes, reason, created_by, created_by_name)
+    values ('${tenantId}', '${zohoBill}', '{"vehicle": {"from": null, "to": "Mini"}}', 'went by mini', '${who}', 'Sujata')`);
   // Promise to pay (0028)
   await asApp(tenantId, `insert into order_capture.payment_promises (tenant_id, customer_id, promised_on, created_by, created_by_name) values ('${tenantId}', '${customer}', '2026-11-30', '${who}', 'Sujata')`);
   // morning report (0029): one report + one Useful tap
@@ -217,7 +220,7 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
 /** The tables in the order_capture schema (the guard tests compare against this list). */
 export const TABLES = [
   "app_access_changes", "app_devices", "app_login_codes", "app_phone_changes", "app_push_outbox", "app_sessions",
-  "attendance_sends", "audit_log", "bank_accounts", "bank_balance_files", "bank_balances", "bill_adjustments", "bill_lines", "bill_settings", "bills", "books_settings", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
+  "attendance_sends", "audit_log", "bank_accounts", "bank_balance_files", "bank_balances", "bill_adjustments", "bill_edits", "bill_lines", "bill_settings", "bills", "books_settings", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
   "expense_categories", "ignored_number_changes", "jar_customers", "jar_imports", "jar_month_lines", "morning_report_marks", "morning_reports", "notification_outbox", "opening_stock", "order_events", "order_lines", "orders", "other_expense_files", "other_expenses", "payment_allocations",
   "payment_promises", "payments", "points_redemptions", "points_settings", "poll_answers", "polls", "product_rates",
   "purchase_bill_files", "purchase_bill_lines", "purchase_bills", "purchase_imports", "purchase_items",

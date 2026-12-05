@@ -473,6 +473,7 @@ export const NOTIFICATION_KINDS: Record<
   "order_capture.call": { module: "order_capture", label: "Customer called", roles: ["delivery_staff"], noOwners: true },
   "order_capture.payment": { module: "order_capture", label: "Payment received", bellOnly: true },
   "order_capture.bill_cancelled": { module: "order_capture", label: "Bill cancelled", bellOnly: true },
+  "order_capture.bill_edited": { module: "order_capture", label: "Bill details changed", bellOnly: true },
   "order_capture.payment_cancelled": { module: "order_capture", label: "Payment cancelled", bellOnly: true },
   "order_capture.purchase_bill": { module: "order_capture", label: "Purchase bill recorded", bellOnly: true },
   "order_capture.vendor_payment": { module: "order_capture", label: "Payment made to a vendor", bellOnly: true },

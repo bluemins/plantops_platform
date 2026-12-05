@@ -1,5 +1,6 @@
 // "Find a bill" (owner, 2026-12-05; docs/FIND_BILL_PHASE_PLAN.md): any sales or purchase bill by a number, and each bill's
 // whole story (status line + dated steps) from what is already saved. Reads only; no table of its own.
+import { billEdits, changesText } from "./bill-edit";
 import { sql } from "drizzle-orm";
 import { purchaseSteps, salesSteps, storyStatus, type StoryPayment } from "@/lib/bill-story";
 import { billStatus, paise, rupees, type BillStatus, type LedgerBill } from "@/lib/ledger";
@@ -222,6 +223,7 @@ export async function salesBillStory(user: OcUser, b: BillDetail) {
         : null,
     payments,
     adjustments: facts.adjs,
+    edits: (await billEdits(user, b.id)).map((e) => ({ at: e.at, by: e.by, text: changesText(e.changes), reason: e.reason })),
     cancelled: b.cancelled,
     status: b.status,
     due: b.due,

@@ -94,6 +94,12 @@ export function describeChange(action: string, details: Record<string, unknown>)
       return `Uploaded customers${details.file ? ` from ${show(details.file)}` : ""}: ${show(details.added)} new, ${show(details.updated)} updated, ${show(details.unchanged)} unchanged, ${plural(details.rejected, "row")} rejected`;
     case "bot.order":
       return `WhatsApp order ${show(details.ref)}: ${show(details.customer)}, ${show(details.place)} (${plural(details.lines, "product")})`;
+    case "bill.edit": {
+      const c = (details.changes ?? {}) as Record<string, { from: string | null; to: string | null }>;
+      const label: Record<string, string> = { salesperson: "salesperson", vehicle: "vehicle", reference_no: "reference no.", terms: "terms", due_date: "due date", notes: "notes", private_note: "private note" };
+      const sp = c.salesperson ? ` (salesperson ${show(c.salesperson.from ?? "none")} → ${show(c.salesperson.to)})` : "";
+      return `Bill ${show(details.number)} details changed for ${show(details.customer)}: ${Object.keys(label).filter((k) => c[k]).map((k) => label[k]).join(", ")}${sp}. Reason: ${show(details.reason)}`;
+    }
     case "bill.link":
       return `Bill ${show(details.number)} linked to order ${show(details.order)} (${show(details.customer)}${details.bill_customer && details.bill_customer !== details.customer ? `; bill under ${show(details.bill_customer)}` : ""})`;
     case "bill.unlink":

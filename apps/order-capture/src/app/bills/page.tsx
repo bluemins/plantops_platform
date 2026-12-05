@@ -2,13 +2,15 @@ import { redirect } from "next/navigation";
 import { Card } from "@plantops/ui";
 import { money } from "@/lib/money";
 import { can } from "@/server/access";
-import { gstQueue } from "@/server/bill-make";
+import { noSalespersonBills } from "@/server/bill-edit";
+import { gstQueue, salespeople } from "@/server/bill-make";
 import { waitingCount } from "@/server/calls-tab";
 import { kit } from "@/server/kit";
 import { BILL_FILTERS, BILL_KINDS, billsList, type BillFilter, type BillKind } from "@/server/ledger";
 import { requirePageUser } from "@/server/session";
 import { FindBillBox } from "../bill-story";
 import { Header } from "../header";
+import { BulkSalesperson } from "./bulk-salesperson";
 import { BillBadge, GstTag, SectionTabs } from "../parts";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -26,7 +28,17 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
   const show = (BILL_FILTERS.find((x) => x === one(sp.show)) ?? "open") as BillFilter;
   const kind = (BILL_KINDS.find((x) => x === one(sp.kind)) ?? "all") as BillKind;
   const f = { show, kind, q: one(sp.q).slice(0, 100), from: one(sp.from), to: one(sp.to) };
-  const [plant, data, waiting, gst] = await Promise.all([kit.branding(user.tenantId), billsList(user, f), waitingCount(user), gstQueue(user)]);
+  // "No salesperson" (owner 2026-12-05): bills saved without one, to set them (Edit bill details)
+  const nosp = one(sp.nosp) === "1";
+  const editor = can(user, "bill_edit");
+  const [plant, data, waiting, gst, missing, people] = await Promise.all([
+    kit.branding(user.tenantId),
+    billsList(user, f),
+    waitingCount(user),
+    gstQueue(user),
+    noSalespersonBills(user, nosp ? 200 : 0),
+    nosp && editor ? salespeople(user.tenantId) : Promise.resolve([]),
+  ]);
   const gstWaiting = gst.not_sent.length + gst.sent.length;
   const link = (s: BillFilter, k: BillKind = kind) => `/bills?${new URLSearchParams({ show: s, ...(k !== "all" ? { kind: k } : {}), ...(f.q ? { q: f.q } : {}), ...(f.from ? { from: f.from } : {}), ...(f.to ? { to: f.to } : {}) })}`;
   const chip = (on: boolean) => `inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold ${on ? "border-(--brand) bg-(--brand-soft) text-(--brand)" : "border-slate-300 bg-white text-slate-700"}`;
@@ -70,6 +82,30 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
           </a>
         ))}
       </nav>
+      {(missing.count > 0 || nosp) && (
+        <nav aria-label="Salesperson" className="flex flex-wrap gap-2">
+          <a href={nosp ? link(show) : "/bills?nosp=1"} aria-current={nosp ? "page" : undefined} className={chip(nosp)}>
+            No salesperson · {missing.count}
+          </a>
+        </nav>
+      )}
+      {nosp ? (
+        <>
+          <p className="text-sm text-slate-600">Bills saved without a salesperson (not cancelled; opening balances and 20 L bills left out), newest first.</p>
+          {missing.bills.length === 0 ? (
+            <p className="text-sm text-slate-500">Every bill has a salesperson.</p>
+          ) : editor ? (
+            <BulkSalesperson bills={missing.bills} people={people} />
+          ) : (
+            <ul className="space-y-2">
+              {missing.bills.map((b) => (
+                <li key={b.id}><a href={`/bills/${b.id}`} className="flex justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"><span className="min-w-0 break-words"><b>{b.number}</b> {b.name} · {day(b.bill_date)}</span><span className="shrink-0 font-semibold">{money(b.total)}</span></a></li>
+              ))}
+            </ul>
+          )}
+          {missing.more && <p className="text-sm text-slate-500">Showing the newest 200. Save these and the next ones show.</p>}
+        </>
+      ) : (<>
       <form method="get" className="space-y-2">
         <input type="hidden" name="show" value={show} />
         {kind !== "all" && <input type="hidden" name="kind" value={kind} />}
@@ -101,6 +137,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
         ))}
       </ul>
       {data.more && <p className="text-sm text-slate-500">Showing the first 200. Search or pick dates to find others.</p>}
+      </>)}
     </div>
   );
 }

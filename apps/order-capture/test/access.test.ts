@@ -41,6 +41,7 @@ const TABLE: [Action, boolean, boolean, boolean, boolean, boolean][] = [
   ["account_view", true, false, false, false, true],
   ["bill_make", true, false, false, false, false],
   ["bill_cancel", true, false, false, false, false],
+  ["bill_edit", true, false, false, false, false],
   ["payment_receive", true, false, false, false, false],
   ["payment_cancel", true, false, false, false, false],
   ["write_off", true, false, false, false, false],
@@ -183,7 +184,7 @@ describe("the access table", () => {
 describe("Accounts", () => {
   const acc = ocUser(p.owner.tenantId, ["accounts"], "Kedar");
   const both = ocUser(p.owner.tenantId, ["order_desk", "accounts"], "Kedar");
-  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "pending_quantities", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "find_bill", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route"];
+  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "pending_quantities", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "bill_edit", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "find_bill", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route"];
   it.each(TABLE)("%s: Accounts may only read orders and work on bills / payments", (action) => {
     expect(can(acc, action)).toBe(ACCOUNTS_MAY.includes(action));
   });
