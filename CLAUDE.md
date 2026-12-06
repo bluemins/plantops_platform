@@ -2705,3 +2705,11 @@ Floor Stock migration `0006_machine_log.sql` (approved: 4 tables, FORCE RLS, no 
 now stores files: volume `/data` (`STOCK_STORAGE_DIR=/data/stock`), backup step, plan limit "Floor Stock storage (MB)".
 Platform: two `NOTIFICATION_KINDS` + the plan field. SSO token unchanged. Tests: Floor Stock 225, platform 465.
 Clicked through on `pnpm dev` before the deploy. **Live 2026-12-06** (migration `0006` applied, volume + variables set by the owner; deploy record `docs/deployments/shared.md`). **Owner next:** Floor Stock → Machine log → ⚙ List → Use this list, type the real "change every" days, log past changes. Note: the same migrate run also applied Attendance `0017_plan_shares.sql` (another session's unfinished work; see the deploy record).
+
+### 2026-12-06 — Attendance: Month plan shared with chosen people (v0.103.0) — live 2026-12-06 (`686d211`)
+Owner 2026-12-06 ("make it public, but only with specific people", "like enabling field staff"; mock-up
+https://claude.ai/artifact/2K2gB5Lv3DxAt8nQv6BHWv; "no notes, table ok, build it"). Staff → person → **"Can see Month
+plan"** (owner only; nobody ticked at the start). A ticked person (Plant staff) gets a Month plan tab: today on, view only,
+no notes, no days gone by (cut on the server); only owners see "Shared with …". Attendance migration `0017_plan_shares.sql`
+(append-only, FORCE RLS; applied on the shared copy by the v0.102.0 run). Platform and SSO token unchanged. Tests:
+Attendance 557. Plan `docs/MONTH_PLAN_PHASE_PLAN.md` section 5b. **Owner next:** tick one person, check their phone.
