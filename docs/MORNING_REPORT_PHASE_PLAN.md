@@ -18,7 +18,16 @@ Replaces the "Daily action agent" idea in `docs/TODO.md` (2026-11-01). The model
 
 **Latest (2026-12-06):**
 - **Phase 6 trial keeps running alongside later work** (owner 2026-12-06: "it will go through later also"). It no longer
-  blocks anything; the owner taps Useful / Not useful as before and says when to read the taps for Phase 7.
+  blocks anything; the owner taps Useful / Not useful as before.
+- **Phase 7 becomes a tuning sync every 15 days** (owner 2026-12-06): read `morning_report_marks` since the last sync, show
+  the owner what to drop / change / add, change rules only after the owner's OK. Dates from the trial start (29 Nov):
+  **14 Dec 2026** (first), 29 Dec, 13 Jan, … Raise it at the first session on or after each date.
+- **G4 Step 1 checked on the live data (2026-12-06, read-only):** 66 customers changed by merges / edits on 4–6 Dec; 145
+  places on 985 switched-on customers; the look-alike rule finds one group left: "Unknown" (109) + "UNknown" (5). Also
+  "Not set" (217). Raised with the owner: whether "Ghnes" (15, merged from Ghess / Ghens / Ghenss / Ghness) should be
+  "Ghess" ("Ghess,Kalangapali" is still separate); pairs the rule can't see (Dasmile / Dashmile Chowk, Ekamar / Ekambra
+  Chowk, Nagaon / Nogan / nuagao / Naogaa(A), Bonalgir / Balangir, BGH / BPL / BJP short forms); landmarks typed as places
+  ("28/05/26", "New", "Plant", "Retail", "RR Biryani", "… wine shop front", "… near police station").
 - **G4 Step 1 done** (owner 2026-12-06): v0.95.0 live and the owner has merged plant 001's look-alike spellings.
 - **Next session, if the owner says "start":** G4 Step 2, the place list.
   - First show the owner the Sales migration **`0033_places.sql`** (`0032` was taken by `0032_bill_edits.sql`, v0.98.0):
@@ -549,7 +558,8 @@ Reuse `recipe.ts` and `not-updated.ts` in Floor Stock. Compare results with the 
 
 ### Phase 7: Tune the rules
 Using the Useful / Not useful taps: drop action types nobody used, change limits and order, and add actions the owner
-wished for during the trial.
+wished for during the trial. **A sync every 15 days** (owner 2026-12-06), first 14 Dec 2026, while the trial runs on:
+each sync reads the taps since the last one and proposes changes; nothing changes without the owner's OK.
 
 ### Phase 8: Purchase cards (P1–P2)
 Reuse Payables and Reports → Purchases. Check preform names and units on plant 001's bills first.
@@ -658,4 +668,5 @@ The SSO token does not change.
 | 5 | **Live 2026-11-28 (v0.90.0)**: morning report, migration `0029`, kind `order_capture.morning_report`; cron-job.org row 15 added, test run 200 + notification received. Done when it arrives 3 mornings in a row |
 | 6 | **Running** since 29 Nov 2026; carries on alongside later phases (owner 2026-12-06), no longer blocks them |
 | G4 | **Step 1 done 2026-12-06** (live v0.95.0; owner merged plant 001's spellings). Step 2 (the place list, migration `0033`) is next |
-| 7–15 | Not started |
+| 7 | **Every 15 days** from 14 Dec 2026 (owner 2026-12-06): read the taps, owner OKs each rule change |
+| 8–15 | Not started |
