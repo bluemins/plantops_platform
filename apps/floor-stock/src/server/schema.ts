@@ -188,3 +188,53 @@ export const viewerSections = stock.table("viewer_sections", {
   changedByName: text("changed_by_name").notNull(),
   changedAt: ts("changed_at").notNull().defaultNow(),
 });
+
+// ---------- Machine log (migration 0006, docs/MACHINE_LOG_PHASE_PLAN.md) ----------
+/** The plant's own list of things whose change date is logged (filters, inkjet make-up). Switched off, never deleted. */
+export const machineItems = stock.table("machine_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  name: text("name").notNull(),
+  remindDays: integer("remind_days"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  status: text("status").$type<OnOff>().notNull().default("active"),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+/** One change (never edited; a wrong one is cancelled in machine_log_cancels). */
+export const machineLog = stock.table("machine_log", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  itemId: uuid("item_id").notNull(),
+  doneOn: date("done_on").notNull(),
+  note: text("note"),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const machineLogCancels = stock.table("machine_log_cancels", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  entryId: uuid("entry_id").notNull(),
+  reason: text("reason").notNull(),
+  byUser: uuid("by_user").notNull(),
+  byName: text("by_name").notNull(),
+  at: ts("at").notNull().defaultNow(),
+});
+
+export const machineLogFiles = stock.table("machine_log_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  entryId: uuid("entry_id").notNull(),
+  storageKey: text("storage_key").notNull(),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});

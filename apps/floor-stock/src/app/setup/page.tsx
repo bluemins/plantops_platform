@@ -29,6 +29,10 @@ export default async function SetupPage() {
       </a>
       <h1 className="text-2xl font-bold">Sections &amp; items</h1>
       <ReminderSetting value={settings.count_reminder} canChange={user.isOwner && !user.isSupport} />
+      <a href="/machines/setup" className="flex min-h-12 items-center justify-between rounded-2xl border border-slate-200 bg-white px-5 font-semibold shadow-sm hover:bg-slate-50">
+        <span>Machine log list (filters, inkjet)</span>
+        <span aria-hidden="true">›</span>
+      </a>
       <SetupEditor
         sections={sections}
         products={products}

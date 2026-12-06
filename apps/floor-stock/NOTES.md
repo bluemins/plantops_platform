@@ -281,3 +281,24 @@ only, nothing stored, no schema change. Code `src/server/stock-answers.ts` (`rea
 ticket for scope `stock_quantities` (owner 2026-11-28): items (section kind, unit, Contents, recipe with bottles per box),
 the latest count version on or before each date (closing + second number), production per item in a period. Counts
 only: Sales keeps the prices, so Store keepers never see one. No schema change. Test: `test/stock-quantities.test.ts`.
+
+## 2026-12-06 — Machine log (v0.102.0, docs/MACHINE_LOG_PHASE_PLAN.md)
+The date each filter's media / cartridge was changed and the inkjet printer got new make-up solution (owner, 2026-12-06;
+mock-up https://claude.ai/artifact/1GtrfAKGhHaaFtwjMiuUxk).
+- **Migration `0006_machine_log.sql`** (approved): `machine_items` (the plant's own list, "change every N days" optional),
+  `machine_log`, `machine_log_cancels` (once per entry, reason), `machine_log_files` (photos); FORCE RLS; `stock_app`
+  SELECT + INSERT, UPDATE only on an item's name / remind_days / sort_order / status; no DELETE. `machine_tenants()`
+  (plant ids with a reminder) for the daily job.
+- **Who:** owner + store keepers log (`requireCount`); owner sets the list (`/machines/setup`, starter list of six) and
+  cancels entries; Stock viewers and other roles 403; support reads (page and photo views logged).
+- **Rules** (`src/server/machines.ts`): today or up to 365 days back (owner's choice), never the future; a switched-off
+  item can't be logged; a log never changes stock. Due = last change (not cancelled) + N days ≤ today (India date).
+- **Photos:** up to 3 per entry, shrunk on the phone, added when saving or later by whoever entered it (or the owner)
+  within 24 h; photos only (type by content), ≤ 10 MB; plan limit "Floor Stock storage (MB)". Storage
+  `STOCK_STORAGE_DIR` (Railway volume `/data/stock`) or `STOCK_STORAGE_BUCKET`; nightly backup `POST /api/cron/backup`
+  (`backup.yml` "Floor Stock files", on with GitHub `STOCK_BACKUP_FILES=on`).
+- **Bells (owners only, `only_listed` to the plant's owners):** `floor_stock.machine_logged` when someone else logs a
+  change; `floor_stock.machine_due` from the daily job, once per item per cycle (dedupe key = item + last entry).
+- **Screens:** Machine log card on the home page (amber "Due"), `/machines/log`, `/machines/<id>` (history, gaps,
+  cancel, add photo), `/machines/setup` (also linked from Sections & items). Recent changes shows `machine.*` rows.
+- Tests: `test/machines.test.ts` (15). Not yet clicked through in a browser.

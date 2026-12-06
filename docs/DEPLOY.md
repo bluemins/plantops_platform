@@ -23,7 +23,7 @@ One Railway project in the **Singapore** region (lowest cost; data location is n
 | `platform` | `apps/platform/Dockerfile` | `/.well-known/jwks.json` | `app.bluemins.life` | login, launcher, super_admin, SSO |
 | `lab-records` | `apps/lab-records/Dockerfile` | `/health` | `lab.bluemins.life` | |
 | `document-store` | `apps/document-store/Dockerfile` | `/health` | `docs.bluemins.life` | + a volume at `/data` for uploaded files |
-| `floor-stock` | `apps/floor-stock/Dockerfile` | `/health` | `stock.bluemins.life` | no volume (everything is in the database) |
+| `floor-stock` | `apps/floor-stock/Dockerfile` | `/health` | `stock.bluemins.life` | + its own volume at `/data` for Machine log photos (`STOCK_STORAGE_DIR=/data/stock`, `RAILWAY_RUN_UID=0`, since v0.102.0) |
 | `complaint-box` | `apps/complaint-box/Dockerfile` | `/health` | `complaints.bluemins.life` | + its own volume at `/data` for complaint photos / videos (`COMPLAINT_STORAGE_DIR=/data/complaints`) |
 | `order-capture` | `apps/order-capture/Dockerfile` | `/health` | `orders.bluemins.life` | + its own volume at `/data` for purchase bill copies (`ORDER_STORAGE_DIR=/data/sales`, `RAILWAY_RUN_UID=0`, since v0.82.0) |
 | `attendance-salary` | `apps/attendance-salary/Dockerfile` | `/health` | `attendance.bluemins.life` | + its own volume at `/data` for bill photos (`ATTEND_STORAGE_DIR=/data/attendance`, since v0.22.0). Its `ATTEND_SESSION_SECRET` also makes the printed QR's key |

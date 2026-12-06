@@ -53,6 +53,25 @@ export function describeChange(action: string, target: string | null, details: R
       const list = (v: unknown) => (Array.isArray(v) && v.length ? v.join(", ") : "none");
       return `Stock viewer ${name} sees: ${list(details.from)} → ${list(details.to)}`;
     }
+    case "machine.item_add":
+      return `Machine log: added ${name}${details.remind_days ? `, change every ${show(details.remind_days)} days` : ""}`;
+    case "machine.item_update": {
+      const parts: string[] = [];
+      if (changes.name) parts.push(`renamed from ${show(changes.name.from)}`);
+      if (changes.remind_days) parts.push(`change every ${show(changes.remind_days.from)} → ${show(changes.remind_days.to)} days`);
+      if (changes.status) parts.push(changes.status.to === "off" ? "switched off" : "switched on");
+      return `Machine log ${name}: ${parts.join(", ")}`;
+    }
+    case "machine.starter":
+      return "Machine log: created the starter list";
+    case "machine.reorder":
+      return "Machine log: changed the order of the list";
+    case "machine.log":
+      return `Machine log: ${name} changed on ${details.done_on ? fmtDate(String(details.done_on)) : "—"}${details.note ? ` (${show(details.note)})` : ""}`;
+    case "machine.cancel":
+      return `Machine log: cancelled ${name} of ${details.done_on ? fmtDate(String(details.done_on)) : "—"}: ${show(details.reason)}`;
+    case "machine.photo":
+      return `Machine log: photo added to ${name} of ${details.done_on ? fmtDate(String(details.done_on)) : "—"}`;
     case "count.correct":
       return `Corrected the count of ${target ? fmtDate(target) : "—"} (version ${show(details.version)}): ${show(details.reason)}`;
     default:

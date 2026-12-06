@@ -14,6 +14,7 @@ import { fmtDate } from "@plantops/module-kit/format";
 import { isLow, qty, sum } from "@/lib/compare";
 import { schema, stockDb, withTenant, type StockTx } from "./db";
 import { kit } from "./kit";
+import { runMachineDue } from "./machines";
 
 const { auditLog, countLines, items, lowStockAlerts } = schema;
 export const RETRY_DAYS = 7;
@@ -155,6 +156,12 @@ export async function runDaily(mailer: Mailer = configuredMailer()) {
       total.errors++;
       console.error("[floor-stock] daily job failed for one plant:", (err as Error).message);
     }
+  }
+  // Machine log (v0.102.0): "change due" bells to owners, once per item per cycle
+  try {
+    Object.assign(total, { machines: await runMachineDue() });
+  } catch (err) {
+    console.error("[floor-stock] machine due step failed:", (err as Error).message);
   }
   return total;
 }

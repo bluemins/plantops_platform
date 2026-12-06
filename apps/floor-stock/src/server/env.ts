@@ -27,4 +27,26 @@ export const env = {
   get cronSecret() {
     return process.env.CRON_SECRET ?? "";
   },
+  /**
+   * Machine log photos (src/server/storage.ts): a folder on this server (on Railway the volume, e.g. /data/stock), or
+   * S3-compatible storage when STOCK_STORAGE_BUCKET is set (same STORAGE_ENDPOINT / REGION / keys as the other modules).
+   */
+  get storageDir() {
+    return process.env.STOCK_STORAGE_DIR || new URL("../../.data/stock", `file://${process.cwd()}/`).pathname;
+  },
+  get storageBucket() {
+    return process.env.STOCK_STORAGE_BUCKET ?? "";
+  },
+  get storageEndpoint() {
+    return process.env.STORAGE_ENDPOINT ?? "https://s3.ap-south-1.amazonaws.com";
+  },
+  get storageRegion() {
+    return process.env.STORAGE_REGION ?? "ap-south-1";
+  },
+  get storageAccessKey() {
+    return process.env.STORAGE_ACCESS_KEY_ID ?? "";
+  },
+  get storageSecretKey() {
+    return process.env.STORAGE_SECRET_ACCESS_KEY ?? "";
+  },
 };

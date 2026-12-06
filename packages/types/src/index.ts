@@ -444,6 +444,9 @@ export const NOTIFICATION_KINDS: Record<
   "floor_stock.count_check": { module: "floor_stock", label: "Check the count" },
   "floor_stock.count_missing": { module: "floor_stock", label: "Today's count not done (evening)" },
   "floor_stock.setup_changed": { module: "floor_stock", label: "Sections & items changed by staff", bellOnly: true },
+  // Machine log (owner, 2026-12-06): owners only (only_listed to the plant's owners), bell only
+  "floor_stock.machine_logged": { module: "floor_stock", label: "Machine log: filter / inkjet change logged", bellOnly: true, roles: ["tenant_admin"] },
+  "floor_stock.machine_due": { module: "floor_stock", label: "Machine log: a change is due", bellOnly: true, roles: ["tenant_admin"] },
   "lab_records.batch_held": { module: "lab_records", label: "Batch ON HOLD (failed test)", urgent: true },
   "lab_records.form_failed": { module: "lab_records", label: "Form 3 / Form 4 FAIL", urgent: true },
   "lab_records.batch_ready": { module: "lab_records", label: "Batch ready for approval" },

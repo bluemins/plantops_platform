@@ -260,7 +260,7 @@ export async function recentChanges(user: StockUser, limit = 200): Promise<Chang
     const rows = await tx
       .select()
       .from(auditLog)
-      .where(and(eq(auditLog.tenantId, user.tenantId), or(like(auditLog.action, "section.%"), like(auditLog.action, "item.%"), like(auditLog.action, "setup.%"), eq(auditLog.action, "count.correct"), eq(auditLog.action, "material.content"), eq(auditLog.action, "recipe.set"))))
+      .where(and(eq(auditLog.tenantId, user.tenantId), or(like(auditLog.action, "section.%"), like(auditLog.action, "item.%"), like(auditLog.action, "setup.%"), like(auditLog.action, "machine.%"), eq(auditLog.action, "count.correct"), eq(auditLog.action, "material.content"), eq(auditLog.action, "recipe.set"))))
       .orderBy(desc(auditLog.at), desc(auditLog.id))
       .limit(limit);
     const names = new Map((await tx.select({ id: sections.id, name: sections.name }).from(sections).where(eq(sections.tenantId, user.tenantId))).map((s) => [s.id, s.name]));

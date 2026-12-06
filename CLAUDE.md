@@ -2693,3 +2693,15 @@ for someone, Staff, Month plan, Salary, Claims and the CSV follow for everyone; 
 table headings still sort one view only. Attendance migration `0016_staff_order.sql` (approved: `staff_orders`, one row
 per arrangement, newest wins, FORCE RLS, SELECT + INSERT only). Platform and SSO token unchanged. Notes:
 `apps/attendance-salary/NOTES.md`. Migration `0016` applied on the shared copy before the deploy. **Owner next:** Staff → Arrange staff.
+
+### 2026-12-06 — Floor Stock: Machine log (v0.102.0) — built, not deployed
+Owner 2026-12-06 (plan + mock-up `docs/MACHINE_LOG_PHASE_PLAN.md`, https://claude.ai/artifact/1GtrfAKGhHaaFtwjMiuUxk; in
+Floor Stock, not Preventive Management, no new service). The date each of sand filter media, charcoal filter media,
+220 filter (I), 210 filter (I), 210 filter (II) was changed and the inkjet printer got new make-up solution (the plant's
+own list, starter list of these six; packaging machine and ink later). Owner + store keepers log (today or up to 365 days
+back, note, up to 3 photos); owner sets "change every N days" (amber "Due" on the home card + one owners' bell from the
+daily job) and cancels wrong entries with a reason; owners get a bell when someone logs a change; never changes stock.
+Floor Stock migration `0006_machine_log.sql` (approved: 4 tables, FORCE RLS, no DELETE, `machine_tenants()`). Floor Stock
+now stores files: volume `/data` (`STOCK_STORAGE_DIR=/data/stock`), backup step, plan limit "Floor Stock storage (MB)".
+Platform: two `NOTIFICATION_KINDS` + the plan field. SSO token unchanged. Tests: Floor Stock 225, platform 465.
+**Deploy:** migration `0006`, volume + variables on `floor-stock`, then Floor Stock and the platform.

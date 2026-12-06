@@ -6,11 +6,13 @@ import { istTime } from "@/lib/days";
 import { LinkButton } from "@/lib/ui";
 import { kit } from "@/server/kit";
 import { requirePageUser } from "@/server/session";
+import { listMachines } from "@/server/machines";
 import { listSetup } from "@/server/setup";
 import { dayView, homeStatus } from "@/server/views";
 import type { VersionInfo } from "@/server/counts";
 import { CanMakeCard } from "./can-make";
 import { Header } from "./header";
+import { MachineCard } from "./machine-card";
 
 /** Floor Stock home: is today counted, what is low, and the way to everything else. */
 export default async function HomePage() {
@@ -19,6 +21,8 @@ export default async function HomePage() {
   const sections = setup.filter((s) => s.status === "active" && s.items.some((i) => i.status === "active"));
   const latest = status.lastDate ? await dayView(user, status.lastDate) : null;
   const canEnter = user.canCount && !user.isSupport;
+  // Machine log (v0.102.0): owner, store keepers and support; never Stock viewers
+  const machines = user.canCount || user.isSupport ? await listMachines(user) : null;
 
   return (
     <div className="space-y-5">
@@ -81,6 +85,8 @@ export default async function HomePage() {
           </ul>
         </Card>
       )}
+
+      {machines && <MachineCard items={machines} canLog={canEnter} isOwner={user.isOwner && !user.isSupport} />}
 
       <div className="flex flex-wrap gap-2">
         <LinkButton href="/history" variant="secondary">

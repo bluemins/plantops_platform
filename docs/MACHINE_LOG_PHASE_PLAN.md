@@ -1,7 +1,7 @@
 # Floor Stock: Machine log — phase plan
 
-Status: **choices decided 2026-12-06 (section 3); waiting for the owner's OK on the migration (section 5) and the
-Railway volume**, then build.
+Status: **built 2026-12-06 (v0.102.0), not deployed.** Owner approved the migration and the volume ("OK on this",
+"build it", 2026-12-06). Notes: `apps/floor-stock/NOTES.md`.
 
 ## 1. What the owner asked (2026-12-06)
 
@@ -45,7 +45,7 @@ Later, not now: ink refills, and the packaging machine's wear and tear (parts / 
 - **Item history** (`/machines/<id>`): every change, newest first, who and when entered, the gap in days between
   changes; Cancel (owner, with a reason).
 - **Owner setup** (Sections & items → Machine log): add / rename / re-order / switch off items, "change every N days".
-- Recent changes and the owner CSV include the log; support view reads it (logged as usual).
+- Recent changes include the log; support view reads it (logged as usual). (A CSV of the log is left for later.)
 
 ## 5. Database (to show the owner before building)
 
