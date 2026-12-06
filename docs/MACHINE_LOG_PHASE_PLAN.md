@@ -1,6 +1,7 @@
 # Floor Stock: Machine log — phase plan
 
-Status: **plan proposed 2026-12-06, waiting for the owner's OK** (mock-up and the open choices in section 3).
+Status: **choices decided 2026-12-06 (section 3); waiting for the owner's OK on the migration (section 5) and the
+Railway volume**, then build.
 
 ## 1. What the owner asked (2026-12-06)
 
@@ -25,15 +26,16 @@ Later, not now: ink refills, and the packaging machine's wear and tear (parts / 
 | D4 | A log entry does **not** change stock. Proposed. | The evening count already moves stock; two ways of moving stock would count a cartridge twice. |
 | D5 | Entries are **never edited or deleted**; a wrong one is cancelled with a reason and stays visible, crossed out. Proposed. | Same rule as counts: a maintenance record the owner can trust (and show an inspector). |
 
-## 3. Open choices for the owner (recommendation first)
+## 3. Choices decided by the owner (2026-12-06)
 
-1. **Who can log?** Owner + Store keeper (recommended). Stock viewers don't see it in version 1.
-2. **Date:** today or up to 7 days back (recommended), so a change done yesterday can still be entered.
-3. **Reminder:** the owner sets "change every N days" per item (blank = no reminder); the home card turns amber when
-   it is due and a **bell** goes to owners once on the day it becomes due (recommended). No phone push.
-4. **Alert when someone logs a change:** bell only to owners (recommended), not a phone push.
-5. **Note and photo:** optional note yes; **no photo in version 1** (recommended): Floor Stock stores no files today,
-   photos would need a storage volume and backups.
+| # | Decision | Why |
+|---|---|---|
+| D6 | **Owner + Store keeper** log changes; Stock viewers don't see it in version 1. | As recommended: the store keeper is at the machines; viewers only read counts. |
+| D7 | **Date: today or up to 365 days back** (owner; I had proposed 7). | Owner's choice. Effect: past changes from memory / a notebook can be entered so "last changed" and the gaps are right from day one; the cost is that a wrong old date is easier to enter, so every entry shows who entered it and when, and the owner can cancel it. |
+| D8 | **"Change every N days"** per item, set by the owner (blank = no reminder); the line turns amber when due and owners get **one bell** (no phone push) the day it becomes due. | As recommended: a reminder without being noisy. |
+| D9 | **Bell to owners** when someone logs a change (not their own); no phone push. | As recommended. |
+| D10 | **Photos in version 1** (owner; I had proposed none). Optional, up to 3 per entry, shrunk on the phone (≤ 1600 px JPEG), added when saving or later by whoever entered it (or the owner) within 24 h, never deleted. | Owner's choice: a photo proves the change (old cartridge, new media bag, make-up bottle). Effect: Floor Stock starts storing files, so it needs a Railway **volume** (small extra cost), the nightly file backup and a plan storage limit, like Complaint Box. |
+| D11 | Real "change every" days: **the owner types them** on the setup screen; nothing hard-coded. | The mock-up's 80 / 90 / 30 were examples only. |
 
 ## 4. Screens (mock-up https://claude.ai/artifact/1GtrfAKGhHaaFtwjMiuUxk, 2026-12-06)
 
@@ -52,7 +54,13 @@ Floor Stock migration `0006_machine_log.sql` (new tables only, existing ones unt
   name / remind_days / active / sort only.
 - `machine_log` (tenant, item, done_on date, note ≤ 300, entered by, entered at): SELECT + INSERT only.
 - `machine_log_cancels` (tenant, entry, reason, by, at; one per entry): SELECT + INSERT only.
-No DELETE anywhere. Platform: two `NOTIFICATION_KINDS` (logged, due). SSO token unchanged.
+- `machine_log_files` (tenant, entry, storage key, type, size, sha256, added by, at; ≤ 3 per entry): SELECT + INSERT only.
+No DELETE anywhere. Platform: two `NOTIFICATION_KINDS` (logged, due) and a plan limit "Floor Stock storage (MB)". SSO
+token unchanged.
+
+**Files (D10):** `packages/module-kit` storage in Floor Stock's own folder (`STOCK_STORAGE_DIR`, Railway volume at
+`/data`) or bucket; type checked by content; nightly backup `POST /api/cron/backup` + `backup.yml` step (on with a
+GitHub variable `STOCK_BACKUP_FILES`); support view logs photo views.
 
 ## 6. Build steps (after the owner's OK)
 
