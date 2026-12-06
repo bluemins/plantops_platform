@@ -29,8 +29,8 @@ Replaces the "Daily action agent" idea in `docs/TODO.md` (2026-11-01). The model
   Chowk, Nagaon / Nogan / nuagao / Naogaa(A), Bonalgir / Balangir, BGH / BPL / BJP short forms); landmarks typed as places
   ("28/05/26", "New", "Plant", "Retail", "RR Biryani", "… wine shop front", "… near police station").
 - **G4 Step 1 done** (owner 2026-12-06): v0.95.0 live and the owner has merged plant 001's look-alike spellings.
-- **G4 Step 2 built 2026-12-06 (v0.100.0, not deployed):** migration `0033_places.sql` approved by the owner 2026-12-06;
-  details in `apps/order-capture/NOTES.md`. Deploy: migration first, then Sales. Owner then: Customers → Places → Start the
+- **G4 Step 2 LIVE 2026-12-06 (v0.100.0, `c261bc5`):** migration `0033_places.sql` approved by the owner 2026-12-06;
+  details in `apps/order-capture/NOTES.md`. Owner now: Customers → Places → Start the
   list, switch off "Not set" / "Unknown" / landmarks.
   - Then build mock-up screens 3–4 (https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G).
   - The owner OK'd the mock-up's extra points by saying "build step 1 first": "Did you mean", start the list with one button,
@@ -671,6 +671,6 @@ The SSO token does not change.
 | 4 | **Live 2026-11-28 (v0.90.0)**: S1–S4 + Floor Stock `stock_answers` lookup. Owner checks vs Floor Stock for 3 days after deploy |
 | 5 | **Live 2026-11-28 (v0.90.0)**: morning report, migration `0029`, kind `order_capture.morning_report`; cron-job.org row 15 added, test run 200 + notification received. Done when it arrives 3 mornings in a row |
 | 6 | **Running** since 29 Nov 2026; carries on alongside later phases (owner 2026-12-06), no longer blocks them |
-| G4 | **Step 1 done 2026-12-06** (live v0.95.0; owner merged plant 001's spellings). **Step 2 built 2026-12-06** (v0.100.0, migration `0033` approved), not deployed |
+| G4 | **Step 1 done 2026-12-06** (live v0.95.0; owner merged plant 001's spellings). **Step 2 live 2026-12-06** (v0.100.0, `c261bc5`, migration `0033` applied) |
 | 7 | **Every 15 days** from 14 Dec 2026 (owner 2026-12-06): read the taps, owner OKs each rule change |
 | 8–15 | Not started |
