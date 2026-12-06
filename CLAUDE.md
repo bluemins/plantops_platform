@@ -2686,10 +2686,10 @@ off / on, "On customers, not on the list" with Merge / Add. Customers keep their
 and reports unchanged. Platform and SSO token unchanged. Notes: `apps/order-capture/NOTES.md`. Migration `0033` applied on
 the shared copy before the deploy. **Owner next:** Customers → Places → Start the list; switch off "Not set" / "Unknown".
 
-### 2026-12-06 — Attendance: Arrange staff, one staff order for every list (v0.101.0) — built, not deployed
+### 2026-12-06 — Attendance: Arrange staff, one staff order for every list (v0.101.0) — live 2026-12-06 (`75bd4a4`)
 Owner 2026-12-06 (lists were A–Z only; mock-up https://claude.ai/artifact/SWHFzV7sWp8gjQ4K1EoeUU; choices as recommended).
 Staff → **↕ Arrange staff** (owner only; ↑ / ↓, Done, Cancel, Usual order A–Z): one order for the plant that Today, Mark
 for someone, Staff, Month plan, Salary, Claims and the CSV follow for everyone; new people go at the end (A–Z). Salary
 table headings still sort one view only. Attendance migration `0016_staff_order.sql` (approved: `staff_orders`, one row
 per arrangement, newest wins, FORCE RLS, SELECT + INSERT only). Platform and SSO token unchanged. Notes:
-`apps/attendance-salary/NOTES.md`. **Deploy:** migration `0016` first, then `attendance-salary`.
+`apps/attendance-salary/NOTES.md`. Migration `0016` applied on the shared copy before the deploy. **Owner next:** Staff → Arrange staff.
