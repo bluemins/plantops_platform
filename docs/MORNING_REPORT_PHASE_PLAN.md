@@ -16,16 +16,14 @@ Replaces the "Daily action agent" idea in `docs/TODO.md` (2026-11-01). The model
 
 **Read this first in the next session.**
 
-**Latest (2026-12-04):**
-- The Phase 6 trial goes on for a few more days. The owner will say when it ends; Phase 7 waits until then.
-- G4 Step 1 (Customers → Places + Merge) is **live in v0.95.0**.
-- **Owner to do:**
-  1. Open Sales → Customers: a "Places" link there proves the new build.
-  2. Merge plant 001's look-alike spellings.
-  3. Check Recent changes: each line reads "Customer X (phone): place A → B".
+**Latest (2026-12-06):**
+- **Phase 6 trial keeps running alongside later work** (owner 2026-12-06: "it will go through later also"). It no longer
+  blocks anything; the owner taps Useful / Not useful as before and says when to read the taps for Phase 7.
+- **G4 Step 1 done** (owner 2026-12-06): v0.95.0 live and the owner has merged plant 001's look-alike spellings.
 - **Next session, if the owner says "start":** G4 Step 2, the place list.
-  - First show the owner the Sales migration `0032_places.sql`: a new table `places` with FORCE RLS, `order_app` SELECT + INSERT,
-    and UPDATE only on `active`; never DELETE. Check that `0032` is still the next free number, because SM4 also planned a `0032`.
+  - First show the owner the Sales migration **`0033_places.sql`** (`0032` was taken by `0032_bill_edits.sql`, v0.98.0):
+    a new table `places` with FORCE RLS, `order_app` SELECT + INSERT, and UPDATE only on `active`; never DELETE. Check
+    `0033` is still the next free number (SM4 also plans a Sales migration).
   - Then build mock-up screens 3–4 (https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G).
   - The owner OK'd the mock-up's extra points by saying "build step 1 first": "Did you mean", start the list with one button,
     owner-only merge / switch off, and who added a place.
@@ -525,7 +523,8 @@ with their customer counts; (2) the merge sheet, which asks for the right spelli
 
 **Step 1 LIVE 2026-12-04 (v0.95.0, `production` = `fbdc5d3`):** Customers → Places with look-alike groups and Merge (owner),
 all places with counts; details in `apps/order-capture/NOTES.md`. The owner OK'd the mock-up by saying "build step 1
-first". No migration. Recent changes now words customer detail changes (it showed a raw code).
+first". No migration. Recent changes now words customer detail changes (it showed a raw code). **Done 2026-12-06:** the
+owner merged plant 001's look-alike spellings. Step 2's migration will be `0033_places.sql`.
 
 ### Phase 4: Stock and production cards (S1–S4)
 Reuse `recipe.ts` and `not-updated.ts` in Floor Stock. Compare results with the owner's knowledge of the plant for 3 days.
@@ -657,6 +656,6 @@ The SSO token does not change.
 | 3 | **Live 2026-11-28 (v0.89.0)**: O1–O5 + Floor Stock `stock_levels` lookup. Owner's live check still to do. G4 decided, not built |
 | 4 | **Live 2026-11-28 (v0.90.0)**: S1–S4 + Floor Stock `stock_answers` lookup. Owner checks vs Floor Stock for 3 days after deploy |
 | 5 | **Live 2026-11-28 (v0.90.0)**: morning report, migration `0029`, kind `order_capture.morning_report`; cron-job.org row 15 added, test run 200 + notification received. Done when it arrives 3 mornings in a row |
-| 6 | **Running** since 29 Nov 2026. On 2026-12-04 the owner extended it by a few more days; they say when it ends |
-| G4 | **Step 1 live 2026-12-04 (v0.95.0)**: Places + Merge. Step 2 (the place list, migration) is next |
+| 6 | **Running** since 29 Nov 2026; carries on alongside later phases (owner 2026-12-06), no longer blocks them |
+| G4 | **Step 1 done 2026-12-06** (live v0.95.0; owner merged plant 001's spellings). Step 2 (the place list, migration `0033`) is next |
 | 7–15 | Not started |
