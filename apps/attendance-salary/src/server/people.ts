@@ -4,6 +4,7 @@
 import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { isEmployee } from "@plantops/types";
 import { dayStart, addDays } from "@/lib/days";
+import { byNameAZ, inStaffOrder } from "@/lib/staff-order";
 import type { Cancel, Mark } from "@/lib/sessions";
 import { can, requireAccess } from "./access";
 import { schema, withTenant, type AtTx } from "./db";
@@ -11,7 +12,7 @@ import { notFound } from "./http";
 import { kit } from "./kit";
 import type { AtUser } from "./session";
 
-const { punches, punchCancels } = schema;
+const { punches, punchCancels, staffOrders } = schema;
 
 export interface Person {
   userId: string;
@@ -19,14 +20,31 @@ export interface Person {
 }
 
 export interface StaffList {
-  /** active Plant staff, A-Z (empty with platformDown when the platform can't be reached) */
+  /** active Plant staff in the plant's staff order (empty with platformDown when the platform can't be reached) */
   active: Person[];
   /** people with marks here who are not active Plant staff now */
   former: Person[];
   platformDown: boolean;
 }
 
-const byName = (a: Person, b: Person) => a.name.localeCompare(b.name, "en", { sensitivity: "base" });
+const byName = byNameAZ;
+
+/**
+ * The plant's staff order (migration 0016, owner 2026-12-06): user ids from the newest saved arrangement; empty = A-Z.
+ * Every Attendance list sorts with it through `inStaffOrder` (src/lib/staff-order.ts).
+ */
+export async function loadStaffOrder(tenantId: string): Promise<string[]> {
+  const [row] = await withTenant(tenantId, (tx) =>
+    tx.select({ ids: staffOrders.userIds }).from(staffOrders).where(eq(staffOrders.tenantId, tenantId)).orderBy(desc(staffOrders.createdAt), desc(staffOrders.id)).limit(1),
+  );
+  return row?.ids ?? [];
+}
+
+/** `people` in the plant's staff order (new people at the end, A-Z). */
+export async function sortInPlantOrder<T extends { userId: string; name: string }>(tenantId: string, people: readonly T[]): Promise<T[]> {
+  if (people.length < 2) return [...people];
+  return inStaffOrder(people, await loadStaffOrder(tenantId));
+}
 
 /** Everyone with marks in this plant, with the newest name copied on their marks. */
 async function peopleWithMarks(tx: AtTx, tenantId: string): Promise<Person[]> {
@@ -39,17 +57,14 @@ async function peopleWithMarks(tx: AtTx, tenantId: string): Promise<Person[]> {
 }
 
 /**
- * The plant's active employees (Plant staff, from the platform), A-Z. Internal: callers check access (the Staff list,
+ * The plant's active employees (Plant staff, from the platform), in the plant's staff order (new people last, A-Z). Internal: callers check access (the Staff list,
  * the Today board for Supervisors, "Mark for someone"). Only Plant staff are tracked, not Office staff / Supervisors
  * alone. `platformDown` when the platform can't be reached (the list is then empty).
  */
 export async function activeEmployees(tenantId: string): Promise<{ active: Person[]; platformDown: boolean }> {
   const contacts = await kit.contacts(tenantId);
-  const active = (contacts ?? [])
-    .filter((c) => isEmployee(c.roles))
-    .map((c) => ({ userId: c.user_id, name: c.display_name }))
-    .sort(byName);
-  return { active, platformDown: contacts === null };
+  const people = (contacts ?? []).filter((c) => isEmployee(c.roles)).map((c) => ({ userId: c.user_id, name: c.display_name }));
+  return { active: await sortInPlantOrder(tenantId, people), platformDown: contacts === null };
 }
 
 /**
@@ -59,11 +74,10 @@ export async function activeEmployees(tenantId: string): Promise<{ active: Perso
 export async function officeStaffFor(user: AtUser): Promise<{ active: Person[]; platformDown: boolean }> {
   requireAccess(user, "see_office_staff");
   const contacts = await kit.contacts(user.tenantId);
-  const active = (contacts ?? [])
+  const people = (contacts ?? [])
     .filter((c) => isEmployee(c.roles) && c.roles.includes("office_staff") && c.user_id !== user.userId)
-    .map((c) => ({ userId: c.user_id, name: c.display_name }))
-    .sort(byName);
-  return { active, platformDown: contacts === null };
+    .map((c) => ({ userId: c.user_id, name: c.display_name }));
+  return { active: await sortInPlantOrder(user.tenantId, people), platformDown: contacts === null };
 }
 
 /** Everyone `user` may mark for or fix: all active employees, or for a Supervisor only the Office staff. */

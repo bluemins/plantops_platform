@@ -7,7 +7,7 @@ import { workDays, type WorkDay } from "@/lib/sessions";
 import { requireAccess } from "./access";
 import { loadDayMarks } from "./day-marks";
 import { withTenant } from "./db";
-import { activeEmployees, loadMarks, type Person } from "./people";
+import { activeEmployees, loadMarks, sortInPlantOrder, type Person } from "./people";
 import type { AtUser } from "./session";
 
 export interface TodayBoard {
@@ -39,7 +39,7 @@ export async function boardFor(tenantId: string, now: Date = new Date()): Promis
     withTenant(tenantId, async (tx) => [await loadMarks(tx, tenantId, yesterday, today), await loadDayMarks(tx, tenantId, today, today)] as const),
   ]);
   // the people: active Plant staff; if the platform is down, whoever marked in the window
-  const people: Person[] = staff.platformDown ? [...loaded.entries()].map(([userId, l]) => ({ userId, name: l.name })).sort((a, b) => a.name.localeCompare(b.name)) : staff.active;
+  const people: Person[] = staff.platformDown ? await sortInPlantOrder(tenantId, [...loaded.entries()].map(([userId, l]) => ({ userId, name: l.name }))) : staff.active;
 
   const board: TodayBoard = { today, yesterday, inside: [], cameLeft: [], notMarked: [], dayOff: [], noExitYesterday: [], platformDown: staff.platformDown };
   for (const p of people) {

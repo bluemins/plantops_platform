@@ -38,7 +38,7 @@ import { loadHolidays } from "./holidays";
 import { schema, withTenant, type AtTx } from "./db";
 import type { StaffType } from "./schema";
 import { notFound } from "./http";
-import { loadMarks, requireReach } from "./people";
+import { loadMarks, requireReach, sortInPlantOrder } from "./people";
 import type { AtUser } from "./session";
 
 const { salarySettings, salaryAdvances, salaryPayments, salaryPaymentUndos } = schema;
@@ -221,9 +221,8 @@ export async function salaryMonthsOf(tenantId: string, month: string, opts: { pe
       .map((id) => {
         const l = loaded.get(id);
         return personMonths(id, data, workDays(l?.marks ?? [], l?.cancels ?? [], now), marked.get(id) ?? new Map(), month, today, holidays.get(id) ?? new Map());
-      })
-      .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
-    return { month, today, people };
+      });
+    return { month, today, people: await sortInPlantOrder(tenantId, people) };
   });
 }
 

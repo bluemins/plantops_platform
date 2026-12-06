@@ -995,3 +995,19 @@ https://claude.ai/artifact/6dNMnGChREw6RCWfzXPmt8.
   `plant_settings.min_on_duty` (+ UPDATE grant). Recent changes: `plan.day`, `plan.copy`, `settings.min_on_duty`.
 - Code: `src/lib/plan.ts`, `src/server/plan.ts`, `src/app/plan/`, `src/app/settings/min-on-duty.tsx`. Tests: 544 (+12
   `test/plan.test.ts`; guard tests updated for the new table).
+
+### 2026-12-06 — Staff order: "Arrange staff" (v0.101.0)
+Asked by the owner 2026-12-06 ("the employees are sorted alphabetically, but I want it configurable"); choices as
+recommended (one order for the plant, set by the owner; ↑ / ↓ on the Staff tab; every Attendance list); mock-up
+https://claude.ai/artifact/SWHFzV7sWp8gjQ4K1EoeUU.
+- **Staff → ↕ Arrange staff** (`/staff/arrange`, owner only, access row `staff_order`; support and everyone else
+  refused): ↑ / ↓, Done, Cancel, Usual order (A–Z).
+- Every list follows it for everyone: Today (and "In the field"), Mark for someone, Staff, Month plan, Salary tab, Claims
+  people, month CSV. People not in the saved order (new staff) go at the end, A–Z. "No longer Plant staff" stays A–Z.
+  Salary table column headings still sort that view only.
+- Saving must name each active employee once (409 if the list changed meanwhile); the A–Z order is saved as empty, so
+  new people fall into their A–Z place; the same order again saves nothing. Recent changes `staff.order`.
+- Migration `0016_staff_order.sql` (approved): `staff_orders` (one row per arrangement holding the whole order as
+  `user_ids uuid[]`; newest wins), FORCE RLS, SELECT + INSERT only. Platform and SSO token unchanged.
+- Code: `src/lib/staff-order.ts`, `loadStaffOrder` / `sortInPlantOrder` in `src/server/people.ts`,
+  `src/server/staff-order.ts`, `src/app/staff/arrange/`. Tests `test/staff-order.test.ts`; guard tests updated.

@@ -9,7 +9,7 @@ import { audit } from "./audit";
 import { withTenant } from "./db";
 import { notFound } from "./http";
 import { loadHolidays } from "./holidays";
-import { loadMarks, staffList, type Person } from "./people";
+import { loadMarks, sortInPlantOrder, staffList, type Person } from "./people";
 import type { AtUser } from "./session";
 
 export const CSV_HEADER = ["Name", "Date", "First IN", "Last OUT", "Worked", "Worked minutes", "Blocks", "No exit", "No entry", "Changed", "Paid holiday"];
@@ -32,7 +32,7 @@ export async function monthCsv(user: AtUser, month: string) {
       if (!people.has(userId) && dates.some((d) => days.has(d))) people.set(userId, { userId, name: loaded.get(userId)!.name });
     }
     const rows: unknown[][] = [CSV_HEADER];
-    for (const p of [...people.values()].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))) {
+    for (const p of await sortInPlantOrder(user.tenantId, [...people.values()])) {
       const days = daysOf.get(p.userId);
       for (const d of dates) {
         const day = days?.get(d);

@@ -11,7 +11,7 @@ import { audit } from "./audit";
 import { schema, withTenant, type AtTx } from "./db";
 import { badRequest, conflict, forbidden, HttpError, notFound } from "./http";
 import { dbNow, lockPerson } from "./marks";
-import { knownPerson } from "./people";
+import { knownPerson, sortInPlantOrder } from "./people";
 import type { AtUser } from "./session";
 import { fileStorage, lockStorage, MAX_PHOTO_BYTES, MAX_PHOTOS, storageLimitBytes, storageUsedBytes } from "./storage";
 
@@ -466,7 +466,7 @@ export async function claimsTab(user: AtUser, opts: { month?: string | null; sta
   return withTenant(user.tenantId, async (tx) => {
     const days = monthDays(month);
     const all = await loadClaims(tx, user.tenantId, { from: days[0], to: days.at(-1) });
-    const people = [...new Map(all.map((c) => [c.userId, c.userName])).entries()].map(([userId, name]) => ({ userId, name })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+    const people = await sortInPlantOrder(user.tenantId, [...new Map(all.map((c) => [c.userId, c.userName])).entries()].map(([userId, name]) => ({ userId, name })));
     const mine = opts.personId ? all.filter((c) => c.userId === opts.personId) : all;
     const match = (c: ClaimRow, f: ClaimFilter) => f === "all" || c.status === f;
     const shown = mine.filter((c) => match(c, status)).reverse(); // newest date first

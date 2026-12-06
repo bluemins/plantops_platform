@@ -14,6 +14,9 @@ const HOLIDAY_COLUMNS = ["id", "tenant_id", "user_id", "user_name", "day", "acti
 /** Every column of plan_days (migration 0015): none may change. */
 const PLAN_COLUMNS = ["id", "tenant_id", "user_id", "user_name", "day", "kind", "note", "created_by", "created_by_name", "created_at"];
 
+/** Every column of staff_orders (migration 0016): none may change; a new arrangement is a new row. */
+const STAFF_ORDER_COLUMNS = ["id", "tenant_id", "user_ids", "created_by", "created_by_name", "created_at"];
+
 /** Every column of the field day tables (migration 0014): none may change. */
 const FIELD_COLUMNS: Record<string, string[]> = {
   field_event_files: ["id", "tenant_id", "user_id", "storage_key", "content_type", "size_bytes", "sha256", "created_by", "created_by_name", "created_at"],
@@ -94,6 +97,8 @@ describe("append-only for attendance_app", () => {
       ...Object.entries(FIELD_COLUMNS).flatMap(([tbl, cols]) => cols.map((c) => `update attendance_salary.${tbl} set ${c} = ${c}`)),
       // month plan (0015): a change is a new row
       ...PLAN_COLUMNS.map((c) => `update attendance_salary.plan_days set ${c} = ${c}`),
+      // staff order (0016): a new arrangement is a new row
+      ...STAFF_ORDER_COLUMNS.map((c) => `update attendance_salary.staff_orders set ${c} = ${c}`),
     ];
   };
 
@@ -107,6 +112,12 @@ describe("append-only for attendance_app", () => {
     const { rows } = await asOwner<{ column_name: string }>(`
       select column_name from information_schema.columns where table_schema = 'attendance_salary' and table_name = 'plan_days' order by ordinal_position`);
     expect(rows.map((r) => r.column_name)).toEqual(PLAN_COLUMNS);
+  });
+
+  it("the staff order column list covers every column of staff_orders", async () => {
+    const { rows } = await asOwner<{ column_name: string }>(`
+      select column_name from information_schema.columns where table_schema = 'attendance_salary' and table_name = 'staff_orders' order by ordinal_position`);
+    expect(rows.map((r) => r.column_name)).toEqual(STAFF_ORDER_COLUMNS);
   });
 
   it("the holiday column list covers every column of person_holidays", async () => {
@@ -135,7 +146,7 @@ describe("append-only for attendance_app", () => {
 
   it("refuses every DELETE, TRUNCATE and locked UPDATE (each statement listed)", async () => {
     const list = refusedStatements();
-    expect(list.length).toBe(237); // plan_days (0015): delete, truncate, 10 columns; field day (0014): 3 deletes, 3 truncates, 40 columns; + salary_advances.source_ref (0013); person_holidays (0012): delete, truncate, 12 columns; + field_staff (0005), staff_type (0006), wants_da (0007); day_marks (0008): delete, truncate, 9 columns; lunch_minutes (0009); work_start_minutes (0011)
+    expect(list.length).toBe(245); // staff_orders (0016): delete, truncate, 6 columns; plan_days (0015): delete, truncate, 10 columns; field day (0014): 3 deletes, 3 truncates, 40 columns; + salary_advances.source_ref (0013); person_holidays (0012): delete, truncate, 12 columns; + field_staff (0005), staff_type (0006), wants_da (0007); day_marks (0008): delete, truncate, 9 columns; lunch_minutes (0009); work_start_minutes (0011)
     for (const stmt of list) expect(await dbError(asApp(t, stmt)), stmt).toMatch(/permission denied/);
   });
 

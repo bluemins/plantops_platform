@@ -9,7 +9,7 @@ import { OwnerNav } from "../owner-nav";
 import { waitingClaims } from "@/server/claims";
 
 /**
- * Owner, Office staff (and support): everyone tracked, A-Z, then people who are no longer Plant staff (their history
+ * Owner, Office staff (and support): everyone tracked, in the plant's staff order (owner's "Arrange staff"), then people who are no longer Plant staff (their history
  * stays). A Supervisor: the Office staff only, to mark and fix them.
  */
 export default async function StaffPage() {
@@ -31,7 +31,14 @@ export default async function StaffPage() {
     <div className="space-y-4">
       <Header user={user} plant={plant} />
       <OwnerNav user={user} current="staff" claimsWaiting={await waitingClaims(user)} />
-      <h1 className="text-xl font-bold">{officeOnly ? "Office staff" : "Staff"}</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-xl font-bold">{officeOnly ? "Office staff" : "Staff"}</h1>
+        {can(user, "staff_order") && list.active.length > 1 && (
+          <a href="/staff/arrange" className="flex min-h-11 items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-(--brand)">
+            ↕ Arrange staff
+          </a>
+        )}
+      </div>
       {list.platformDown && <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">PlantOps can&apos;t be reached right now; showing people from their marks.</p>}
       <Card>
         {list.active.length === 0 ? (

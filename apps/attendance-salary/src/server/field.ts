@@ -26,6 +26,7 @@ import { schema, withTenant, type AtTx } from "./db";
 import { badRequest, conflict, forbidden, HttpError, notFound } from "./http";
 import { kit } from "./kit";
 import { dbNow, lockPerson } from "./marks";
+import { sortInPlantOrder } from "./people";
 import type { AtUser } from "./session";
 import { fileStorage, lockStorage, MAX_PHOTO_BYTES, storageLimitBytes, storageUsedBytes } from "./storage";
 
@@ -633,7 +634,7 @@ export async function inTheField(tenantId: string, now: Date = new Date()): Prom
     const last = d.visits.at(-1);
     out.push({ userId, name: events.at(-1)!.userName, startedAt: d.startedAt!, lastVisit: last ? { name: last.customerName!, at: last.at } : null });
   }
-  return out.sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }));
+  return sortInPlantOrder(tenantId, out);
 }
 
 /**

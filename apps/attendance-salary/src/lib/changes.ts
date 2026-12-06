@@ -53,6 +53,9 @@ export function describeChange(action: string, d: Record<string, unknown>): stri
     }
     case "plan.copy":
       return `Month plan: copied weekly offs from ${fmtMonth(show(d.from))} into ${fmtMonth(show(d.month))} (${show(d.days)} days, ${show(d.people)} people)`;
+    case "staff.order":
+      // Staff → Arrange staff (migration 0016)
+      return d.usual ? "Staff order back to the usual order (A–Z)" : `Staff order changed (${show(d.people)} people)`;
     case "qr.new":
       return "New QR made (old prints stopped working)";
     case "mark.desk":

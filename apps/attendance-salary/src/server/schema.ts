@@ -104,6 +104,16 @@ export const planDays = at.table("plan_days", {
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 
+/** Staff order (migration 0016): the newest row is the plant's order of people; empty = A-Z. Append-only. */
+export const staffOrders = at.table("staff_orders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  userIds: uuid("user_ids").array().notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
 export const supportViews = at.table("support_views", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   tenantId: uuid("tenant_id").notNull(),

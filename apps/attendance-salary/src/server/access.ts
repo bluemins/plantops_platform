@@ -46,6 +46,8 @@ export type Action =
   // month plan (docs/MONTH_PLAN_PHASE_PLAN.md; owner 2026-12-05: owner + Supervisor only, planning only)
   | "plan_view" // the Month plan tab: everyone's plan ahead and present / absent for days gone by (support: read-only)
   | "plan_edit" // change a day of the plan, copy last month's weekly offs
+  // staff order (migration 0016, owner 2026-12-06): one order of people for every Attendance list
+  | "staff_order" // Staff → Arrange staff
 
 export const ACCESS: Record<Action, readonly Capacity[]> = {
   mark: ["employee"],
@@ -77,6 +79,7 @@ export const ACCESS: Record<Action, readonly Capacity[]> = {
   field_fix: ["owner"],
   plan_view: ["owner", "supervisor", "support"],
   plan_edit: ["owner", "supervisor"],
+  staff_order: ["owner"],
 };
 
 /**
