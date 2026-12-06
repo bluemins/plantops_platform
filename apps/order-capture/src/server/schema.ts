@@ -1165,3 +1165,14 @@ export const bankBalanceFiles = oc.table("bank_balance_files", {
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
+
+// ---------- the plant's place list (0033, G4 step 2): suggested on the customer forms; switched off, never deleted ----------
+export const places = oc.table("places", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  name: text("name").notNull(),
+  active: boolean("active").notNull().default(true),
+  addedBy: uuid("added_by").notNull(),
+  addedByName: text("added_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});

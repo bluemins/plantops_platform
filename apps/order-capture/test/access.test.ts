@@ -74,6 +74,9 @@ const TABLE: [Action, boolean, boolean, boolean, boolean, boolean][] = [
   // Places (G4 step 1): owner merges; support reads
   ["places", true, false, false, false, true],
   ["places_merge", true, false, false, false, false],
+  ["places_suggest", true, true, false, false, true], // G4 step 2: whoever types a customer's place (+ Accounts, Marketing, Delivery)
+  ["places_add", true, true, false, false, false], // G4-c (+ Accounts, Marketing staff)
+  ["places_manage", true, false, false, false, false],
   ["drop_view", true, true, false, false, true],
   ["drop_manage", true, false, false, false, false],
   ["drop_phones", true, true, false, false, false],
@@ -144,7 +147,7 @@ describe("the access table", () => {
   });
 
   it.each(TABLE)("%s: Delivery staff may only see Calls, mark attended and see / save a shop's location", (action) => {
-    expect(can(ocUser(p.owner.tenantId, ["delivery_staff"], "Raju"), action)).toBe(["calls_view", "calls_attend", "location_view", "location_save", "map_view", "route"].includes(action));
+    expect(can(ocUser(p.owner.tenantId, ["delivery_staff"], "Raju"), action)).toBe(["calls_view", "calls_attend", "location_view", "location_save", "map_view", "route", "places_suggest"].includes(action));
   });
 
   it("Delivery staff are told they work in Calls only; the header says Delivery staff", async () => {
@@ -184,7 +187,7 @@ describe("the access table", () => {
 describe("Accounts", () => {
   const acc = ocUser(p.owner.tenantId, ["accounts"], "Kedar");
   const both = ocUser(p.owner.tenantId, ["order_desk", "accounts"], "Kedar");
-  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "pending_quantities", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "bill_edit", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "find_bill", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route"];
+  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "pending_quantities", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "bill_edit", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "find_bill", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route", "places_suggest", "places_add"];
   it.each(TABLE)("%s: Accounts may only read orders and work on bills / payments", (action) => {
     expect(can(acc, action)).toBe(ACCOUNTS_MAY.includes(action));
   });
@@ -208,7 +211,7 @@ describe("Accounts", () => {
 describe("Marketing staff", () => {
   const t = p.owner.tenantId;
   const mkt = ocUser(t, ["marketing_staff"], "Mitu");
-  const MARKETING_MAY = ["view_customers", "customers", "account_view", "customer_details", "customer_comment", "location_view", "location_save", "brands_view", "map_view"];
+  const MARKETING_MAY = ["view_customers", "customers", "account_view", "customer_details", "customer_comment", "location_view", "location_save", "brands_view", "map_view", "places_suggest", "places_add"];
   it("is marketing; owner and the order roles come first, and add Marketing staff's rights", () => {
     expect(whoFor(["marketing_staff"])).toBe("marketing");
     expect(whoFor(["marketing_staff", "plant_staff"])).toBe("marketing");

@@ -31,6 +31,14 @@ export function describeChange(action: string, details: Record<string, unknown>)
     }
     case "customer.add":
       return `Added customer ${show(details.name)}, ${show(details.place)} (${phone(details.phone)})${details.from === "call" ? " from a phone call" : ""}`;
+    case "place.start":
+      return `Place list started with ${plural(details.count, "place")}`;
+    case "place.add":
+      return `Place added to the list: ${show(details.place)}`;
+    case "place.off":
+      return `Place switched off: ${show(details.place)} (no longer suggested; customers keep it)`;
+    case "place.on":
+      return `Place switched back on: ${show(details.place)}`;
     case "customer.brands": {
       const list = (details.brands ?? []) as string[];
       return `Brands ${show(details.name)} buys: ${list.length ? list.join(", ") : "every brand"}`;

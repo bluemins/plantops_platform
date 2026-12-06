@@ -4,6 +4,7 @@
 // the bottom of the list in Select mode and the Change… panel (one change per save), then what happened.
 import { useState } from "react";
 import { Button, ErrorText } from "@plantops/ui";
+import { usePlaceBox } from "../place-box";
 import { api } from "@/lib/api";
 import { brandColour, type BrandPalette } from "@/lib/brand";
 import { BILL_TERMS, TERMS_LABEL, type BillTerms } from "@/lib/ledger";
@@ -78,7 +79,9 @@ export function BulkPanel({ ids, names, setup, palette, onClose }: { ids: string
   const [kind, setKind] = useState<Kind>("brands");
   const [mode, setMode] = useState<"add" | "replace">("add");
   const [brands, setBrands] = useState<string[]>([]);
-  const [place, setPlace] = useState("");
+  const placeBox = usePlaceBox(); // suggested from the place list; a new name asks once (G4 step 2)
+  const place = placeBox.value;
+  const setPlace = placeBox.setValue;
   const [terms, setTerms] = useState<BillTerms | "none">("receipt");
   const [dropOn, setDropOn] = useState(true);
   const [dropBrands, setDropBrands] = useState<string[]>([]);
@@ -104,8 +107,10 @@ export function BulkPanel({ ids, names, setup, palette, onClose }: { ids: string
   const ready = kind === "brands" ? brands.length > 0 || mode === "replace" : kind === "place" ? place.trim().length >= 2 : true;
 
   async function save() {
+    const newPlace = kind === "place" ? await placeBox.confirm() : "";
+    if (newPlace === null) return;
     const change =
-      kind === "brands" ? { kind, mode, brands } : kind === "place" ? { kind, place: place.trim() } : kind === "terms" ? { kind, terms: terms === "none" ? null : terms } : { kind, enabled: dropOn, brands: dropBrands };
+      kind === "brands" ? { kind, mode, brands } : kind === "place" ? { kind, place: newPlace } : kind === "terms" ? { kind, terms: terms === "none" ? null : terms } : { kind, enabled: dropOn, brands: dropBrands };
     setBusy(true);
     setError(undefined);
     const r = await api<BulkResult>("/api/customers/bulk", { body: { ids, change } });
@@ -179,18 +184,8 @@ export function BulkPanel({ ids, names, setup, palette, onClose }: { ids: string
 
             {kind === "place" && (
               <div className="space-y-2">
-                <label htmlFor="bulk-place" className="block text-sm font-semibold">
-                  New place for all {n}
-                </label>
-                <input
-                  id="bulk-place"
-                  value={place}
-                  onChange={(e) => setPlace(e.target.value)}
-                  maxLength={PLACE_MAX}
-                  autoComplete="off"
-                  className="min-h-12 w-full rounded-xl border border-slate-300 px-4 text-base focus:border-(--brand) focus:outline-none focus:ring-2 focus:ring-(--brand-ring)"
-                />
-                {placeHits.length > 0 && (
+                {placeBox.field({ label: `New place for all ${n}`, id: "bulk-place", maxLength: PLACE_MAX, labelClass: "block text-sm font-semibold" })}
+                {!placeBox.started && placeHits.length > 0 && (
                   <>
                     <p className="text-xs text-slate-600">Places already used (tap one so spellings stay the same):</p>
                     <div className="flex flex-wrap gap-1.5">

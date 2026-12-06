@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button, ErrorText, TextField } from "@plantops/ui";
+import { usePlaceBox } from "../place-box";
 import { api } from "@/lib/api";
 import type { WaitingCard } from "@/server/calls-tab";
 
@@ -27,7 +28,8 @@ const telHref = (phone: string) => (phone.length === 10 ? `tel:+91${phone}` : `t
 export function CallCard({ card, canAttend, canIgnore, plain }: { card: WaitingCard; canAttend: boolean; canIgnore: boolean; plain: boolean }) {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [place, setPlace] = useState("");
+  const placeBox = usePlaceBox(); // a new caller's place: suggested from the place list, asks once (G4 step 2)
+  const place = placeBox.value;
   const [label, setLabel] = useState("");
   const [ignoring, setIgnoring] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -77,7 +79,7 @@ export function CallCard({ card, canAttend, canIgnore, plain }: { card: WaitingC
       {canAttend && card.action === "new" && (
         <div className="space-y-2">
           <TextField label="Name" value={name} maxLength={80} autoComplete="off" onChange={(e) => setName(e.target.value)} />
-          <TextField label="Place (village / area)" value={place} maxLength={200} autoComplete="off" onChange={(e) => setPlace(e.target.value)} />
+          {placeBox.field({ label: "Place (village / area)", id: `call-place-${card.phone}` })}
         </div>
       )}
       <ErrorText>{error}</ErrorText>
@@ -89,7 +91,10 @@ export function CallCard({ card, canAttend, canIgnore, plain }: { card: WaitingC
         )}
         {canAttend &&
           (card.action === "new" ? (
-            <button type="button" className={GREEN} disabled={busy || name.trim().length < 2 || place.trim().length < 2} onClick={() => attend({ name, place })}>
+            <button type="button" className={GREEN} disabled={busy || name.trim().length < 2 || place.trim().length < 2} onClick={async () => {
+                const p = await placeBox.confirm();
+                if (p !== null) await attend({ name, place: p });
+              }}>
               {busy ? "Saving…" : "✓ Attended · save customer"}
             </button>
           ) : (

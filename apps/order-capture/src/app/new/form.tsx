@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, ErrorText, TextField } from "@plantops/ui";
 import { normalisePhone } from "@plantops/module-kit/phone";
+import { usePlaceBox } from "../place-box";
 import { api } from "@/lib/api";
 import { money } from "@/lib/money";
 import { NOTE_MAX } from "@/lib/note";
@@ -68,7 +69,9 @@ export function OrderForm({
   const [found, setFound] = useState<Lookup | null>(null);
   const [looking, setLooking] = useState(false);
   const [name, setName] = useState("");
-  const [place, setPlace] = useState("");
+  const placeBox = usePlaceBox(); // the new customer's place: suggested from the place list, asks once (G4 step 2)
+  const place = placeBox.value;
+  const setPlace = placeBox.setValue;
   const [lines, setLines] = useState<EditLine[]>(() => copiedLines(copy));
   const [note, setNote] = useState(copy ? `Copied from ${copy.from_ref}` : "");
   const [addReward, setAddReward] = useState(true);
@@ -157,11 +160,13 @@ export function OrderForm({
   async function save() {
     const p = problem();
     if (p) return setError(p);
+    const newPlace = isNew ? await placeBox.confirm() : place;
+    if (newPlace === null) return;
     setBusy(true);
     setError(undefined);
     const body = {
       request_key: key,
-      customer: { phone, ...(isNew ? { name, place } : {}) },
+      customer: { phone, ...(isNew ? { name, place: newPlace } : {}) },
       lines: linesBody(lines),
       ...(note.trim() ? { note } : {}),
       ...(found?.reward_asked && addReward ? { reward_id: found.reward_asked.id } : {}),
@@ -292,7 +297,7 @@ export function OrderForm({
         <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
           <p className="font-semibold">New customer: not in your list yet</p>
           <TextField label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={NAME_MAX} autoComplete="off" />
-          <TextField label="Place" value={place} onChange={(e) => setPlace(e.target.value)} maxLength={PLACE_MAX} autoComplete="off" />
+          {placeBox.field({ label: "Place", id: "new-customer-place", maxLength: PLACE_MAX })}
           <p className="text-sm text-slate-500">Saved to your customer list with this order.</p>
         </div>
       )}

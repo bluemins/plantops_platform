@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Button, Card, ErrorText, TextField } from "@plantops/ui";
+import { usePlaceBox } from "../place-box";
 import { api } from "@/lib/api";
 import { LETTERS, type Letter } from "@/lib/letters";
 import { OPTIN_TEXT } from "@/lib/optin";
@@ -365,14 +366,17 @@ function CustomerForm({ customer, onClose, onSwitchOff }: { customer?: CustomerV
   const [error, setError] = useState<string>();
   const [found, setFound] = useState<CustomerView>();
   const [busy, setBusy] = useState(false);
+  const placeBox = usePlaceBox(customer?.place ?? "");
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const agreed = f.get("reminders") === "on";
+    const place = await placeBox.confirm(); // a name not on the place list asks once (G4 step 2)
+    if (place === null) return;
     const body = {
       name: String(f.get("name") ?? ""),
-      place: String(f.get("place") ?? ""),
+      place,
       ...(customer ? {} : { phone: String(f.get("phone") ?? "") }),
       // only when the tick changed: a consent row is a record of what the customer said
       ...(customer?.active && agreed !== (customer.reminders === "granted") ? { reminders: agreed } : {}),
@@ -406,7 +410,7 @@ function CustomerForm({ customer, onClose, onSwitchOff }: { customer?: CustomerV
       ) : (
         <TextField label="Phone" name="phone" inputMode="tel" placeholder="98765 43210" maxLength={30} required autoComplete="off" />
       )}
-      <TextField label="Place" name="place" defaultValue={customer?.place} maxLength={PLACE_MAX} required autoComplete="off" />
+      {placeBox.field({ label: "Place", id: customer ? `place-${customer.id}` : "place-new", required: true, maxLength: PLACE_MAX })}
       {customer?.active && (
         <label className="flex min-h-11 items-start gap-3 text-sm">
           <input type="checkbox" name="reminders" defaultChecked={customer.reminders === "granted"} className="mt-1 h-5 w-5 shrink-0 accent-(--brand)" />

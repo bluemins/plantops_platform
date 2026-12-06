@@ -1260,3 +1260,30 @@ https://claude.ai/artifact/3Yq81xhj5dQktDMYyhumAQ approved, migration approved).
   still have no UPDATE (test). Platform: one notification kind. SSO token unchanged.
 Code `src/server/bill-edit.ts`, `src/app/bills/[id]/edit-details.tsx`, `src/app/bills/bulk-salesperson.tsx`.
 Tests: `test/bill-edit.test.ts` (6) + guard tests.
+
+## 2026-12-06 — v0.100.0: the place list (G4 step 2)
+Owner 2026-12-06 ("approved": migration `0033_places.sql`; G4-a…d decided 2026-11-28; mock-up
+https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G screens 3–4, extra points OK'd 2026-12-04). **Sales migration `0033`**:
+`places` (name, active, added_by / _name, created_at; one spelling per plant whatever the capitals, unique
+`(tenant_id, lower(name))`; FORCE RLS; `order_app` SELECT + INSERT, UPDATE on `active` only, never DELETE). Customers keep
+their place as text (no link column): bot, CSV, Drop, field day and reports unchanged.
+- **Place box** (`src/app/place-box.tsx`, `usePlaceBox`) on Add / Edit customer, the owner's / Marketing staff's Edit
+  customer, New order's new customer, Calls' new caller and Select → Place: suggests switched-on places containing what's
+  typed (starting with it first, then by customers; `suggestPlaces`); a name on the list in other capitals is saved with
+  the list's spelling; a name not on it asks once under the box: "Did you mean Barpali?" (same letters ignoring
+  spaces / brackets / case → one letter apart → a list name at its start; `closestPlace`) → **Use Barpali** / **Add
+  "Barpalli" as a new place** (owner, Order desk, Accounts, Marketing staff; G4-c) / **Keep "Barpalli"** (Delivery staff:
+  saved on the customer, shows in "not on the list"). Never refuses (G4-b). Before the list is started, or if it can't be
+  loaded, a plain box. Saving an Edit with the place unchanged never asks. The list loads on first focus / Save.
+- **Customers → Places** (owner; support reads): "Start the list with N places" once (one per spelling ignoring capitals,
+  the most used; refused once started), **Your place list** (customers per place, "added by X, 6 Dec" for places added
+  after the start, + Add place, Switch off / on with a confirm), **On customers, not on the list** (Merge… into a listed
+  place / Add). A switched-off place isn't suggested; customers keep it; it still counts as on the list. A merge into a
+  new spelling puts it on a started list.
+- Access rows `places_suggest` (who types a place: owner, desk, accounts, marketing, delivery, support), `places_add`
+  (G4-c), `places_manage` (owner). API `GET / POST /api/places`, `POST /api/places/start`, `POST /api/places/[id]`
+  `{ active }`. Recent changes: "Place list started with N places", "Place added to the list: X", switched off / on.
+- Code `src/lib/place-list.ts` (pure), `src/server/places.ts`. Tests `test/places.test.ts` (+10), guard lists in
+  `test/helpers.ts` / `append-only.test.ts`. Platform and SSO token unchanged.
+- **Owner after deploy:** Customers → Places → Start the list; switch off "Not set", "Unknown", "UNknown" and landmark
+  entries (or merge them first).

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, ErrorText } from "@plantops/ui";
 import { GST_STATES } from "@plantops/types";
+import { usePlaceBox } from "./place-box";
 import { api } from "@/lib/api";
 import { mapsLink, MAX_ACCURACY_M } from "@/lib/customer-page";
 import { BILL_TERMS, TERMS_LABEL } from "@/lib/ledger";
@@ -204,12 +205,16 @@ export function EditCustomer({ customerId, values, gst = true }: { customerId: s
   const [busy, setBusy] = useState(false);
   const set = (k: Key) => (e: { target: { value: string } }) => setV((o) => ({ ...o, [k]: e.target.value }));
   const phoneChanged = v.phone.replace(/\D/g, "").slice(-10) !== values.phone;
+  const placeBox = usePlaceBox(values.place); // suggested from the place list; a new name asks once (G4 step 2)
 
   async function save() {
+    const place = await placeBox.confirm();
+    if (place === null) return;
     setBusy(true);
     setError(undefined);
     const body: Record<string, unknown> = {};
-    for (const k of Object.keys(v) as Key[]) if (v[k] !== (values[k] ?? "")) body[k] = k === "gst_treatment" || k === "customer_type" || k === "payment_terms" ? v[k] || null : v[k];
+    for (const k of Object.keys(v) as Key[]) if (k !== "place" && v[k] !== (values[k] ?? "")) body[k] = k === "gst_treatment" || k === "customer_type" || k === "payment_terms" ? v[k] || null : v[k];
+    if (place !== values.place) body.place = place;
     if (phoneChanged) body.phone_reason = reason;
     else delete body.phone;
     const r = await api(`/api/customers/${customerId}/details`, { body });
@@ -237,7 +242,7 @@ export function EditCustomer({ customerId, values, gst = true }: { customerId: s
       <fieldset className="grid gap-3 sm:grid-cols-2">
         <legend className="mb-2 font-semibold text-slate-700">Sales (calling name)</legend>
         {input("name", "Calling name (orders, lists, ordinary bills)", { maxLength: 100 })}
-        {input("place", "Place", { maxLength: 200 })}
+        {placeBox.field({ label: "Place", id: `edit-place-${customerId}`, maxLength: 200, labelClass: "block text-sm font-semibold" })}
         {input("phone", "Mobile", { inputMode: "tel", maxLength: 30 })}
         {phoneChanged ? (
           <label className="block space-y-1 text-sm font-semibold">

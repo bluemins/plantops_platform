@@ -4,6 +4,17 @@ One entry per release. Every hosted copy (`docs/deployments/`) runs one of these
 lists the new database migrations: run `./scripts/railway-migrate.sh <copy>` for each copy **before**
 deploying a release that has any (docs/DEPLOY.md, "Releasing an update").
 
+## v0.100.0 — 2026-12-06 — Sales: the place list (G4 step 2)
+
+Owner, 2026-12-06 (docs/MORNING_REPORT_PHASE_PLAN.md "G4"; mock-up https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G screens 3–4).
+**Migration:** Sales `0033_places.sql` (`places`, FORCE RLS, SELECT + INSERT, UPDATE on `active` only; never DELETE).
+Platform and SSO token unchanged.
+- **Place box** on Add / Edit customer, New order (new customer), Calls (new caller) and Select → Place: suggests places
+  from the plant's list while typing; a name not on the list asks once: "Did you mean Barpali?" → Use it / Add as a new
+  place (owner, Order desk, Accounts, Marketing staff) / Keep it (Delivery staff). Never refuses a name.
+- **Customers → Places** (owner): start the list once from the places in use, + Add place, switch a place off / on, and
+  "On customers, not on the list" (bot, CSV, Drop) with Merge / Add. Customers keep their place as text.
+
 ## v0.99.0 — 2026-12-05 — Attendance: Month plan
 
 Owner, 2026-12-05 (docs/MONTH_PLAN_PHASE_PLAN.md, MP1–MP8; mock-up https://claude.ai/artifact/6dNMnGChREw6RCWfzXPmt8).

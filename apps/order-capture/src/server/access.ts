@@ -77,6 +77,9 @@ export type Action =
   | "customers_bulk" // Select on the customer list: brands / place / payment terms / Drop for many at once
   | "places" // Customers → Places: places in use and look-alike spellings (G4 step 1; owner, support reads)
   | "places_merge" // Merge look-alike spellings into one place (owner only, G4)
+  | "places_suggest" // the place list suggested in a customer place box (G4 step 2): whoever types a place
+  | "places_add" // add a place to the list (G4-c: owner, Order desk, Accounts, Marketing staff)
+  | "places_manage" // start the list, switch a place off / on (owner only, G4 step 2)
   // Drop, the customer app (docs/CUSTOMER_APP_PHASE_PLAN.md Phase 1, owner 2026-11-08)
   | "drop_view" // a customer's Drop card: switch, brands, phones, last login
   | "drop_manage" // switch a shop on / off for Drop, brands shown, Make main phone
@@ -168,6 +171,9 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   customers_bulk: ["owner"], // change many customers at once (owner only, 2026-11-20)
   places: ["owner", "support"], // Customers → Places (G4 step 1, owner 2026-12-04)
   places_merge: ["owner"], // a merge changes many customers: owner only (G4, 2026-12-04)
+  places_suggest: ["owner", "desk", "accounts", "marketing", "delivery", "support"], // names + customer counts, no money
+  places_add: ["owner", "desk", "accounts", "marketing"], // G4-c (owner 2026-11-28); Delivery staff keep their spelling
+  places_manage: ["owner"], // G4 step 2 (mock-up screen 4: only the owner switches off and merges)
   drop_view: ["owner", "desk", "support"],
   drop_manage: ["owner"],
   drop_phones: ["owner", "desk"],

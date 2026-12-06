@@ -127,7 +127,7 @@ export function pinsToCheck(pins: Pin[]): ToCheck {
 /** "Barpali (PVT Busstand)" → "barpalipvtbusstand": case, spaces, signs and brackets don't count. */
 export const placeKey = (place: string) => place.toLowerCase().replace(/[^a-zऀ-෿]/g, "");
 
-function oneEditApart(a: string, b: string) {
+export function oneEditApart(a: string, b: string) {
   if (a === b) return false;
   if (Math.abs(a.length - b.length) > 1) return false;
   let i = 0;

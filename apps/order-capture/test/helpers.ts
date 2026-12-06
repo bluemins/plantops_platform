@@ -128,6 +128,8 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
   const person = await one(`insert into order_capture.customer_persons (tenant_id, customer_id, name, phone, role, by_user, by_name) values ('${tenantId}', '${customer}', 'Ramesh', '7008011223', 'shop boy', '${who}', 'Sujata') returning id`);
   const location = await one(`insert into order_capture.customer_locations (tenant_id, customer_id, kind, lat, lng, accuracy_m, source, by_user, by_name)
     values ('${tenantId}', '${customer}', 'set', 21.0234, 83.7841, 18, 'phone', '${who}', 'Raju') returning id`);
+  // the place list (0033)
+  const place = await one(`insert into order_capture.places (tenant_id, name, added_by, added_by_name) values ('${tenantId}', 'Barpali', '${who}', 'Sujata') returning id`);
   // brands the customer buys (0024)
   await asApp(tenantId, `insert into order_capture.customer_brand_changes (tenant_id, customer_id, brands, changed_by, changed_by_name) values ('${tenantId}', '${customer}', '{Bluemins}', '${who}', 'Sujata')`);
   // Drop (0012): switched on, one extra phone, a login code and a session
@@ -214,7 +216,7 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
   const bbal = await one(`insert into order_capture.bank_balances (tenant_id, account_id, on_date, balance, created_by, created_by_name) values ('${tenantId}', '${bank}', '2026-03-31', 210450, '${who}', 'Sujata') returning id`);
   const bfile = await one(`insert into order_capture.bank_balance_files (tenant_id, balance_id, storage_key, file_name, content_type, size_bytes, sha256, created_by, created_by_name)
     values ('${tenantId}', '${bbal}', 'tenant/${tenantId}/${randomUUID()}', 'march.pdf', 'application/pdf', 100, '${"c".repeat(64)}', '${who}', 'Sujata') returning id`);
-  return { sprice, ostock, bank, bbal, bfile, bstart, brepeat, oexp, ofile, pfile, jmonth, jline, asend, spend, ventry, vrep, vline, vcredit, vpost, jimp, obill, jar, coll, cline, cpost, ecat, van, centry, cclose, pimp, vendor, pitem, pbill, pline, vpay, valloc, device, push, poll, answer, redemption, who, sku500, sku1l, rate, customer, order, line, event, outbox, message, consent, ring, attended, ignored, imp, contact, zohoBill, billLine, bill, payment, allocation, adjustment, comment, person, location };
+  return { place, sprice, ostock, bank, bbal, bfile, bstart, brepeat, oexp, ofile, pfile, jmonth, jline, asend, spend, ventry, vrep, vline, vcredit, vpost, jimp, obill, jar, coll, cline, cpost, ecat, van, centry, cclose, pimp, vendor, pitem, pbill, pline, vpay, valloc, device, push, poll, answer, redemption, who, sku500, sku1l, rate, customer, order, line, event, outbox, message, consent, ring, attended, ignored, imp, contact, zohoBill, billLine, bill, payment, allocation, adjustment, comment, person, location };
 }
 
 /** The tables in the order_capture schema (the guard tests compare against this list). */
@@ -222,7 +224,7 @@ export const TABLES = [
   "app_access_changes", "app_devices", "app_login_codes", "app_phone_changes", "app_push_outbox", "app_sessions",
   "attendance_sends", "audit_log", "bank_accounts", "bank_balance_files", "bank_balances", "bill_adjustments", "bill_edits", "bill_lines", "bill_settings", "bills", "books_settings", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
   "expense_categories", "ignored_number_changes", "jar_customers", "jar_imports", "jar_month_lines", "morning_report_marks", "morning_reports", "notification_outbox", "opening_stock", "order_events", "order_lines", "orders", "other_expense_files", "other_expenses", "payment_allocations",
-  "payment_promises", "payments", "points_redemptions", "points_settings", "poll_answers", "polls", "product_rates",
+  "payment_promises", "payments", "places", "points_redemptions", "points_settings", "poll_answers", "polls", "product_rates",
   "purchase_bill_files", "purchase_bill_lines", "purchase_bills", "purchase_imports", "purchase_items",
   "reminder_groups", "repeat_expenses", "staff_cash_spends", "stock_prices", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "zoho_contacts", "zoho_imports",
 ];

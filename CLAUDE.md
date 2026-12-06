@@ -2675,3 +2675,13 @@ staff never see it, owner's choice). **Only for planning:** never attendance, al
 Plan `docs/MONTH_PLAN_PHASE_PLAN.md`; notes `apps/attendance-salary/NOTES.md`. Tests: Attendance 544. **Deploy:** migration
 `0015` first, then `attendance-salary`.
 
+
+### 2026-12-06 — Sales: the place list, G4 step 2 (v0.100.0) — built, not deployed
+Owner 2026-12-06 (migration approved; G4-a…d 2026-11-28; mock-up https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G screens
+3–4). Sales migration `0033_places.sql` (`places`: FORCE RLS, SELECT + INSERT, UPDATE on `active` only, one spelling per
+plant). The place box on Add / Edit customer, New order's new customer, Calls' new caller and Select → Place suggests from
+the list and asks once about a new name ("Did you mean Barpali?" / Add as a new place: owner, Order desk, Accounts,
+Marketing staff / Keep it: Delivery staff); never refuses. Customers → Places (owner): start the list once, + Add, switch
+off / on, "On customers, not on the list" with Merge / Add. Customers keep their place as text: bot, CSV, Drop, field day
+and reports unchanged. Platform and SSO token unchanged. Notes: `apps/order-capture/NOTES.md`. **Deploy:** migration `0033`
+first, then Sales. Then the owner starts the list and switches off "Not set" / "Unknown".
