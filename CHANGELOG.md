@@ -4,6 +4,15 @@ One entry per release. Every hosted copy (`docs/deployments/`) runs one of these
 lists the new database migrations: run `./scripts/railway-migrate.sh <copy>` for each copy **before**
 deploying a release that has any (docs/DEPLOY.md, "Releasing an update").
 
+## v0.103.0 — 2026-12-06 — Attendance: share the Month plan with chosen people
+
+Owner, 2026-12-06 (docs/MONTH_PLAN_PHASE_PLAN.md section 5b, MP9–MP12; mock-up https://claude.ai/artifact/2K2gB5Lv3DxAt8nQv6BHWv).
+**Migration:** Attendance `0017_plan_shares.sql` (`plan_shares`, append-only, FORCE RLS). Already applied on the shared copy
+by the v0.102.0 migrate run. Platform and SSO token unchanged.
+- **Staff → person → "Can see Month plan"** (owner only; nobody ticked at the start).
+- A ticked person gets a **Month plan** tab: today and later, view only, no notes, no days gone by.
+- The Month plan page tells owners who it is shared with.
+
 ## v0.100.0 — 2026-12-06 — Sales: the place list (G4 step 2)
 
 Owner, 2026-12-06 (docs/MORNING_REPORT_PHASE_PLAN.md "G4"; mock-up https://claude.ai/artifact/9RfF9VNFJT6m1KMYAvh51G screens 3–4).

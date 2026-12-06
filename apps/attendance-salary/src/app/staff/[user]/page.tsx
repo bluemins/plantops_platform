@@ -9,12 +9,14 @@ import { holidayList } from "@/server/holidays";
 import { advancePanel, fromMonthChoices, salaryPanel } from "@/server/salary-edit";
 import { monthStatuses } from "@/server/salary";
 import { orNotFound } from "@/server/pages";
+import { planShareFor } from "@/server/plan";
 import { requirePageUser } from "@/server/session";
 import { CalendarKey, MonthCalendar } from "../../calendar";
 import { Header } from "../../header";
 import { Advances } from "./advances";
 import { HolidaysBox } from "./holidays-box";
 import { MarkDays } from "./mark-days";
+import { PlanShareTick } from "./plan-share-tick";
 import { PersonClaims } from "./claims";
 import { SalaryBox, SalaryReadOnly, VisibilityTick } from "./salary-box";
 import { SalaryStrip } from "./salary-strip";
@@ -39,6 +41,8 @@ export default async function PersonMonthPage({ params, searchParams }: { params
   const holidays = salary && salary.history.length > 0 ? await holidayList(user, personId, view.month.slice(0, 4)) : null;
   // Office staff: advances and "still to recover" only, never a salary (docs/ATTENDANCE_ROLES_PHASE_PLAN.md mock-up 2)
   const advances = !salary && can(user, "advance_view") ? await advancePanel(user, personId, view.month) : null;
+  // "Can see Month plan" (owner only, active employees only; migration 0017)
+  const planShared = await planShareFor(user, personId);
   const statuses = await monthStatuses(user, personId, view.month, new Map(view.days.map((d) => [d.date, d])));
   const name = view.name ?? "This person";
   const calendar = <MonthCalendar view={view} dayHref={(d) => `/staff/${personId}/${d}`} monthHref={(m) => `/staff/${personId}?m=${m}`} statuses={statuses} />;
@@ -65,6 +69,7 @@ export default async function PersonMonthPage({ params, searchParams }: { params
           🛵 Field days: {fmtMonth(view.month)} ›
         </a>
       )}
+      {planShared !== null && <PlanShareTick personId={personId} name={name} shared={planShared} />}
       {salary && (
         <>
           <SalaryStrip month={salary.month} figures={salary.figures} />

@@ -15,6 +15,9 @@ Mock-up (approved in principle 2026-12-05): https://claude.ai/artifact/6dNMnGChR
   time): migration, `src/lib/plan.ts` (rules), `src/server/plan.ts`, `/plan` page (PC month grid + phone week view +
   sheet), "Copy weekly offs", Settings "minimum on duty", Recent changes lines, tests `test/plan.test.ts`.
   **Live 2026-12-05** (`2ea586c`, migration `0015` applied first); owner checked it on screen: "checked. all good". Done.
+- 2026-12-06: owner asked to share the plan with chosen people (section 5b, MP9–MP12). **Built** as v0.103.0: "Can see
+  Month plan" tick on Staff → person, view only from today, no notes; migration `0017` (already applied on the shared copy
+  by the v0.102.0 migrate run). Next: deploy, then the owner ticks someone and checks their phone.
 
 ## 1. What it is
 
@@ -81,6 +84,23 @@ Attendance migration `0015_month_plan.sql`:
 
 **Notifications (N5+):** none proposed. The plan is something owner and Supervisor look at; an alert per box change
 would be noise. (Open point 6.3.)
+
+## 5b. Sharing the plan with chosen people (asked 2026-12-06; built v0.103.0)
+
+Owner 2026-12-06: "make it public, but only with specific people". This changes MP2 (owner + Supervisor only).
+
+| # | Decision | Why |
+|---|---|---|
+| MP9 | **A "Can see Month plan" tick per person on Staff → person** (owner only), next to the Field staff tick; untick any time; every change in Recent changes. The Month plan page shows "Shared with: …" with a link to Staff. Only people who already open Attendance (Plant staff, Office staff) can be ticked; owners and Supervisors already see it. | Owner picked "owner ticks people" over "everyone in Attendance" (not specific) and a new platform role (platform migration + Manage users change for one page), then asked for it "like enabling field staff": the owner already knows that tick. Keeping it inside Attendance needs no platform or SSO change. Mock-up: https://claude.ai/artifact/2K2gB5Lv3DxAt8nQv6BHWv |
+| MP9b | **Nobody is ticked at the start**, and the "Shared with: …" line on the Month plan page is **owner only**: ticked people (and Supervisors) never see who else it is shared with. | Owner 2026-12-06: "Anmol should not see this (if need, I will tick for him)": who has the plan stays the owner's business. |
+| MP10 | **View only.** Chosen people never change a box, a note or "Copy weekly offs". | Owner took the recommendation: weekly offs and leave stay decided by the owner and Supervisor. |
+| MP11 | **Plan ahead only:** today and later (W / L / H, On duty count). No past days (present / absent), no "Absent, not planned" box, no month before the current one. | Owner took the recommendation: past days are each person's attendance record, which only owner + Supervisor see. |
+| MP12 | Chosen people see W / L / H **without the note** (owner 2026-12-06: "no notes") ("Told on 3 Dec: sister's wedding"). | A leave note is often personal; the box letter is enough to plan around. |
+
+Access: new action `plan_shared_view`; `plan_view` / `plan_edit` unchanged. A person not ticked still gets "not found".
+**Database (approved 2026-12-06, "table ok"):** Attendance migration `0017_plan_shares.sql`: new table `plan_shares` (`tenant_id`, `id`,
+`user_id`, `shared` true / false, `entered_by`, `entered_at`), append-only, newest row per person wins; FORCE RLS,
+`attendance_app` SELECT + INSERT only. Platform and SSO token unchanged.
 
 ## 6. Open points
 

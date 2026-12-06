@@ -104,6 +104,18 @@ export const planDays = at.table("plan_days", {
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 
+/** Month plan shared with a person (migration 0017): the newest row per person wins; no row = not shared. Append-only. */
+export const planShares = at.table("plan_shares", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  userId: uuid("user_id").notNull(),
+  userName: text("user_name").notNull(),
+  shared: boolean("shared").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
 /** Staff order (migration 0016): the newest row is the plant's order of people; empty = A-Z. Append-only. */
 export const staffOrders = at.table("staff_orders", {
   id: uuid("id").primaryKey().defaultRandom(),

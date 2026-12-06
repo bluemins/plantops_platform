@@ -97,8 +97,8 @@ describe("the Claims tab", () => {
     await expect(ClaimsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404|NEXT_NOT_FOUND/);
     expect(await waitingClaims(p.owner)).toBe(2);
     expect(await waitingClaims(p.worker)).toBe(0);
-    expect(textOf(OwnerNav({ user: p.owner, current: "claims", claimsWaiting: 2 }))).toContain("Claims (2)");
-    expect(textOf(OwnerNav({ user: p.worker, current: "today" }))).not.toContain("Claims");
+    expect(textOf(await OwnerNav({ user: p.owner, current: "claims", claimsWaiting: 2 }))).toContain("Claims (2)");
+    expect(textOf(await OwnerNav({ user: p.worker, current: "today" }))).not.toContain("Claims");
     // a future month is 404
     expect((await refusal(() => claimsTab(p.owner, { month: addMonths(THIS, 1) }))).status).toBe(404);
   });

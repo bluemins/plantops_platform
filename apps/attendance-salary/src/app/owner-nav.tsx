@@ -1,4 +1,5 @@
 import { can, type Action } from "@/server/access";
+import { planAccess } from "@/server/plan";
 import type { AtUser } from "@/server/session";
 
 /** Each tab and the access-table action that shows it (the server checks the same action again on the page). */
@@ -22,8 +23,10 @@ type Tab = "today" | "desk" | "staff" | "plan" | "salary" | "claims" | "changes"
  * (owners keep the button under the board). `claimsWaiting` comes from the page; the number only shows when something
  * waits.
  */
-export function OwnerNav({ user, current, claimsWaiting = 0 }: { user: AtUser; current: Tab; claimsWaiting?: number }) {
+export async function OwnerNav({ user, current, claimsWaiting = 0 }: { user: AtUser; current: Tab; claimsWaiting?: number }) {
   const shown: [string, string, string][] = TABS.filter(([, , , action]) => can(user, action)).map(([id, href, label]) => [id, href, label]);
+  // Office staff the owner ticked "Can see Month plan" (migration 0017): the tab, view only
+  if (!can(user, "plan_view") && user.who.includes("office") && (await planAccess(user)) === "shared") shown.splice(shown.findIndex(([id]) => id === "staff") + 1, 0, ["plan", "/plan", "Month plan"]);
   // a Supervisor: the Office staff they mark and fix (owner, 2026-10-19)
   if (!can(user, "see_everyone") && can(user, "see_office_staff")) shown.push(["staff", "/staff", "Office staff"]);
   if (!user.isOwner && can(user, "see_own")) shown.push(["mine", "/my", "My attendance"]);

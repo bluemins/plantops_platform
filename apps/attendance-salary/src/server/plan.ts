@@ -3,7 +3,11 @@
 // show what happened, worked out with the calendar's own rules (src/lib/sessions.ts + lib/salary.ts dayStatuses), and
 // are compared with the plan. ONLY FOR PLANNING (owner): nothing here writes attendance, day marks, leave or salary.
 // Every change is a new row (append-only in the database); the newest row for a person and day is the plan.
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+//
+// Shared view (v0.103.0, migration 0017, owner 2026-12-06; docs/MONTH_PLAN_PHASE_PLAN.md section 5b): the owner ticks
+// "Can see Month plan" for chosen people on Staff → person. They get the plan from today on, view only, WITHOUT notes,
+// without days gone by and without the absence lists; nobody is ticked at the start. Cut on the server, not hidden.
+import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { istDay, istMonth, monthDays, validDay, validMonth, addMonths } from "@/lib/days";
 import {
@@ -21,7 +25,7 @@ import {
 } from "@/lib/plan";
 import { countedDates, dayStatuses, firstSalaryMonth, settingFor, type DayMark, type Holiday } from "@/lib/salary";
 import { workDays, type WorkDay } from "@/lib/sessions";
-import { requireAccess } from "./access";
+import { can, requireAccess } from "./access";
 import { audit } from "./audit";
 import { loadDayMarks } from "./day-marks";
 import { schema, withTenant, type AtTx } from "./db";
@@ -31,7 +35,28 @@ import { activeEmployees, loadMarks, type Person } from "./people";
 import { readSettings } from "./settings";
 import type { AtUser } from "./session";
 
-const { planDays, plantSettings, salarySettings } = schema;
+const { planDays, planShares, plantSettings, salarySettings } = schema;
+
+/** person -> shared now (the newest tick or untick); people never ticked are missing. */
+async function loadShares(tx: AtTx, tenantId: string, userId?: string): Promise<Map<string, boolean>> {
+  const rows = await tx
+    .select({ userId: planShares.userId, shared: planShares.shared })
+    .from(planShares)
+    .where(userId ? and(eq(planShares.tenantId, tenantId), eq(planShares.userId, userId)) : eq(planShares.tenantId, tenantId))
+    .orderBy(asc(planShares.createdAt), asc(planShares.id));
+  return new Map(rows.map((r) => [r.userId, r.shared]));
+}
+
+/**
+ * How this user may open the Month plan: "full" (owner, Supervisor, support: as before), "shared" (an employee or Office
+ * staff the owner ticked: today on, view only, no notes) or null ("not found").
+ */
+export async function planAccess(user: AtUser): Promise<"full" | "shared" | null> {
+  if (can(user, "plan_view")) return "full";
+  if (user.isSupport || !(user.who.includes("employee") || user.who.includes("office"))) return null;
+  const shares = await withTenant(user.tenantId, (tx) => loadShares(tx, user.tenantId, user.userId));
+  return shares.get(user.userId) ? "shared" : null;
+}
 
 interface PlanEntry {
   kind: PlanKind;
@@ -137,6 +162,10 @@ export interface MonthPlan {
   /** any box of this month can still be changed (today or later, within the plannable months) */
   anyEditable: boolean;
   platformDown: boolean;
+  /** a ticked person's view: only `dates` from today on, no notes, no days gone by, no lists (MP10-MP12) */
+  shared: boolean;
+  /** owners only: the active employees the plan is shared with now ("Shared with: …"); null for everyone else */
+  sharedWith: string[] | null;
 }
 
 /** The plant's minimum on duty (default 7; null = no warning). */
@@ -147,31 +176,38 @@ const minOf = (row: { minOnDuty: number | null } | null) => (row ? row.minOnDuty
  * (read-only). Months from January 2026 to this month + 2; anything else is 404.
  */
 export async function monthPlan(user: AtUser, month: string, now: Date = new Date()): Promise<MonthPlan> {
-  requireAccess(user, "plan_view");
+  const access = await planAccess(user);
+  if (!access) requireAccess(user, "plan_view"); // throws: "not found" for everyone else
+  const shared = access === "shared";
   const thisMonth = istMonth(now);
-  if (!validMonth(month) || month < PLAN_FIRST_MONTH || month > lastPlanMonth(thisMonth)) throw notFound("Not found");
+  // a ticked person: this month and the next 2 only (never a month gone by)
+  const firstMonth = shared ? thisMonth : PLAN_FIRST_MONTH;
+  if (!validMonth(month) || month < firstMonth || month > lastPlanMonth(thisMonth)) throw notFound("Not found");
   const today = istDay(now);
-  const dates = monthDays(month);
+  const dates = shared ? monthDays(month).filter((d) => d >= today) : monthDays(month);
   const from = dates[0]!;
   const to = dates.at(-1)!;
+  // days gone by are only loaded for the full view (a ticked person never gets them)
+  const withPast = !shared && from <= today;
   const staff = await activeEmployees(user.tenantId);
   const ids = staff.active.map((p) => p.userId);
-  const { plan, loaded, marks, holidays, settings, plantRow } = await withTenant(user.tenantId, async (tx) => ({
+  const { plan, loaded, marks, holidays, settings, plantRow, shares } = await withTenant(user.tenantId, async (tx) => ({
     plan: await loadPlan(tx, user.tenantId, from, to),
-    loaded: from <= today ? await loadMarks(tx, user.tenantId, from, to < today ? to : today) : new Map(),
-    marks: from <= today ? await loadDayMarks(tx, user.tenantId, from, to, ids) : new Map<string, Map<string, DayMark>>(),
-    holidays: await loadHolidays(tx, user.tenantId, from, to, ids),
-    settings: from <= today ? await tx.select().from(salarySettings).where(eq(salarySettings.tenantId, user.tenantId)) : [],
+    loaded: withPast ? await loadMarks(tx, user.tenantId, from, to < today ? to : today) : new Map(),
+    marks: withPast ? await loadDayMarks(tx, user.tenantId, from, to, ids) : new Map<string, Map<string, DayMark>>(),
+    holidays: withPast ? await loadHolidays(tx, user.tenantId, from, to, ids) : new Map(),
+    settings: withPast ? await tx.select().from(salarySettings).where(eq(salarySettings.tenantId, user.tenantId)) : [],
     plantRow: await readSettings(tx, user.tenantId),
+    shares: can(user, "plan_share") ? await loadShares(tx, user.tenantId) : null,
   }));
-  const planned = [...plan.entries()].some(([id, days]) => ids.includes(id) && days.size > 0);
-  const canEdit = user.who.includes("owner") || user.who.includes("supervisor");
+  const planned = !shared && [...plan.entries()].some(([id, days]) => ids.includes(id) && days.size > 0);
+  const canEdit = !shared && (user.who.includes("owner") || user.who.includes("supervisor"));
   const unplannedAbsences: MonthPlan["unplannedAbsences"] = [];
   const cameOnOff: MonthPlan["cameOnOff"] = [];
   const people = staff.active.map((p): PlanPerson => {
     const mine = plan.get(p.userId) ?? new Map<string, PlanEntry>();
     const l = loaded.get(p.userId);
-    const past = from <= today
+    const past = withPast
       ? pastDays(
           dates,
           today,
@@ -194,7 +230,8 @@ export async function monthPlan(user: AtUser, month: string, now: Date = new Dat
       const flag = status && d < today ? flagFor(kind, status, planned) : null;
       if (flag === "unplanned_absence") unplannedAbsences.push({ name: p.name, date: d });
       if (flag === "came_on_off") cameOnOff.push({ name: p.name, date: d });
-      cells[d] = { plan: kind, note: e?.note ?? null, past: status, flag, editable: canEdit && editableDay(d, today) };
+      // a ticked person never gets the note (MP12: often personal)
+      cells[d] = { plan: kind, note: shared ? null : (e?.note ?? null), past: status, flag, editable: canEdit && editableDay(d, today) };
     }
     return { ...p, cells, working, off };
   });
@@ -215,15 +252,17 @@ export async function monthPlan(user: AtUser, month: string, now: Date = new Dat
     dates,
     people,
     onDuty,
-    minOnDuty: minOf(plantRow),
+    minOnDuty: shared ? null : minOf(plantRow),
     planned,
     unplannedAbsences: unplannedAbsences.sort(byDate),
     cameOnOff: cameOnOff.sort(byDate),
-    prev: month > PLAN_FIRST_MONTH ? addMonths(month, -1) : null,
+    prev: month > firstMonth ? addMonths(month, -1) : null,
     next: month < lastPlanMonth(thisMonth) ? addMonths(month, 1) : null,
     canEdit,
     anyEditable: canEdit && dates.some((d) => editableDay(d, today)),
     platformDown: staff.platformDown,
+    shared,
+    sharedWith: shares ? staff.active.filter((p) => shares.get(p.userId)).map((p) => p.name) : null,
   };
 }
 
@@ -323,4 +362,30 @@ export async function saveMinOnDuty(user: AtUser, input: z.infer<typeof MinOnDut
 export async function minOnDutyFor(user: AtUser): Promise<number | null> {
   requireAccess(user, "view_settings");
   return minOf(await withTenant(user.tenantId, (tx) => readSettings(tx, user.tenantId)));
+}
+
+export const PlanShareInput = z.object({ user_id: z.uuid(), shared: z.boolean() });
+
+/**
+ * Owner: ticks or unticks "Can see Month plan" for one active employee (Plant staff) on Staff → person (migration 0017,
+ * owner 2026-12-06). Saving the same answer again saves nothing. One line in Recent changes per change.
+ */
+export async function setPlanShare(user: AtUser, input: z.infer<typeof PlanShareInput>) {
+  requireAccess(user, "plan_share");
+  const person = await planPerson(user, input.user_id);
+  return withTenant(user.tenantId, async (tx) => {
+    const was = (await loadShares(tx, user.tenantId, person.userId)).get(person.userId) ?? false;
+    if (was === input.shared) return { shared: was, changed: false };
+    await tx.insert(planShares).values({ tenantId: user.tenantId, userId: person.userId, userName: person.name.slice(0, 100), shared: input.shared, createdBy: user.userId, createdByName: user.name.slice(0, 100) });
+    await audit(tx, user, "plan.share", person.userId, { person: person.name, shared: input.shared });
+    return { shared: input.shared, changed: true };
+  });
+}
+
+/** For Staff → person (owner only): is the plan shared with this person; null when they aren't an active employee. */
+export async function planShareFor(user: AtUser, personId: string): Promise<boolean | null> {
+  if (!can(user, "plan_share")) return null;
+  const staff = await activeEmployees(user.tenantId);
+  if (!staff.active.some((p) => p.userId === personId)) return null;
+  return (await withTenant(user.tenantId, (tx) => loadShares(tx, user.tenantId, personId))).get(personId) ?? false;
 }

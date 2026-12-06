@@ -46,6 +46,9 @@ export type Action =
   // month plan (docs/MONTH_PLAN_PHASE_PLAN.md; owner 2026-12-05: owner + Supervisor only, planning only)
   | "plan_view" // the Month plan tab: everyone's plan ahead and present / absent for days gone by (support: read-only)
   | "plan_edit" // change a day of the plan, copy last month's weekly offs
+  // A person the owner ticked "Can see Month plan" (migration 0017, owner 2026-12-06) gets the plan from today on, view
+  // only, without notes: that is a per-person tick, not a capacity, so it is checked in src/server/plan.ts (planAccess).
+  | "plan_share" // the "Can see Month plan" tick on Staff → person; the "Shared with" line on the Month plan
   // staff order (migration 0016, owner 2026-12-06): one order of people for every Attendance list
   | "staff_order" // Staff → Arrange staff
 
@@ -79,6 +82,7 @@ export const ACCESS: Record<Action, readonly Capacity[]> = {
   field_fix: ["owner"],
   plan_view: ["owner", "supervisor", "support"],
   plan_edit: ["owner", "supervisor"],
+  plan_share: ["owner"],
   staff_order: ["owner"],
 };
 
@@ -108,7 +112,8 @@ export function requireAccess(user: Actor, action: Action) {
   // Office staff and Supervisors never learn that salary or claims pages exist
   if (SALARY_ACTIONS.includes(action) && !has(user, "owner") && (has(user, "office") || has(user, "supervisor"))) throw notFound();
   // the month plan is for owners and Supervisors only (owner 2026-12-05): nobody else learns it exists
-  if ((action === "plan_view" || action === "plan_edit") && !has(user, "owner") && !has(user, "supervisor")) throw notFound();
+  // (a person ticked "Can see Month plan" never reaches here for viewing: planAccess lets them read before this check)
+  if ((action === "plan_view" || action === "plan_edit" || action === "plan_share") && !has(user, "owner") && !has(user, "supervisor")) throw notFound();
   if (has(user, "owner") && action === "mark_for") throw forbidden("Owners use Fix on the person's day to add a time");
   if (has(user, "owner") && (action === "mark" || action === "see_own")) {
     throw forbidden("Owners don't mark attendance. Add Plant staff to yourself on Manage users to mark.");

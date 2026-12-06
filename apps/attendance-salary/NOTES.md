@@ -1011,3 +1011,17 @@ https://claude.ai/artifact/SWHFzV7sWp8gjQ4K1EoeUU.
   `user_ids uuid[]`; newest wins), FORCE RLS, SELECT + INSERT only. Platform and SSO token unchanged.
 - Code: `src/lib/staff-order.ts`, `loadStaffOrder` / `sortInPlantOrder` in `src/server/people.ts`,
   `src/server/staff-order.ts`, `src/app/staff/arrange/`. Tests `test/staff-order.test.ts`; guard tests updated.
+
+### 2026-12-06 — Month plan shared with chosen people (v0.103.0)
+Asked by the owner 2026-12-06 ("make it public, but only with specific people", "like enabling field staff"); decisions
+MP9–MP12 with reasons in `docs/MONTH_PLAN_PHASE_PLAN.md` section 5b; mock-up https://claude.ai/artifact/2K2gB5Lv3DxAt8nQv6BHWv.
+- **Staff → person → "Can see Month plan"** tick (owner only, access row `plan_share`; active Plant staff only, so an
+  Office-staff-only person can't be ticked: they aren't on the Staff list). Saves at once; nobody is ticked at the start.
+- A ticked person (Plant staff, or Office staff who are also Plant staff) gets a **Month plan** tab: this month from
+  today on and the next 2 months, **view only, no notes** (MP12), no days gone by, no absence lists, no minimum warning.
+  Cut on the server (`planAccess` / `monthPlan` in `src/server/plan.ts`), not hidden. Unticked = 404 again.
+- The Month plan page shows owners only "Shared with N people: …" (MP9b); Supervisors and ticked people never see it.
+- Migration `0017_plan_shares.sql` (approved): `plan_shares` append-only (newest row per person wins), FORCE RLS,
+  SELECT + INSERT. **Already applied on the shared copy on 2026-12-06** by the v0.102.0 deploy's migrate run (it applies
+  every file on disk); never edit 0017, a change goes in 0018. Recent changes `plan.share`.
+- `OwnerNav` is now async (one query for Office staff only). Tests `test/plan-share.test.ts`; guard tests updated.

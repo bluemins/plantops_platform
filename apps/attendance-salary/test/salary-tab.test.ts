@@ -189,11 +189,11 @@ describe("the checking panel's arithmetic", () => {
 });
 
 describe("the tabs", () => {
-  it("7. the owner and support have a Salary tab", () => {
+  it("7. the owner and support have a Salary tab", async () => {
     const { p } = plantData;
-    expect(textOf(OwnerNav({ user: p.owner, current: "salary" }))).toContain("Salary");
-    expect(textOf(OwnerNav({ user: p.support, current: "salary" }))).toContain("Salary");
-    expect(textOf(OwnerNav({ user: p.worker, current: "today" }))).not.toContain("Salary");
+    expect(textOf(await OwnerNav({ user: p.owner, current: "salary" }))).toContain("Salary");
+    expect(textOf(await OwnerNav({ user: p.support, current: "salary" }))).toContain("Salary");
+    expect(textOf(await OwnerNav({ user: p.worker, current: "today" }))).not.toContain("Salary");
   });
 });
 

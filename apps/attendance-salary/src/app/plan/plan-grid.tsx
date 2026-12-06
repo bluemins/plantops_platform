@@ -154,12 +154,17 @@ export function PlanGrid({ plan, prevLabel }: { plan: MonthPlan; prevLabel: stri
         <Key tone={PLAN_TONE.weekly_off} letter="W" text="Weekly off" />
         <Key tone={PLAN_TONE.leave} letter="L" text="Leave (told in advance)" />
         <Key tone={PLAN_TONE.holiday} letter="H" text="Holiday" />
-        <span className="text-slate-400">|</span>
-        <Key tone={PAST_TONE.present} letter="P" text="Came" />
-        <Key tone={PAST_TONE.short} letter="S" text="Short day" />
-        <Key tone={PAST_TONE.absent} letter="A" text="Absent" />
-        <Key tone={`${PAST_TONE.absent} ring-2 ring-red-700 ring-inset`} letter="A" text="Absent, not planned" />
-        <Key tone={`${PAST_TONE.present} ring-2 ring-blue-700 ring-inset`} letter="P" text="Came on a day off" />
+        {/* a ticked person sees no days gone by, so no keys for them */}
+        {!plan.shared && (
+          <>
+            <span className="text-slate-400">|</span>
+            <Key tone={PAST_TONE.present} letter="P" text="Came" />
+            <Key tone={PAST_TONE.short} letter="S" text="Short day" />
+            <Key tone={PAST_TONE.absent} letter="A" text="Absent" />
+            <Key tone={`${PAST_TONE.absent} ring-2 ring-red-700 ring-inset`} letter="A" text="Absent, not planned" />
+            <Key tone={`${PAST_TONE.present} ring-2 ring-blue-700 ring-inset`} letter="P" text="Came on a day off" />
+          </>
+        )}
       </div>
 
       {plan.anyEditable && (

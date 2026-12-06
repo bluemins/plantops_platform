@@ -131,12 +131,15 @@ export async function seedPlant(tenantId: string) {
   // staff order (migration 0016): the owner's arrangement
   const staffOrder = await one(`insert into attendance_salary.staff_orders (tenant_id, user_ids, created_by, created_by_name)
     values ('${tenantId}', array['${worker}']::uuid[], '${owner}', 'Sujata') returning id`);
-  return { staffOrder, planDay, worker, owner, scan, fix, cancel, outbox, setting, advance, correction, visibility, payment, undo, claim, decision, file, dayMark, holiday, fieldFile, fieldStart, fieldVisit, fieldCancel };
+  // month plan shared with the worker (migration 0017)
+  const planShare = await one(`insert into attendance_salary.plan_shares (tenant_id, user_id, user_name, shared, created_by, created_by_name)
+    values ('${tenantId}', '${worker}', 'Ramu', true, '${owner}', 'Sujata') returning id`);
+  return { planShare, staffOrder, planDay, worker, owner, scan, fix, cancel, outbox, setting, advance, correction, visibility, payment, undo, claim, decision, file, dayMark, holiday, fieldFile, fieldStart, fieldVisit, fieldCancel };
 }
 
 /** The tables in the attendance_salary schema (the guard tests compare against this list). */
 export const TABLES = [
-  "audit_log", "day_marks", "field_event_cancels", "field_event_files", "field_events", "notification_outbox", "person_holidays", "plan_days", "plant_settings", "punch_cancels", "punches",
+  "audit_log", "day_marks", "field_event_cancels", "field_event_files", "field_events", "notification_outbox", "person_holidays", "plan_days", "plan_shares", "plant_settings", "punch_cancels", "punches",
   "salary_advances", "salary_claim_decisions", "salary_claim_files", "salary_claims", "salary_payment_undos",
   "salary_payments", "salary_settings", "salary_visibility", "staff_orders", "support_views",
 ];
