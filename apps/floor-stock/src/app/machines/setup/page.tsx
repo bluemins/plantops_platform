@@ -17,7 +17,7 @@ export default async function MachineSetupPage() {
       <BackLink />
       <h1 className="text-2xl font-bold">Machine log list</h1>
       <p className="text-slate-600">
-        What you want to keep the change dates of. &quot;Change every&quot; is optional: leave it empty for no reminder. When an item is due, its line turns amber and you get one bell.
+        What you want to keep the change dates of. &quot;Change every&quot; is optional: leave it empty for no reminder. When an item is due, its line turns amber and {user.isOwner ? "you get" : "the owner gets"} one bell.
       </p>
       <MachineListEditor
         items={items.map((i) => ({ id: i.id, name: i.name, remind_days: i.remind_days, status: i.status }))}
