@@ -38,6 +38,7 @@ import { can, requireAccess } from "./access";
 import { audit } from "./audit";
 import { schema, withTenant, type OcTx } from "./db";
 import { badRequest, conflict, notFound } from "./http";
+import { refuseCancelIfFiled } from "./invoice";
 import { kit } from "./kit";
 import type { OcUser } from "./session";
 
@@ -542,6 +543,8 @@ export async function billDetail(user: OcUser, id: string) {
       notes: b.notes,
       salesperson: b.salesperson,
       gst_invoice_no: b.zohoGstInvoiceNo,
+      /** the PlantOps tax invoice number (GI1); null = not one */
+      invoice_no: b.invoiceNo,
       terms: b.terms,
       vehicle: b.vehicle,
       reference_no: b.referenceNo,
@@ -677,6 +680,7 @@ export async function cancelBill(user: OcUser, id: string, input: z.infer<typeof
     const [b] = await tx.select().from(bills).where(and(eq(bills.tenantId, user.tenantId), eq(bills.id, id))).for("update");
     if (!b) throw notFound("Bill not found");
     if (b.cancelledAt) throw conflict(`${b.number} is already cancelled.`);
+    await refuseCancelIfFiled(tx, user.tenantId, b);
     const reversed = await reverse(tx, user, { billId: id });
     await tx
       .update(bills)

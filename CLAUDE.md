@@ -2713,3 +2713,16 @@ plan"** (owner only; nobody ticked at the start). A ticked person (Plant staff) 
 no notes, no days gone by (cut on the server); only owners see "Shared with …". Attendance migration `0017_plan_shares.sql`
 (append-only, FORCE RLS; applied on the shared copy by the v0.102.0 run). Platform and SSO token unchanged. Tests:
 Attendance 557. Plan `docs/MONTH_PLAN_PHASE_PLAN.md` section 5b. **Owner next:** tick one person, check their phone.
+
+### 2026-12-08 — Sales: GST tax invoices made in PlantOps, GI1 (v0.104.0) — built, not deployed
+Owner 2026-12-08 ("instead of exporting the CSV for Zoho, create the GST invoice here"; plan + migration approved; mock-up
+https://claude.ai/artifact/MnUdE7ZG9DRSadFwFw8sKo). **Changes the 2026-11-06 decision** (PlantOps bill = statement only):
+once the owner sets the number series (Rates → GST invoices; continues Zoho: INV- / 1852 / 6 digits), every bill made
+with the GST tick gets the next invoice number on save (consecutive, never reused, ≤ 16 characters) and leaves the Zoho
+list. Two print / PDF formats from the owner's samples, **Standard** (Zoho INV-001850) and **Detailed** (Tally style),
+each with its own settings (bank, signature, footer; declaration / jurisdiction); uploaded signature. Cancelling refused
+once the month is marked filed. Sales migration `0034_gst_invoices.sql` (4 append-only tables + invoice columns on bills,
+FORCE RLS); platform branding answer gains the plant address (no platform migration). SSO token unchanged. Plan
+`docs/GST_INVOICE_PHASE_PLAN.md`; notes `apps/order-capture/NOTES.md`. Tests: Sales 1,793, platform business 42.
+**Deploy:** migration `0034`, then Sales, then the platform. **Next:** GI2 (Send on WhatsApp), GI3 credit notes (migration
+`0035`), GI4 GSTR-1 export + mark month filed.

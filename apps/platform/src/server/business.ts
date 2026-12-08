@@ -311,13 +311,13 @@ export const superUpdateSku = (admin: CurrentSuperAdmin, tenantId: string, skuId
 
 /**
  * Name, brand color and logo link a module uses to brand its screens, plus the customer support phone / hours (Order
- * Capture passes them to the WhatsApp bot), and the plant's GSTIN (Order Capture's GST bills). The SSO token never
+ * Capture passes them to the WhatsApp bot), the plant's GSTIN, address and phone (Sales' GST bills and tax invoices). The SSO token never
  * carries these.
  */
 export const getBranding = (tenantId: string) =>
   withTenant(tenantId, async (tx) => {
     const b = await readBusiness(tx, tenantId, `/api/m/tenants/${tenantId}/logo`);
-    return { tenant_id: tenantId, name: b.name, brand_color: b.brand_color, logo_url: b.logo_url, code: b.code, support_phone: b.support_phone, support_hours: b.support_hours, gstin: b.gstin };
+    return { tenant_id: tenantId, name: b.name, brand_color: b.brand_color, logo_url: b.logo_url, code: b.code, support_phone: b.support_phone, support_hours: b.support_hours, gstin: b.gstin, address: b.address, city: b.city, state: b.state, pincode: b.pincode, phone: b.phone };
   });
 
 export const getLogoForModule = (tenantId: string) => withTenant(tenantId, (tx) => readLogo(tx, tenantId));

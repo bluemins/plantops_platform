@@ -1,7 +1,7 @@
 # GST tax invoices made in PlantOps (no more Zoho CSV): phase plan
 
 Asked by the owner 2026-12-08: "Once the bill is made … instead of exporting the CSV for Zoho, I want to create the GST
-invoice here in PlantOps." Status: **complete plan for the owner's OK; migration `0034` to approve; nothing built.**
+invoice here in PlantOps." Status: **plan and migration `0034` approved by the owner 2026-12-08; GI1 built (v0.104.0, not deployed).**
 Mock-up (5 screens, updated 2026-12-08 to the owner's two samples): https://claude.ai/artifact/MnUdE7ZG9DRSadFwFw8sKo
 
 **This changes an earlier decision.** Before (owner, 2026-11-06 / 11-07, `docs/ZOHO_IMPORT_PHASE_PLAN.md`,
@@ -86,6 +86,19 @@ No platform migration. SSO token unchanged.
 3. **Bank details, jurisdiction town** for the Detailed format; and whether Standard also prints the bank details.
 4. **Signature:** upload the same signature image as on INV-001850 (recommended), or leave blank for a hand signature.
 5. **Who makes GST bills:** unchanged (owner, Order desk, Accounts).
+
+## 5b. Owner's answers (2026-12-08)
+- **Plan and migration `0034`: OK.**
+- **Last Zoho invoice is INV-001851**, so the owner sets the series to `INV-` / next number **1852** / 6 digits.
+  **Why:** PlantOps continues Zoho's run so the CA sees one unbroken series for the year.
+- **Credit notes: OK** (GI3). They get their own migration `0035` in GI3 (built when needed, so 0034 stays small).
+- **Each format has its own settings** ("configurable template wise"): bank details, signature on / off, footer per
+  format; declaration and jurisdiction for Detailed. **Why:** the two samples print different things; one shared set
+  would force one look on both.
+- **Signature: uploaded** (PNG / JPEG / WebP ≤ 1 MB, newest used, kept with Sales' files). **Why:** the owner wants the
+  printed invoice signed without a hand signature each time.
+- Built while making it: GI1 has **both** formats (the owner asked for "the two formats for now"), so GI2 keeps only
+  Send on WhatsApp.
 
 ## 6. Phases (each tested, released and tried by the owner before the next)
 - **GI1: invoice numbers + Standard format.** Migration `0034`; settings (series, format, bank, signature,

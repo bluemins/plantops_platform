@@ -95,6 +95,9 @@ const TABLE: [Action, boolean, boolean, boolean, boolean, boolean][] = [
   ["payables", true, false, false, false, true],
   // Find a bill (owner 2026-12-05): owner + Accounts (find-bill.test.ts); support reads; Order desk, plant staff, store keepers never
   ["find_bill", true, false, false, false, true],
+  ["invoice_settings", true, false, false, false, false],
+  ["invoice_settings_view", true, false, false, false, true],
+  ["invoice_print", true, false, false, false, true],
   // cash book (docs/CASHBOOK_PHASE_PLAN.md): owner + Accounts; support reads; Order desk, plant staff, store keepers nothing
   ["cash_view", true, false, false, false, true],
   ["cash_enter", true, false, false, false, false],
@@ -187,7 +190,7 @@ describe("the access table", () => {
 describe("Accounts", () => {
   const acc = ocUser(p.owner.tenantId, ["accounts"], "Kedar");
   const both = ocUser(p.owner.tenantId, ["order_desk", "accounts"], "Kedar");
-  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "pending_quantities", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "bill_edit", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "find_bill", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route", "places_suggest", "places_add"];
+  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "pending_quantities", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "bill_edit", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "find_bill", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route", "places_suggest", "places_add", "invoice_print"];
   it.each(TABLE)("%s: Accounts may only read orders and work on bills / payments", (action) => {
     expect(can(acc, action)).toBe(ACCOUNTS_MAY.includes(action));
   });
@@ -211,7 +214,7 @@ describe("Accounts", () => {
 describe("Marketing staff", () => {
   const t = p.owner.tenantId;
   const mkt = ocUser(t, ["marketing_staff"], "Mitu");
-  const MARKETING_MAY = ["view_customers", "customers", "account_view", "customer_details", "customer_comment", "location_view", "location_save", "brands_view", "map_view", "places_suggest", "places_add"];
+  const MARKETING_MAY = ["view_customers", "customers", "account_view", "customer_details", "customer_comment", "location_view", "location_save", "brands_view", "map_view", "places_suggest", "places_add", "invoice_print"];
   it("is marketing; owner and the order roles come first, and add Marketing staff's rights", () => {
     expect(whoFor(["marketing_staff"])).toBe("marketing");
     expect(whoFor(["marketing_staff", "plant_staff"])).toBe("marketing");

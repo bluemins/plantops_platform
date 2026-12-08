@@ -25,6 +25,7 @@ import { audit } from "./audit";
 import { schema, withTenant, type OcTx } from "./db";
 import { badRequest, conflict, notFound } from "./http";
 import { kit } from "./kit";
+import { nextInvoiceNo } from "./invoice";
 import { customerAdvances, istToday } from "./ledger";
 import type { OcUser } from "./session";
 
@@ -329,6 +330,9 @@ export async function makeBill(user: OcUser, raw: z.input<typeof MakeBillInput>)
     }
 
     const [{ next }] = (await tx.select({ next: sql<number>`coalesce(max(${bills.refNo}), 0)::int + 1` }).from(bills).where(eq(bills.tenantId, user.tenantId))) as [{ next: number }];
+    // a GST bill is the tax invoice (GI1): the next number of the plant's series, in this insert, under the bill lock;
+    // no series set yet = the old way (Bills → GST invoices to make → Zoho)
+    const invoice = input.needs_gst ? await nextInvoiceNo(tx, user.tenantId, billDate) : null;
     const [b] = await tx
       .insert(bills)
       .values({
@@ -363,7 +367,11 @@ export async function makeBill(user: OcUser, raw: z.input<typeof MakeBillInput>)
         billToAddress: billTo ? billToAddress(billTo) : null,
         gstTreatment: billTo?.treatment ?? null,
         taxInclusive: inclusive,
-        zohoGstInvoiceNo: input.zoho_gst_invoice_no || null,
+        zohoGstInvoiceNo: invoice ? null : input.zoho_gst_invoice_no || null,
+        invoiceNo: invoice?.no ?? null,
+        invoiceSeriesId: invoice?.seriesId ?? null,
+        invoiceSeq: invoice?.seq ?? null,
+        invoiceFy: invoice?.fy ?? null,
         createdBy: user.userId,
         createdByName: user.name,
       })
@@ -418,6 +426,7 @@ export async function makeBill(user: OcUser, raw: z.input<typeof MakeBillInput>)
     const advanceUsed = rupees(used.reduce((s, u) => s + u.amount, 0n));
     await audit(tx, user, "bill.make", b!.id, {
       number: b!.number,
+      ...(invoice ? { invoice_no: invoice.no } : {}),
       order: formatRef(o.refNo),
       customer: o.customerName,
       total: b!.total,
@@ -428,7 +437,7 @@ export async function makeBill(user: OcUser, raw: z.input<typeof MakeBillInput>)
       vehicle: b!.vehicle,
       advance_used: advanceUsed,
     });
-    return { id: b!.id, number: b!.number, total: b!.total, advance_used: advanceUsed };
+    return { id: b!.id, number: b!.number, invoice_no: invoice?.no ?? null, total: b!.total, advance_used: advanceUsed };
   });
 }
 
@@ -449,7 +458,7 @@ export async function gstQueue(user: OcUser) {
     const rows = await tx
       .select()
       .from(bills)
-      .where(and(eq(bills.tenantId, user.tenantId), eq(bills.needsGst, true), isNull(bills.cancelledAt)))
+      .where(and(eq(bills.tenantId, user.tenantId), eq(bills.needsGst, true), isNull(bills.cancelledAt), isNull(bills.invoiceNo)))
       .orderBy(desc(bills.billDate), desc(bills.refNo));
     const view = (b: (typeof rows)[number]) => ({
       id: b.id,
@@ -510,6 +519,8 @@ export async function zohoCsvRows(user: OcUser, which: "new" | "again") {
           eq(bills.needsGst, true),
           isNull(bills.cancelledAt),
           isNull(bills.zohoGstInvoiceNo),
+          // a PlantOps tax invoice (GI1) is already the GST invoice: never sent to Zoho
+          isNull(bills.invoiceNo),
           which === "new" ? isNull(bills.sentToZohoAt) : isNotNull(bills.sentToZohoAt),
         ),
       )

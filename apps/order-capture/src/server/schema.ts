@@ -1,6 +1,7 @@
 // Drizzle table definitions mirroring db/migrations/*.sql (the SQL files are the source of truth).
 // Money and rates are numeric in the database and strings here ("140.00"), so no paisa is lost to rounding.
 import type { BillTerms } from "@/lib/ledger";
+import type { InvoiceFormat } from "@/lib/invoice";
 import type { PaidFrom, PlGroup } from "@/lib/pl-groups";
 import { bigint, boolean, date, integer, jsonb, numeric, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
@@ -371,6 +372,11 @@ export const bills = oc.table("bills", {
   sentToZohoAt: ts("sent_to_zoho_at"),
   sentToZohoBy: uuid("sent_to_zoho_by"),
   sentToZohoByName: text("sent_to_zoho_by_name"),
+  /** GST tax invoice (0034, GI1): given in the bill's insert, never changed; null = not a PlantOps tax invoice */
+  invoiceNo: text("invoice_no"),
+  invoiceSeriesId: uuid("invoice_series_id"),
+  invoiceSeq: integer("invoice_seq"),
+  invoiceFy: text("invoice_fy"),
   zohoStatus: text("zoho_status"),
   zohoBalance: numeric("zoho_balance", { precision: 18, scale: 2 }),
   importId: uuid("import_id"),
@@ -412,6 +418,9 @@ export const billSettings = oc.table("bill_settings", {
   defaultNotes: text("default_notes"),
   /** Salesperson on every GST bill's row in the Zoho file (0022, B-26); null = each bill's own. */
   gstSalesperson: text("gst_salesperson"),
+  /** GST invoices (0034): the plant's default format and the business name printed (null = the plant's name) */
+  invoiceFormat: text("invoice_format").$type<InvoiceFormat>().notNull().default("standard"),
+  invoiceName: text("invoice_name"),
   updatedBy: uuid("updated_by").notNull(),
   updatedByName: text("updated_by_name").notNull(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
@@ -1174,5 +1183,58 @@ export const places = oc.table("places", {
   active: boolean("active").notNull().default(true),
   addedBy: uuid("added_by").notNull(),
   addedByName: text("added_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+// ---------- GST tax invoices (0034, GI1; docs/GST_INVOICE_PHASE_PLAN.md): append-only settings, the newest row wins ----------
+export const invoiceSeries = oc.table("invoice_series", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  kind: text("kind").$type<"invoice" | "credit_note">().notNull(),
+  prefix: text("prefix").notNull(),
+  nextNo: integer("next_no").notNull(),
+  digits: integer("digits").notNull(),
+  yearInNumber: boolean("year_in_number").notNull().default(false),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const invoiceFormatSettings = oc.table("invoice_format_settings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  format: text("format").$type<InvoiceFormat>().notNull(),
+  showBank: boolean("show_bank").notNull().default(false),
+  bankHolder: text("bank_holder"),
+  bankName: text("bank_name"),
+  bankAccount: text("bank_account"),
+  bankBranchIfsc: text("bank_branch_ifsc"),
+  declaration: text("declaration"),
+  jurisdiction: text("jurisdiction"),
+  showSignature: boolean("show_signature").notNull().default(true),
+  footer: text("footer"),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const invoiceSignatures = oc.table("invoice_signatures", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  storageKey: text("storage_key").notNull(),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const gstFiledMonths = oc.table("gst_filed_months", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  month: text("month").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });

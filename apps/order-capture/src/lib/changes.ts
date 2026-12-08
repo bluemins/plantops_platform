@@ -108,6 +108,18 @@ export function describeChange(action: string, details: Record<string, unknown>)
       const sp = c.salesperson ? ` (salesperson ${show(c.salesperson.from ?? "none")} → ${show(c.salesperson.to)})` : "";
       return `Bill ${show(details.number)} details changed for ${show(details.customer)}: ${Object.keys(label).filter((k) => c[k]).map((k) => label[k]).join(", ")}${sp}. Reason: ${show(details.reason)}`;
     }
+    case "invoice.series": {
+      const a = (details.after ?? {}) as Record<string, unknown>;
+      return `GST invoice numbers ${details.before ? "changed" : "set"}: prefix "${show(a.prefix)}", next invoice ${show(details.next_invoice)}${a.year_in_number ? " (year in the number)" : ""}`;
+    }
+    case "invoice.format":
+      return `GST invoice ${show(details.format)} format settings changed`;
+    case "invoice.defaults": {
+      const a = (details.after ?? {}) as Record<string, unknown>;
+      return `GST invoices: default format ${a.format === "detailed" ? "Detailed" : "Standard"}${a.name ? `, business name "${show(a.name)}"` : ""}`;
+    }
+    case "invoice.signature":
+      return "New signature picture uploaded for GST invoices";
     case "bill.link":
       return `Bill ${show(details.number)} linked to order ${show(details.order)} (${show(details.customer)}${details.bill_customer && details.bill_customer !== details.customer ? `; bill under ${show(details.bill_customer)}` : ""})`;
     case "bill.unlink":

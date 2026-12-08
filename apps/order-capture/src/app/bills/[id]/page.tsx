@@ -47,6 +47,16 @@ export default async function BillPage({ params }: { params: Params }) {
         {b.due_date ? ` · due ${day(b.due_date)}` : ""}{b.terms ? ` (${TERMS_LABEL[b.terms as BillTerms]})` : ""}
       </p>
 
+      {b.invoice_no && (
+        <Card className="space-y-2 border-2 border-(--brand)">
+          <p className="text-sm text-slate-600">Tax invoice{b.cancelled ? " (cancelled: the number stays used)" : ""}</p>
+          <p className="text-2xl font-bold">{b.invoice_no}</p>
+          <p className="text-xs text-slate-500">Given when the bill was saved. It can&apos;t be changed.</p>
+          {can(user, "invoice_print") && (
+            <a href={`/bills/${b.id}/invoice`} className="inline-flex min-h-11 items-center rounded-xl bg-(--brand) px-4 font-semibold text-(--brand-contrast) print:hidden">Print / PDF tax invoice</a>
+          )}
+        </Card>
+      )}
       <StatusBox status={story.status} total={b.total} paid={story.paid} due={b.due} settled={story.settled} promise={story.promise} />
       <div className="print:hidden"><Timeline title={b.order ? "From order to payment" : "From bill to payment"} steps={story.steps} /></div>
 
@@ -116,8 +126,8 @@ export default async function BillPage({ params }: { params: Params }) {
         </div>
         {b.notes && <p className="text-sm text-slate-600 whitespace-pre-line">{b.notes}</p>}
         <p className="text-xs text-slate-500">
-          A bill (statement of account), not a tax invoice.
-          {b.gst_invoice_no ? ` GST invoice in Zoho: ${b.gst_invoice_no}.` : b.gst ? (b.gst.sent_at ? ` GST invoice: sent to Zoho by ${b.gst.sent_by}, waiting for the INV no.` : " GST invoice: waiting in Bills → GST invoices to make.") : ""}
+          {b.invoice_no ? `This bill is tax invoice ${b.invoice_no}.` : "A bill (statement of account), not a tax invoice."}
+          {b.invoice_no ? "" : b.gst_invoice_no ? ` GST invoice in Zoho: ${b.gst_invoice_no}.` : b.gst ? (b.gst.sent_at ? ` GST invoice: sent to Zoho by ${b.gst.sent_by}, waiting for the INV no.` : " GST invoice: waiting in Bills → GST invoices to make.") : ""}
         </p>
         {b.private_note && can(user, "bill_make") && <p className="text-xs text-slate-500 print:hidden">Private note: {b.private_note}</p>}
       </Card>
@@ -126,7 +136,7 @@ export default async function BillPage({ params }: { params: Params }) {
         <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-700">Cancelled by {b.cancelled.by}: {b.cancelled.reason}</p>
       )}
       {editForm && <div className="print:hidden"><EditDetails key={`${editForm.bill.edits}`} form={editForm} /></div>}
-      {!b.cancelled && b.source === "plantops" && can(user, "bill_make") && (
+      {!b.cancelled && !b.invoice_no && b.source === "plantops" && can(user, "bill_make") && (
         <div className="print:hidden"><GstInvoice billId={b.id} value={b.gst_invoice_no} /></div>
       )}
       <div className="flex flex-wrap items-center gap-4 print:hidden">

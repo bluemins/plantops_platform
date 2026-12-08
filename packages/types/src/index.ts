@@ -354,6 +354,12 @@ export const TenantBranding = z.object({
   support_hours: z.string().nullable().optional(),
   /** Business details → the plant's GSTIN (v0.41.0; its first two digits = the plant's GST state); null until filled */
   gstin: z.string().nullable().optional(),
+  /** Business details → address, city, state, PIN code, phone (v0.104.0: Sales prints them on GST tax invoices) */
+  address: z.string().nullable().optional(),
+  city: z.string().nullable().optional(),
+  state: z.string().nullable().optional(),
+  pincode: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
 });
 export type TenantBranding = z.infer<typeof TenantBranding>;
 

@@ -35,6 +35,7 @@ export default async function RatesPage() {
       )}
       <BillSettingsCard value={billSettings} canEdit={can(user, "rates")} />
       <nav className="space-y-3" aria-label="More">
+        {can(user, "invoice_settings_view") && <LinkRow href="/rates/invoices" note="Invoice number, format, signature">GST invoices</LinkRow>}
         <LinkRow href="/customers">{can(user, "customer_upload") ? "Customers · upload a list" : "Customers"}</LinkRow>
         {can(user, "view_changes") && <LinkRow href="/changes">Recent changes</LinkRow>}
       </nav>

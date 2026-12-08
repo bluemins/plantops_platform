@@ -1287,3 +1287,20 @@ their place as text (no link column): bot, CSV, Drop, field day and reports unch
   `test/helpers.ts` / `append-only.test.ts`. Platform and SSO token unchanged.
 - **Owner after deploy:** Customers → Places → Start the list; switch off "Not set", "Unknown", "UNknown" and landmark
   entries (or merge them first).
+
+## 2026-12-08 — v0.104.0: GST tax invoices made in PlantOps (GI1)
+Plan `docs/GST_INVOICE_PHASE_PLAN.md` (owner OK 2026-12-08). Migration `0034_gst_invoices.sql` (approved): `invoice_series`,
+`invoice_format_settings`, `invoice_signatures`, `gst_filed_months` (FORCE RLS, SELECT + INSERT only); `bills` +
+`invoice_no` / `invoice_series_id` / `invoice_seq` / `invoice_fy` (set only in the insert; unique per plant; only on GST
+bills); `bill_settings` + `invoice_format`, `invoice_name` (column UPDATE).
+- **Number on save:** once the owner sets a series (Rates → GST invoices), every bill made with the GST tick gets the next
+  number inside Make bill's per-plant lock (consecutive under two saves at once, never reused after a cancel, ≤ 16
+  characters, optional financial year in the number). Such bills leave the Zoho list. No series = as before (Zoho CSV).
+- **Settings** (owner; support reads): series (the next number only goes up), default format, business name, signature
+  upload, each format's own bank / signature / footer (+ declaration, jurisdiction for Detailed).
+- **Print / PDF** `/bills/[id]/invoice?f=standard|detailed&copy=original|duplicate|triplicate`: Standard like Zoho's
+  INV-001850, Detailed like the Tally-style sample (HSN summary, tax in words). Owner, Accounts, Marketing staff, support.
+- **Cancel:** refused once the invoice's month is marked filed (409, "make a credit note"; marking filed comes in GI4).
+- Platform branding answer gains address / city / state / pincode / phone (types optional).
+Code `src/lib/invoice.ts`, `src/server/invoice.ts`, `src/app/rates/invoices/`, `src/app/bills/[id]/invoice/`.
+Tests: `test/invoice-lib.test.ts` (12), `test/gst-invoice.test.ts` (13) + access / guard tests. Sales 1,793 pass.
