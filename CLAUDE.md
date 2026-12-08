@@ -2714,7 +2714,7 @@ no notes, no days gone by (cut on the server); only owners see "Shared with …"
 (append-only, FORCE RLS; applied on the shared copy by the v0.102.0 run). Platform and SSO token unchanged. Tests:
 Attendance 557. Plan `docs/MONTH_PLAN_PHASE_PLAN.md` section 5b. **Owner next:** tick one person, check their phone.
 
-### 2026-12-08 — Sales: GST tax invoices made in PlantOps, GI1 (v0.104.0) — built, not deployed
+### 2026-12-08 — Sales: GST tax invoices made in PlantOps, GI1 (v0.104.0) — live 2026-12-08 (`46e6eee`)
 Owner 2026-12-08 ("instead of exporting the CSV for Zoho, create the GST invoice here"; plan + migration approved; mock-up
 https://claude.ai/artifact/MnUdE7ZG9DRSadFwFw8sKo). **Changes the 2026-11-06 decision** (PlantOps bill = statement only):
 once the owner sets the number series (Rates → GST invoices; continues Zoho: INV- / 1852 / 6 digits), every bill made
