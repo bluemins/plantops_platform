@@ -111,3 +111,43 @@ No platform migration. SSO token unchanged.
 - **GI3: credit notes.** CN series, form, print, ledger, statement / Receivables.
 - **GI4: GSTR-1.** Month page, checks, Excel + JSON, Mark month filed. Tests against a month of plant 001's bills,
   compared by the CA with what Zoho gave for an earlier month.
+
+## 7. GI4 in detail: GSTR-1 export + mark month filed (planned 2026-12-08, owner: "make both")
+**Why GI4 before GI2 / GI3 (recommended to the owner 2026-12-08, accepted):** from 8 Dec invoices are made in PlantOps, so
+the CA can't take December from Zoho alone; December's GSTR-1 is due 11 Jan 2027.
+
+**Page:** Sales → Bills → **GSTR-1** (`/bills/gstr1?m=2026-12`), one month at a time. Not under Reports, because Reports is
+owner-only and Accounts prepares the files for the CA.
+- **Status line:** Not filed / Filed on … by ….
+- **Where the month's invoices come from:** PlantOps invoices (first – last number, count, cancelled). Invoices made in
+  Zoho that month are *not* in the file (see decision Q1).
+- **The tables, each with count and taxable value:** B2B 4A (customer has a GSTIN, invoice-wise); B2CL 5 (no GSTIN,
+  other state, invoice over ₹1 lakh, invoice-wise); B2CS 7 (no GSTIN, the rest, one row per place of supply + rate);
+  CDNR 9B / CDNUR 9B (credit notes: empty until GI3); HSN summary 12 split **B2B / B2C** (since May 2025), one row per
+  HSN + rate with quantity and UQC; Documents issued 13 (the invoice series' first – last number, total, cancelled).
+- **Totals:** taxable, CGST, SGST, IGST, invoice value; must equal the bills.
+- **Checks before downloading** (amber, each opens the bills): a customer GSTIN that fails the check character; a line
+  without HSN; an invoice in the month with no place of supply; a gap in the invoice numbers; **bills without the GST
+  tick that month** (count and value: they are not in the file, see Q2).
+- **Download Excel:** the GST offline tool's workbook layout (sheets `b2b, sez, de`, `b2cl`, `b2cs`, `cdnr`, `cdnur`,
+  `hsn(b2b)`, `hsn(b2c)`, `docs`, with the tool's column headings), so the CA can open it or import it into the tool.
+- **Download JSON:** the portal / offline-tool JSON (`gstin`, `fp` = MMYYYY, `b2b`, `b2cl`, `b2cs`, `cdnr`, `cdnur`,
+  `hsn` with `hsn_b2b` / `hsn_b2c`, `doc_issue`). GSTN publishes no official schema: the first month the CA imports the
+  JSON into the offline tool before uploading; if it is refused, the Excel still works and I fix the JSON.
+- **UQC (unit) for the HSN table:** from the Rates unit, shown on the page: box → BOX, bottle → BTL, piece / pcs → PCS,
+  litre → LTR, everything else (jar, can) → NOS.
+- **Mark <month> as filed:** a confirm screen (type the month's name); writes `gst_filed_months` (table already live in
+  `0034`). From then on cancelling an invoice of that month is refused (already built in GI1); the page shows Filed.
+- **Who:** owner and Accounts see the page and download; **only the owner marks filed**; support reads (logged).
+- **No migration** (`gst_filed_months` exists). Platform and SSO token unchanged. Every download is audited.
+
+**Decisions for the owner (recommendation first):**
+- **Q1 December, half Zoho and half PlantOps:** PlantOps' file has only PlantOps invoices (INV-001852 on); the CA takes
+  Zoho's own GSTR-1 report for INV-…–001851 and combines the two once, for December only. **Why:** Zoho's invoices carry
+  Zoho's own date and amounts (the date is the day the CSV was imported), which PlantOps doesn't hold, so copying them
+  from the PlantOps bills could put a wrong date or amount in a legal return. From January everything is in PlantOps.
+- **Q2 bills without the GST tick:** left out of the file, shown as a count and value on the page; **the owner asks the
+  CA** how they should be reported. **Why:** that is a tax question (whether those sales are taxable B2C supplies that
+  belong in B2CS), not a software one; PlantOps must not guess.
+- **Q3 who:** owner + Accounts download, owner marks filed (recommended), or owner only.
+- **Q4 marking filed is final** (recommended; no migration), or with an Undo (needs a new table, migration `0035`).
