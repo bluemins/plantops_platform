@@ -1,7 +1,7 @@
 # GST tax invoices made in PlantOps (no more Zoho CSV): phase plan
 
 Asked by the owner 2026-12-08: "Once the bill is made … instead of exporting the CSV for Zoho, I want to create the GST
-invoice here in PlantOps." Status: **plan and migration `0034` approved by the owner 2026-12-08; GI1 built (v0.104.0, not deployed).**
+invoice here in PlantOps." Status: **plan and migration `0034` approved by the owner 2026-12-08; GI1 live (v0.104.0, 2026-12-08); GI4 GSTR-1 built (v0.105.0).**
 Mock-up (5 screens, updated 2026-12-08 to the owner's two samples): https://claude.ai/artifact/MnUdE7ZG9DRSadFwFw8sKo
 
 **This changes an earlier decision.** Before (owner, 2026-11-06 / 11-07, `docs/ZOHO_IMPORT_PHASE_PLAN.md`,
@@ -156,3 +156,5 @@ owner-only and Accounts prepares the files for the CA.
 report for 1–7 Dec once (Zoho's dates and amounts aren't in PlantOps). Q2 bills without the GST tick left out, shown on the
 page; the owner asks the CA. Q3 owner + Accounts download, only the owner marks filed, support reads. Q4 marking filed is
 final (confirm by typing the month), no migration. Mock-up screens 5–7: https://claude.ai/artifact/MnUdE7ZG9DRSadFwFw8sKo
+
+**Built 2026-12-08 as v0.105.0** (mock-up OK, "build it"): as planned above; no migration. Notes: `apps/order-capture/NOTES.md`.

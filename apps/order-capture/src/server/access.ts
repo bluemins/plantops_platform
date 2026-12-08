@@ -101,6 +101,8 @@ export type Action =
   | "invoice_settings" // GST invoices: number series, formats, signature (owner only; GI1, docs/GST_INVOICE_PHASE_PLAN.md)
   | "invoice_settings_view" // the same settings read-only (support)
   | "invoice_print" // print / PDF a GST tax invoice (whoever sees the bill's page)
+  | "gstr1_view" // GSTR-1 month page + Excel / JSON for the CA (GI4, owner 2026-12-08)
+  | "gstr1_file" // mark a month as filed with GST (owner only, final)
   | "find_bill" // "Find a bill": any sales or purchase bill by its number (owner 2026-12-05, docs/FIND_BILL_PHASE_PLAN.md)
   // Cash book (docs/CASHBOOK_PHASE_PLAN.md, owner 2026-11-10): the plant's petty cash
   | "cash_view" // the day sheet and the cash book (amounts)
@@ -196,6 +198,8 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   invoice_settings: ["owner"],
   invoice_settings_view: ["owner", "support"],
   invoice_print: ["owner", "accounts", "marketing", "support"],
+  gstr1_view: ["owner", "accounts", "support"],
+  gstr1_file: ["owner"],
   find_bill: ["owner", "accounts", "support"], // sales bills (ledger_view) + purchase bills (purchases_view): the same people
   cash_view: ["owner", "accounts", "support"],
   cash_enter: ["owner", "accounts"],

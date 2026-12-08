@@ -2726,3 +2726,13 @@ FORCE RLS); platform branding answer gains the plant address (no platform migrat
 `docs/GST_INVOICE_PHASE_PLAN.md`; notes `apps/order-capture/NOTES.md`. Tests: Sales 1,793, platform business 42.
 **Deploy:** migration `0034`, then Sales, then the platform. **Next:** GI2 (Send on WhatsApp), GI3 credit notes (migration
 `0035`), GI4 GSTR-1 export + mark month filed.
+
+### 2026-12-08 — Sales: GSTR-1 for the CA + Mark month filed, GI4 (v0.105.0) — built, not deployed
+Owner 2026-12-08 ("start GSTR-1, make both"; Q1–Q4 as recommended; mock-up screens 5–7 at
+https://claude.ai/artifact/MnUdE7ZG9DRSadFwFw8sKo OK). Sales → Bills → **GSTR-1** (owner + Accounts; support reads): one
+month's PlantOps tax invoices as B2B / B2CL / B2CS / HSN (B2B + B2C) / documents issued, totals, checks; **Excel** in the
+GST offline tool's layout and **JSON** for the portal; bills that went to Zoho and bills without the GST tick shown, not in
+the file (the CA adds Zoho's own report for 1–7 Dec; asks about the non-GST bills). **Mark month filed** (owner only, final,
+month over): that month's invoices can no longer be cancelled. No migration (`gst_filed_months` from `0034`); platform and
+SSO token unchanged. Plan `docs/GST_INVOICE_PHASE_PLAN.md` section 7; notes `apps/order-capture/NOTES.md`. Next: GI3 credit
+notes (migration `0035`), GI2 Send on WhatsApp.

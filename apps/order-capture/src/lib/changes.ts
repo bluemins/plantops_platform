@@ -118,6 +118,10 @@ export function describeChange(action: string, details: Record<string, unknown>)
       const a = (details.after ?? {}) as Record<string, unknown>;
       return `GST invoices: default format ${a.format === "detailed" ? "Detailed" : "Standard"}${a.name ? `, business name "${show(a.name)}"` : ""}`;
     }
+    case "gst.gstr1_download":
+      return `GSTR-1 for ${show(details.month)} downloaded (${details.kind === "json" ? "JSON" : "Excel"}, ${show(details.invoices)} invoices)`;
+    case "gst.filed":
+      return `${show(details.month)} marked as filed with GST (GSTR-1)`;
     case "invoice.signature":
       return "New signature picture uploaded for GST invoices";
     case "bill.link":

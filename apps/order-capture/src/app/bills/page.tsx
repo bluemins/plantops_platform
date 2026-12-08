@@ -50,6 +50,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
         <span className="border-b-2 border-(--brand) pb-1">Bills</span>
         <a href="/payments" className="pb-1 text-slate-600">Payments</a>
         <a href="/bills/gst" className="pb-1 text-slate-600">GST invoices to make{gstWaiting ? ` · ${gstWaiting}` : ""}</a>
+        {can(user, "gstr1_view") && <a href="/bills/gstr1" className="pb-1 text-slate-600">GSTR-1</a>}
         {can(user, "ledger_export") && <a href="/api/export/bills" className="ml-auto pb-1 text-(--brand)">CSV</a>}
       </nav>
 

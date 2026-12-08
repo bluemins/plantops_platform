@@ -1304,3 +1304,21 @@ bills); `bill_settings` + `invoice_format`, `invoice_name` (column UPDATE).
 - Platform branding answer gains address / city / state / pincode / phone (types optional).
 Code `src/lib/invoice.ts`, `src/server/invoice.ts`, `src/app/rates/invoices/`, `src/app/bills/[id]/invoice/`.
 Tests: `test/invoice-lib.test.ts` (12), `test/gst-invoice.test.ts` (13) + access / guard tests. Sales 1,793 pass.
+
+## 2026-12-08 — v0.105.0: GSTR-1 for the CA + Mark month filed (GI4)
+Plan `docs/GST_INVOICE_PHASE_PLAN.md` section 7 (owner's answers Q1–Q4 all as recommended; mock-up screens 5–7 OK, "build it").
+- **Sales → Bills → GSTR-1** (`/bills/gstr1?m=YYYY-MM`): owner, Accounts, support (logged). The month's PlantOps tax invoices
+  (by bill date) in B2B 4A, B2CL 5 (no GSTIN, other state, value over ₹1 lakh), B2CS 7 (by supply type + state + rate),
+  HSN 12 split B2B / B2C (Zoho's `002201` read as `2201`; UQC from the unit), documents issued 13 (per series, cancelled
+  counted). Cancelled invoices only in 13. Totals; checks (GSTIN check letter, HSN missing / not 4-6-8 digits, no place of
+  supply, gaps in the numbers); GST bills of the month that went to Zoho and bills without the GST tick are shown, not in
+  the file (owner Q1 / Q2).
+- **Downloads** `GET /api/bills/gstr1/file?m=&kind=xlsx|json`: the offline tool's eight sheets (headings on row 4) or the
+  portal JSON (`gstin`, `fp`, `b2b`, `b2cl`, `b2cs`, `hsn.hsn_b2b / hsn_b2c`, `doc_issue`; no empty arrays). Audited
+  `gst.gstr1_download`. Refused without the plant's GSTIN.
+- **Mark <month> as filed** `POST /api/bills/gstr1/filed` (owner only, the month must be over, type the month's name;
+  final, owner Q4): a `gst_filed_months` row (table from `0034`), audited `gst.filed`; cancelling that month's invoices is
+  then refused (GI1).
+- Access rows `gstr1_view` (owner, accounts, support), `gstr1_file` (owner). No migration; platform and SSO token unchanged.
+Code `src/lib/gstr1.ts` (pure), `src/server/gstr1.ts`, `src/app/bills/gstr1/`. Tests `test/gstr1-lib.test.ts` (11),
+`test/gstr1.test.ts` (9).
