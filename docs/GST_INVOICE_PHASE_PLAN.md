@@ -151,3 +151,8 @@ owner-only and Accounts prepares the files for the CA.
   belong in B2CS), not a software one; PlantOps must not guess.
 - **Q3 who:** owner + Accounts download, owner marks filed (recommended), or owner only.
 - **Q4 marking filed is final** (recommended; no migration), or with an Undo (needs a new table, migration `0035`).
+
+**Owner's answers (2026-12-08): all four as recommended.** Q1 December = PlantOps invoices only, the CA adds Zoho's own
+report for 1–7 Dec once (Zoho's dates and amounts aren't in PlantOps). Q2 bills without the GST tick left out, shown on the
+page; the owner asks the CA. Q3 owner + Accounts download, only the owner marks filed, support reads. Q4 marking filed is
+final (confirm by typing the month), no migration. Mock-up screens 5–7: https://claude.ai/artifact/MnUdE7ZG9DRSadFwFw8sKo
