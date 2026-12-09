@@ -14,6 +14,7 @@ Mock-up (3 phone screens, sample data): https://claude.ai/artifact/GYB1fP9daJL3a
 | 2026-12-09 | First real lead L-0001 (Manas, Bijepur, switched off) arrived 09:50 with its bell to 6 people; owner's two test orders from it cancelled, so it is back to Waiting | checked on the live copy |
 | 2026-12-09 | WL4 Sales v0.106.1: waiting leads shown in Sales → Customers, tag "Lead · no order yet" (decision L8; owner "build it now", the question's preview served as the mock-up) | built, not deployed |
 | — | WL3 (old Sheet import) | **dropped** by the owner (L5); Reports line later if wanted |
+| 2026-12-09 | Unfinished chats (section 4): owner asked "a person just sends Hi and stops: is it a lead, where is it tracked?"; plan + mock-up | **waiting for the owner** (U1–U8, migration) |
 
 ## 1. Why (what happened on 2026-12-09)
 
@@ -86,3 +87,68 @@ and build it").
 | L7 | Switched-off customer: show "Switch on and make order"? | **Yes, owner only** | Switching a customer on is an owner choice today |
 | L8 | (owner, 2026-12-09, after the first live lead) A lead that hasn't ordered: in the customer list? | **Show it in Sales → Customers with a "Lead · no order yet" tag and a "Leads" chip, without making it a customer**; Make order makes the customer | A real customer would let the bot take that number's next chat as a direct order (bot orders only for switched-on customers), and test chats / wrong numbers would fill the list, customer counts and reports. Shown-not-added gives the owner the same view with none of that |
 |    | **Owner (2026-12-09): as recommended.** ("if they do not order, they should also go to the customer list with a label: lead, not order yet") | | WL4 below; mock-up first |
+
+## 4. Unfinished chats (plan, 2026-12-09)
+
+Asked by the owner 2026-12-09: "a person just sends Hi and stops responding: what's the timeout, is it still a lead, where
+are we tracking it?" Mock-up (2 phone screens, sample data): https://claude.ai/artifact/XW4m4E29pubMsjb2pQYuLa
+
+### What happens today
+
+- The bot keeps each chat in Redis for **30 minutes after the last message** (`SESSION_TTL_SECONDS` in the bot's
+  `src/store.js`). Then the chat is gone; a new message starts again from the greeting.
+- A chat becomes a **lead** only when the customer has said YES to the summary and the order went to the Sheet (section
+  1's reasons). A chat that stops before YES, at any step, never reaches PlantOps.
+- The only trace is in the bot's Sheet: `Message_Logs` (every message) and `Sessions_Log` (one row per step; an unfinished
+  chat's last row stays `in_progress`, because nothing is written when Redis drops it). Build plan Insights A1 (drop-off
+  funnel) would read it; not built.
+
+### The design (mock-up screens 1–2)
+
+- **What counts as an unfinished chat:** a chat that started ordering (Hi, MENU or a product button) and had no message
+  for 30 minutes, without ending in an order, a lead, CANCEL, STOP or "talk to a person" (those already end the chat or
+  already alert staff). Reminder buttons, the "agree to reminders" question and the rating question are not ordering and
+  are left out.
+- **Sales → Leads gets a chip "Unfinished chats N"**, beside Waiting / Became order / Not interested / All. Each card:
+  the name and place if the customer is known (or typed them), the phone, **how far they got** (Said hi only / Picked
+  products / Giving name and address / At the summary, didn't say YES), what was in the basket so far (boxes, never
+  money), when they stopped. Buttons as for leads: **Make order**, Call, WhatsApp, **Not interested** (same reasons);
+  notes and History on its page.
+- **Came back by itself:** if the same phone becomes a lead or an order within 7 days, the card shows "Came back: O-0301"
+  and leaves the Unfinished list (worked out when the page opens, never stored; the leads' own rule L3).
+- **Kept apart from leads:** the "became orders" % on top counts real leads only; the Unfinished chip has its own line
+  ("12 unfinished chats this month, 3 came back").
+- **Bot side:** on every saved ordering step the bot also notes the phone and the time in Redis (a sorted list of open
+  chats + a copy of the step and basket, kept 3 h). A chat that ends normally is taken off that list. Every 5 minutes,
+  inside the bot itself (no new Railway service, no cron-job.org job), it takes the chats quiet for 30 minutes off the
+  list (one instance only, so never twice), writes `abandoned` in `Sessions_Log` (so the Sheet funnel is complete too)
+  and sends the chat to Sales through the existing `POST /api/bot/v1/leads`, reason `unfinished`, with the step reached.
+  Sales unreachable: one retry, then the Sheet row is the record (like leads). A bot restart loses nothing: the list is
+  in Redis.
+
+### How it is built
+
+- **Sales migration** (next free number, `0036`; GST credit notes move up one), **schema change: ask first**:
+  `whatsapp_leads.reason` also allows `unfinished`; new column `stage` (`hi` / `products` / `details` / `summary`), required
+  for `unfinished` and empty for every other reason. No new table: notes, Not interested, Make order and History work as
+  for leads. Still SELECT + INSERT only; existing rows unchanged.
+- **Sales:** the bot endpoint accepts `reason: "unfinished"` + `stage` (lines may be empty); chip, card and page; summary
+  numbers exclude unfinished; the Customers list (L8) does not show unfinished chats.
+- **Bot 3.7.0:** the open-chats list, the 5-minute sweep, `abandoned` in `Sessions_Log`, the send. `BOT_UNFINISHED=off`
+  switches the sending off without a deploy.
+- **Tests:** Sales: unfinished accepted with a stage and refused without, kept out of the conversion %, came back by an
+  order / a lead within 7 days, role access, plant isolation. Bot: a quiet chat sent once, a finished / cancelled /
+  handed-off chat never, two quiet chats of one phone in one day sent once, restart in the middle.
+
+### Decisions for the owner (my recommendation first)
+
+| # | Question | Recommended | Why |
+|---|---|---|---|
+| U1 | How long quiet before it counts as unfinished? | **30 minutes** (the bot's chat time today) | Same moment the bot forgets the chat; a later message starts fresh anyway |
+| U2 | Which chats? | **Every ordering chat, also "Hi" only** | "Hi" then silence is often someone who meant to order; tagging the step lets staff skip the weak ones |
+| U3 | Same phone several times a day? | **One card per phone per day** (the first unfinished chat; later ones that day are only in the Sheet) | Someone who says Hi three times should be one call, not three cards |
+| U4 | Where? | **Leads tab, own chip "Unfinished chats"**, not in the conversion % | Same people, same buttons; keeps the lead numbers honest |
+| U5 | Notification? | **Bell only, and only when they got past "Hi"** (picked products or further); "Hi" only = no bell, just the count | A product picked is real interest; a bell for every Hi would be noise and get muted |
+| U6 | Who sees them? | **Same as leads: owner, Order desk, Marketing staff** (support reads) | Same work; phones of people who aren't customers stay with these roles (L2) |
+| U7 | Known customer who stopped half-way? | **Included**, card shows "Customer: name, place" | A regular who stops at the summary is the easiest order to save |
+| U8 | Show them on Sales → Customers like waiting leads (L8)? | **No** | Many "Hi" chats are wrong numbers or curiosity; the Leads tab is enough |
