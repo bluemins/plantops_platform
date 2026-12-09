@@ -14,7 +14,7 @@ Mock-up (3 phone screens, sample data): https://claude.ai/artifact/GYB1fP9daJL3a
 | 2026-12-09 | First real lead L-0001 (Manas, Bijepur, switched off) arrived 09:50 with its bell to 6 people; owner's two test orders from it cancelled, so it is back to Waiting | checked on the live copy |
 | 2026-12-09 | WL4 Sales v0.106.1: waiting leads shown in Sales → Customers, tag "Lead · no order yet" (decision L8; owner "build it now", the question's preview served as the mock-up) | built, not deployed |
 | — | WL3 (old Sheet import) | **dropped** by the owner (L5); Reports line later if wanted |
-| 2026-12-09 | Unfinished chats (section 4): owner asked "a person just sends Hi and stops: is it a lead, where is it tracked?"; plan + mock-up | **Owner approved U1–U8** (U8 = listed under Customers → Never ordered, not made customers), U9 WhatsApp name = yes; **waiting** for the migration OK and mock-up screen 3 |
+| 2026-12-09 | Unfinished chats (section 4): owner asked "a person just sends Hi and stops: is it a lead, where is it tracked?"; plan + mock-up | **Owner approved U1–U8** (U8 = listed under Customers → Never ordered, not made customers), U9 WhatsApp name = yes; **migration `0036` approved, mock-up screen 3 approved** (2026-12-09). **Build in the next session (owner):** WU1 Sales v0.107.0 (migration `0036`: reason `unfinished`, `stage`, `profile_name`; endpoint; Unfinished chats chip + page; Customers → Never ordered replacing the v0.106.1 chip) then WU2 bot 3.7.0 (ProfileName, open-chats list, 5-min sweep, `abandoned` in Sessions_Log, `BOT_UNFINISHED`). Deploy: migration, Sales, bot. GST credit notes → `0037` |
 
 ## 1. Why (what happened on 2026-12-09)
 
@@ -128,7 +128,7 @@ are we tracking it?" Mock-up (3 phone screens, sample data; screen 3 = Customers
 
 ### How it is built
 
-- **Sales migration** (next free number, `0036`; GST credit notes move up one), **schema change: ask first**:
+- **Sales migration** `0036_unfinished_chats.sql` (**approved by the owner 2026-12-09**; GST credit notes move to `0037`):
   `whatsapp_leads.reason` also allows `unfinished`; new column `stage` (`hi` / `products` / `details` / `summary`), required
   for `unfinished` and empty for every other reason. No new table: notes, Not interested, Make order and History work as
   for leads. Also `profile_name` (the WhatsApp account name, U9; ≤ 100 characters, may be empty) for every lead and chat.
