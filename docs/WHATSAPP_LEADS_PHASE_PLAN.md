@@ -14,7 +14,7 @@ Mock-up (3 phone screens, sample data): https://claude.ai/artifact/GYB1fP9daJL3a
 | 2026-12-09 | First real lead L-0001 (Manas, Bijepur, switched off) arrived 09:50 with its bell to 6 people; owner's two test orders from it cancelled, so it is back to Waiting | checked on the live copy |
 | 2026-12-09 | WL4 Sales v0.106.1: waiting leads shown in Sales → Customers, tag "Lead · no order yet" (decision L8; owner "build it now", the question's preview served as the mock-up) | built, not deployed |
 | — | WL3 (old Sheet import) | **dropped** by the owner (L5); Reports line later if wanted |
-| 2026-12-09 | Unfinished chats (section 4): owner asked "a person just sends Hi and stops: is it a lead, where is it tracked?"; plan + mock-up | **waiting for the owner** (U1–U8, migration) |
+| 2026-12-09 | Unfinished chats (section 4): owner asked "a person just sends Hi and stops: is it a lead, where is it tracked?"; plan + mock-up | **Owner approved U1–U8** (U8 = listed under Customers → Never ordered, not made customers), U9 WhatsApp name = yes; **waiting** for the migration OK and mock-up screen 3 |
 
 ## 1. Why (what happened on 2026-12-09)
 
@@ -91,7 +91,7 @@ and build it").
 ## 4. Unfinished chats (plan, 2026-12-09)
 
 Asked by the owner 2026-12-09: "a person just sends Hi and stops responding: what's the timeout, is it still a lead, where
-are we tracking it?" Mock-up (2 phone screens, sample data): https://claude.ai/artifact/XW4m4E29pubMsjb2pQYuLa
+are we tracking it?" Mock-up (3 phone screens, sample data; screen 3 = Customers → Never ordered): https://claude.ai/artifact/XW4m4E29pubMsjb2pQYuLa
 
 ### What happens today
 
@@ -131,16 +131,19 @@ are we tracking it?" Mock-up (2 phone screens, sample data): https://claude.ai/a
 - **Sales migration** (next free number, `0036`; GST credit notes move up one), **schema change: ask first**:
   `whatsapp_leads.reason` also allows `unfinished`; new column `stage` (`hi` / `products` / `details` / `summary`), required
   for `unfinished` and empty for every other reason. No new table: notes, Not interested, Make order and History work as
-  for leads. Still SELECT + INSERT only; existing rows unchanged.
+  for leads. Also `profile_name` (the WhatsApp account name, U9; ≤ 100 characters, may be empty) for every lead and chat.
+  Still SELECT + INSERT only; existing rows unchanged.
 - **Sales:** the bot endpoint accepts `reason: "unfinished"` + `stage` (lines may be empty); chip, card and page; summary
-  numbers exclude unfinished; the Customers list (L8) does not show unfinished chats.
-- **Bot 3.7.0:** the open-chats list, the 5-minute sweep, `abandoned` in `Sessions_Log`, the send. `BOT_UNFINISHED=off`
+  numbers exclude unfinished; **Sales → Customers "Never ordered"** (U8, mock-up screen 3).
+- **Bot 3.7.0:** keeps Twilio's `ProfileName` with the chat and sends it with every lead and unfinished chat; the open-chats list, the 5-minute sweep, `abandoned` in `Sessions_Log`, the send. `BOT_UNFINISHED=off`
   switches the sending off without a deploy.
 - **Tests:** Sales: unfinished accepted with a stage and refused without, kept out of the conversion %, came back by an
   order / a lead within 7 days, role access, plant isolation. Bot: a quiet chat sent once, a finished / cancelled /
   handed-off chat never, two quiet chats of one phone in one day sent once, restart in the middle.
 
 ### Decisions for the owner (my recommendation first)
+
+**Answered 2026-12-09:** U1–U7 as recommended; U8 changed by the owner (below); U9 yes.
 
 | # | Question | Recommended | Why |
 |---|---|---|---|
@@ -152,3 +155,5 @@ are we tracking it?" Mock-up (2 phone screens, sample data): https://claude.ai/a
 | U6 | Who sees them? | **Same as leads: owner, Order desk, Marketing staff** (support reads) | Same work; phones of people who aren't customers stay with these roles (L2) |
 | U7 | Known customer who stopped half-way? | **Included**, card shows "Customer: name, place" | A regular who stops at the summary is the easiest order to save |
 | U8 | Show them on Sales → Customers like waiting leads (L8)? | **No** | Many "Hi" chats are wrong numbers or curiosity; the Leads tab is enough |
+|    | **Owner (2026-12-09): "the details of these customers I do not wish to lose; they go into Customers (who never ordered yet)".** Asked how: **listed, not made customers** (as recommended on the follow-up). | | Sales → Customers gets a **"Never ordered"** filter (replaces v0.106.1's "WhatsApp leads, no order yet"): every phone that sent a lead or an unfinished chat and has no order, kept for good, whatever its state (waiting, not interested, old); "Wrong number / test" ones only under Show switched-off. One row per phone: name (typed, else WhatsApp name, else "New number"), place, last contact, furthest step, boxes, 📞 / Make order. Not real customers until the first order (Make order makes the customer), because a real customer lets the bot take the next chat straight in as an order and test chats would fill counts and reports |
+| U9 | (owner, 2026-12-09) Keep the WhatsApp profile name? | **Yes** | **Owner: yes.** A "Hi"-only chat then has a name; the typed name still comes first. Kept for leads too |
