@@ -107,6 +107,9 @@ const TABLE: [Action, boolean, boolean, boolean, boolean, boolean][] = [
   ["cash_owner", true, false, false, false, false],
   // cash book C2: the 20 L import is owner only; posting a collection onto an account: owner + Accounts
   ["jar_import", true, false, false, false, false],
+  // WhatsApp leads (docs/WHATSAPP_LEADS_PHASE_PLAN.md, L2)
+  ["leads_view", true, true, false, false, true],
+  ["leads_work", true, true, false, false, false],
   ["collection_post", true, false, false, false, false],
   // Books F1 (D3): owner only; support reads
   ["books_view", true, false, false, false, true],
@@ -216,7 +219,7 @@ describe("Accounts", () => {
 describe("Marketing staff", () => {
   const t = p.owner.tenantId;
   const mkt = ocUser(t, ["marketing_staff"], "Mitu");
-  const MARKETING_MAY = ["view_customers", "customers", "account_view", "customer_details", "customer_comment", "location_view", "location_save", "brands_view", "map_view", "places_suggest", "places_add", "invoice_print"];
+  const MARKETING_MAY = ["view_customers", "customers", "account_view", "customer_details", "customer_comment", "location_view", "location_save", "brands_view", "map_view", "places_suggest", "places_add", "invoice_print", "leads_view", "leads_work"];
   it("is marketing; owner and the order roles come first, and add Marketing staff's rights", () => {
     expect(whoFor(["marketing_staff"])).toBe("marketing");
     expect(whoFor(["marketing_staff", "plant_staff"])).toBe("marketing");

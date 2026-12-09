@@ -35,6 +35,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       <Header user={user} plant={plant} />
       {can(user, "read") && <BackLink />}
       <h1 className="text-2xl font-bold">Customers</h1>
+      {can(user, "leads_view") && !can(user, "read") && (
+        <LinkRow href="/leads" note="WhatsApp chats that didn't become an order by themselves">
+          WhatsApp leads
+        </LinkRow>
+      )}
       {can(user, "map_view") && (
         <LinkRow href="/map" note="Every pinned shop on a map, and shops by place">
           🗺 Shop map

@@ -30,7 +30,7 @@ export default async function ToPostPage({ searchParams }: { searchParams: Searc
   return (
     <div className="space-y-4">
       <Header user={user} plant={plant} />
-      <SectionTabs books={can(user, "books_view")} current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />
+      <SectionTabs leads={can(user, "leads_view")} books={can(user, "books_view")} current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />
       <CashNav current="post" owner={can(user, "cash_owner")} toPost={list.waiting.count + credits.waiting.count} />
 
       <Card className="space-y-1">

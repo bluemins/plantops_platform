@@ -1,5 +1,8 @@
 // "Recent changes": audit rows in plain words for the owner ("Rates: 500ml unit box → case").
+import { NOT_REASON_TEXT } from "./leads";
 import { rateText } from "./rates";
+
+const NOT_INTERESTED: Record<string, string> = NOT_REASON_TEXT;
 
 type Change = { from: unknown; to: unknown };
 const show = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : String(v));
@@ -31,6 +34,14 @@ export function describeChange(action: string, details: Record<string, unknown>)
     }
     case "customer.add":
       return `Added customer ${show(details.name)}, ${show(details.place)} (${phone(details.phone)})${details.from === "call" ? " from a phone call" : ""}`;
+    case "lead.order":
+      return `WhatsApp lead ${show(details.ref)}: order ${show(details.order)} made from it`;
+    case "lead.note":
+      return `WhatsApp lead ${show(details.ref)}: note "${show(details.text)}"`;
+    case "lead.not_interested":
+      return `WhatsApp lead ${show(details.ref)}: not interested (${show(NOT_INTERESTED[String(details.reason)] ?? details.reason)}${details.text ? `: ${show(details.text)}` : ""})`;
+    case "lead.reopen":
+      return `WhatsApp lead ${show(details.ref)}: opened again`;
     case "place.start":
       return `Place list started with ${plural(details.count, "place")}`;
     case "place.add":

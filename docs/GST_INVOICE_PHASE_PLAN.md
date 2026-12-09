@@ -91,7 +91,7 @@ No platform migration. SSO token unchanged.
 - **Plan and migration `0034`: OK.**
 - **Last Zoho invoice is INV-001851**, so the owner sets the series to `INV-` / next number **1852** / 6 digits.
   **Why:** PlantOps continues Zoho's run so the CA sees one unbroken series for the year.
-- **Credit notes: OK** (GI3). They get their own migration `0035` in GI3 (built when needed, so 0034 stays small).
+- **Credit notes: OK** (GI3). They get their own migration `0036` in GI3 (`0035` went to WhatsApp leads, 2026-12-09) (built when needed, so 0034 stays small).
 - **Each format has its own settings** ("configurable template wise"): bank details, signature on / off, footer per
   format; declaration and jurisdiction for Detailed. **Why:** the two samples print different things; one shared set
   would force one look on both.

@@ -49,7 +49,7 @@ export default async function Gstr1Page({ searchParams }: { searchParams: Search
   return (
     <div className="space-y-4">
       <Header user={user} plant={plant} />
-      <SectionTabs books={can(user, "books_view")} current="bills" waiting={waiting} bills purchases={can(user, "purchases_view")} calls={can(user, "calls_view")} cash={can(user, "cash_view")} />
+      <SectionTabs leads={can(user, "leads_view")} books={can(user, "books_view")} current="bills" waiting={waiting} bills purchases={can(user, "purchases_view")} calls={can(user, "calls_view")} cash={can(user, "cash_view")} />
       <a href="/bills" className="text-sm text-(--brand)">← Bills</a>
       <h1 className="text-2xl font-bold">GSTR-1 for your CA</h1>
       <nav aria-label="Month" className="flex flex-wrap gap-2">

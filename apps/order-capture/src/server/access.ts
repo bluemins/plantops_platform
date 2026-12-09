@@ -41,6 +41,8 @@ export type Action =
   | "calls_numbers" // the owner's calls numbers page
   | "view_ignored" // the "Not an order number" list (its labels can be private)
   | "calls_ignore" // add / remove a number on that list
+  | "leads_view" // WhatsApp leads: the Leads tab and a lead's page, no amounts (owner 2026-12-09; support reads)
+  | "leads_work" // a note on a lead, Not interested, Open again (Make order itself is `enter`)
   | "zoho_import" // bring Zoho's contacts, invoices and payments into the sales ledger (docs/ZOHO_IMPORT_PHASE_PLAN.md)
   | "zoho_match" // the Match screen: link Zoho contacts to customers, or add them as customers
   | "ledger_view" // the Bills section: the plant's Bills / Payments lists, GST invoices to make (amounts)
@@ -141,6 +143,8 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   calls_numbers: ["owner", "support"],
   view_ignored: ["owner", "support"],
   calls_ignore: ["owner"],
+  leads_view: ["owner", "desk", "marketing", "support"], // L2 (owner, 2026-12-09)
+  leads_work: ["owner", "desk", "marketing"],
   zoho_import: ["owner"],
   zoho_match: ["owner"],
   ledger_view: ["owner", "accounts", "support"],

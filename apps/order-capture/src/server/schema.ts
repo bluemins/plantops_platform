@@ -1238,3 +1238,38 @@ export const gstFiledMonths = oc.table("gst_filed_months", {
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
+
+// ---------- WhatsApp leads (0035, docs/WHATSAPP_LEADS_PHASE_PLAN.md) ----------
+export type LeadReason = "new_number" | "switched_off" | "product_not_offered" | "over_limit" | "sales_unreachable" | "ordering_off" | "other";
+export type LeadLine = { code: string; label: string; quantity: number };
+/** A chat the WhatsApp bot couldn't turn into an order. Append-only. */
+export const whatsappLeads = oc.table("whatsapp_leads", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  refNo: integer("ref_no").notNull(),
+  keyId: uuid("key_id").notNull(),
+  leadKey: text("lead_key").notNull(),
+  phone: text("phone").notNull(),
+  name: text("name"),
+  address: text("address"),
+  lines: jsonb("lines").$type<LeadLine[]>().notNull(),
+  reason: text("reason").$type<LeadReason>().notNull(),
+  chattedAt: ts("chatted_at").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export type LeadEventKind = "note" | "order" | "not_interested" | "reopen";
+export type LeadNotReason = "price" | "area" | "wrong_number" | "elsewhere" | "other";
+/** What staff did with a lead. Append-only. */
+export const leadEvents = oc.table("lead_events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  leadId: uuid("lead_id").notNull(),
+  kind: text("kind").$type<LeadEventKind>().notNull(),
+  orderId: uuid("order_id"),
+  reason: text("reason").$type<LeadNotReason>(),
+  text: text("text"),
+  byUser: uuid("by_user").notNull(),
+  byName: text("by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});

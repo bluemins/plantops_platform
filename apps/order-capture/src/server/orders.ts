@@ -29,6 +29,7 @@ import { badRequest, conflict, HttpError } from "./http";
 import { activeProducts, effectiveRates } from "./rates";
 import type { OcUser } from "./session";
 import { savedBrands } from "./customer-brands";
+import { linkLeadOrder } from "./lead-link";
 import { writtenOffBy } from "./ledger";
 
 const { customers, orders, orderLines, orderEvents } = schema;
@@ -72,6 +73,8 @@ export const OrderInput = z.object({
     .refine((n) => n === null || n.length <= NOTE_MAX, `A note has at most ${NOTE_MAX} characters`),
   /** a free box the shop asked for with Drop points, to go with this order */
   reward_id: z.uuid().optional(),
+  /** Make order from a WhatsApp lead: the lead then shows "Became O-…" (docs/WHATSAPP_LEADS_PHASE_PLAN.md) */
+  lead_id: z.uuid().optional(),
 });
 
 export interface SavedOrder {
@@ -203,15 +206,19 @@ export async function createOrder(user: OcUser, input: z.infer<typeof OrderInput
     products,
     lines: input.lines,
     note: input.note,
-    // a free box asked with Drop points goes with the order, in the same transaction (never as an order line)
-    saved: input.reward_id
-      ? async (tx, order) => {
-          requireAccess(user, "drop_rewards");
-          const done = await attachReward(tx, user, input.reward_id!, order.id);
-          await audit(tx, user, "drop.reward_add", input.reward_id!, { name: done.shop, reward: done.label, order: done.ref });
-          order.rewards.push({ label: done.label });
-        }
-      : undefined,
+    // a free box asked with Drop points, and the WhatsApp lead it was made from, go with the order in the same transaction
+    saved:
+      input.reward_id || input.lead_id
+        ? async (tx, order) => {
+            if (input.reward_id) {
+              requireAccess(user, "drop_rewards");
+              const done = await attachReward(tx, user, input.reward_id, order.id);
+              await audit(tx, user, "drop.reward_add", input.reward_id, { name: done.shop, reward: done.label, order: done.ref });
+              order.rewards.push({ label: done.label });
+            }
+            if (input.lead_id) await linkLeadOrder(tx, user, input.lead_id, order);
+          }
+        : undefined,
     // the customer: found by phone (used as is), or new with this order
     customer: async (tx, next) => {
       const found = await findByPhone(tx, user.tenantId, phone);

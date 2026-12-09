@@ -191,7 +191,7 @@ export async function checkPlant(key: Pick<BotKey, "tenant_id">) {
   if (!plan.enabled_modules.includes("order_capture")) throw new BotError(403, "module_off", "Order Capture is switched off for this plant");
 }
 
-async function botAudit(tx: OcTx, key: BotKey, action: string, target: string | null, details: Record<string, unknown>) {
+export async function botAudit(tx: OcTx, key: BotKey, action: string, target: string | null, details: Record<string, unknown>) {
   await tx.insert(schema.auditLog).values({ tenantId: key.tenant_id, actor: `whatsapp-bot:${key.id}`, action, target, details: { by: "WhatsApp", ...details } });
 }
 

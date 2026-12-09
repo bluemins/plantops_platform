@@ -34,7 +34,7 @@ export default async function BooksPageView({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-4">
       <Header user={user} plant={plant} />
-      <SectionTabs books current="books" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash={can(user, "cash_view")} calls={can(user, "calls_view")} />
+      <SectionTabs leads={can(user, "leads_view")} books current="books" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash={can(user, "cash_view")} calls={can(user, "calls_view")} />
       <BooksNav current="books" />
 
       <section className={card}>

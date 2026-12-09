@@ -8,6 +8,7 @@ import { api } from "@/lib/api";
 import { money } from "@/lib/money";
 import { NOTE_MAX } from "@/lib/note";
 import { NAME_MAX, PLACE_MAX } from "@/lib/upload";
+import type { LeadPrefill } from "@/server/leads";
 import type { OrderCopy } from "@/server/order-copy";
 import type { SavedOrder } from "@/server/orders";
 import type { RateView } from "@/server/rates";
@@ -48,7 +49,7 @@ function startRate(skuId: string, products: RateView[], found: Lookup | null) {
 }
 
 /** "Order again": the copied lines start with an empty rate; the customer lookup then gives them today's rate. */
-const copiedLines = (copy: OrderCopy | null | undefined): EditLine[] =>
+const copiedLines = (copy: { lines: { sku_id: string; quantity: number }[] } | null | undefined): EditLine[] =>
   copy ? copy.lines.map((l) => ({ sku_id: l.sku_id, quantity: String(l.quantity), rate: "", edited: false })) : [];
 
 export function OrderForm({
@@ -56,24 +57,30 @@ export function OrderForm({
   ownerNotified,
   copy,
   copyFailed,
+  lead,
+  leadFailed,
 }: {
   products: RateView[];
   ownerNotified: boolean;
   /** "Order again" from an old order (`?from=`); only the note "Copied from O-0123" is put in the note box */
   copy?: OrderCopy | null;
   copyFailed?: boolean;
+  /** Make order from a WhatsApp lead (`?lead=`): its phone, name, place, boxes and a note */
+  lead?: LeadPrefill | null;
+  leadFailed?: boolean;
 }) {
   const [key, setKey] = useState(newKey);
   const [from, setFrom] = useState(copy ?? null);
-  const [phone, setPhone] = useState(copy ? spaced(copy.phone) : "");
+  const [fromLead, setFromLead] = useState(lead ?? null);
+  const [phone, setPhone] = useState(copy ? spaced(copy.phone) : lead ? spaced(lead.phone) : "");
   const [found, setFound] = useState<Lookup | null>(null);
   const [looking, setLooking] = useState(false);
-  const [name, setName] = useState("");
-  const placeBox = usePlaceBox(); // the new customer's place: suggested from the place list, asks once (G4 step 2)
+  const [name, setName] = useState(lead?.name ?? "");
+  const placeBox = usePlaceBox(lead?.place ?? ""); // the new customer's place: suggested from the place list, asks once (G4 step 2)
   const place = placeBox.value;
   const setPlace = placeBox.setValue;
-  const [lines, setLines] = useState<EditLine[]>(() => copiedLines(copy));
-  const [note, setNote] = useState(copy ? `Copied from ${copy.from_ref}` : "");
+  const [lines, setLines] = useState<EditLine[]>(() => copiedLines(copy ?? lead));
+  const [note, setNote] = useState(copy ? `Copied from ${copy.from_ref}` : (lead?.note ?? ""));
   const [addReward, setAddReward] = useState(true);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -170,6 +177,7 @@ export function OrderForm({
       lines: linesBody(lines),
       ...(note.trim() ? { note } : {}),
       ...(found?.reward_asked && addReward ? { reward_id: found.reward_asked.id } : {}),
+      ...(fromLead ? { lead_id: fromLead.id } : {}),
     };
     const r = await api<SavedOrder>("/api/orders", { body }).catch(() => null);
     setBusy(false);
@@ -181,6 +189,7 @@ export function OrderForm({
   function again() {
     setKey(newKey());
     setFrom(null);
+    setFromLead(null);
     setPhone("");
     setFound(null);
     asked.current = "";
@@ -208,6 +217,18 @@ export function OrderForm({
           <p>Rates are today&apos;s rates. Check the quantities, then Save. It gets its own new order number.</p>
           {from.skipped.length > 0 && <p className="font-semibold text-amber-900">Not copied: {from.skipped.join(", ")}</p>}
         </div>
+      )}
+      {fromLead && (
+        <div className="space-y-1 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3 text-sm text-indigo-950">
+          <p className="font-bold">
+            From WhatsApp lead {fromLead.ref} ({fromLead.when})
+          </p>
+          <p>Check the boxes with the customer, then Save. The lead then shows this order.</p>
+          {fromLead.skipped.length > 0 && <p className="font-semibold text-amber-900">Not filled in (not a product here): {fromLead.skipped.join(", ")}</p>}
+        </div>
+      )}
+      {leadFailed && !fromLead && !saved && (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">That WhatsApp lead was not found. Enter the order here.</p>
       )}
       {copyFailed && !from && !saved && (
         <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">That order can&apos;t be copied (cancelled or not found). Enter the order here.</p>

@@ -8,7 +8,10 @@ Mock-up (3 phone screens, sample data): https://claude.ai/artifact/GYB1fP9daJL3a
 | Date | Step | State |
 |---|---|---|
 | 2026-12-09 | Bot 3.5.4: no more "Address: undefined" (a Sheet customer without a name or address is asked for it) | built, tagged `3.5.4` (`e767784`), **not live**: deploy on the owner's word |
-| 2026-12-09 | Plan + mock-up | **waiting for the owner's answers to L1–L7** (section 3) |
+| 2026-12-09 | Plan + mock-up | **answered by the owner** (section 3): L5 = start from today, no Sheet import; the rest as recommended; migration approved |
+| 2026-12-09 | WL1 Sales v0.106.0: migration `0035_whatsapp_leads.sql`, bot endpoint, Leads tab, lead page, Make order pre-fill, conversion, bell | built, Sales tests pass, `next build` passes; **not deployed** |
+| 2026-12-09 | WL2 bot 3.6.0: copies each Sheet lead to Sales with its reason | built, 110 bot tests pass, tagged `3.6.0` (`64108fa`); **not live** (needs Sales v0.106.0 first) |
+| — | WL3 (old Sheet import) | **dropped** by the owner (L5); Reports line later if wanted |
 
 ## 1. Why (what happened on 2026-12-09)
 
@@ -44,14 +47,16 @@ A chat becomes a lead when:
 
 ### How it is built
 
-- **Sales migration** (next free number, about `0036`; **schema change: needs the owner's OK**): `whatsapp_leads` (plant,
+- **Sales migration** `0035_whatsapp_leads.sql` (approved by the owner 2026-12-09; GST credit notes move to `0036`): `whatsapp_leads` (plant,
   L-number, the bot's lead id `ORD-…` unique per plant, phone, name, address, the boxes, reason, time) and
   `lead_events` (note / order / not interested / reopened, with who and when). FORCE RLS, `order_app` SELECT + INSERT
   only, nothing deleted (like `call_events`).
 - **Bot API:** `POST /api/bot/v1/leads` with the existing bot key; same lead id again = the same lead; checks the phone,
   lengths and the size codes. Audit row `bot.lead`.
-- **Bot 3.6.0:** after writing the Sheet row, sends the lead to Sales; if Sales can't be reached, it keeps it in Redis
-  and tries again (by the same id). The bot already knows the reason, so it sends it.
+- **Bot 3.6.0:** after writing the Sheet row, sends the lead to Sales in the background (the reply never waits); if
+  Sales can't be reached it tries once more, then gives up: the Sheet row stays the record (built simpler than first
+  planned: no Redis queue). The reason is worked out by asking Sales about the phone again (new number / switched off /
+  size not offered / ordering off / Sales unreachable).
 - **Old Sheet leads (optional):** the owner downloads the Sheet's Orders tab as CSV and imports it once (owner only;
   rows marked `lead`, same id = skipped). That gives conversion numbers from 13 Sep.
 
@@ -64,6 +69,9 @@ A chat becomes a lead when:
 
 ## 3. Decisions for the owner (my recommendation first)
 
+**Answered 2026-12-09:** L1–L4, L6, L7 as recommended; L5 no import (start from today); migration approved ("go ahead
+and build it").
+
 | # | Question | Recommended | Why |
 |---|---|---|---|
 | L1 | Where do leads live? | A **Leads** tab in Sales next to Calls | Same people work calls and leads; no new service or cost |
@@ -71,5 +79,6 @@ A chat becomes a lead when:
 | L3 | When does a lead count as "became order"? | An order for that phone **within 7 days** (Make order or typed by hand) | Staff often call back and type the order themselves; 7 days covers a call-back without counting the next month's normal order |
 | L4 | Bell for each new lead? | **Yes, phone + bell**, owners + people ticked for Sales alerts | A lead goes cold in hours; today nobody is told |
 | L5 | Import the old Sheet leads? | **Yes, once** (CSV from the Sheet) | Gives the conversion rate since 13 Sep straight away |
+|    | **Owner (2026-12-09): No.** "Start from today, no need to import older data." | | Effect: the conversion numbers start empty and grow from the deploy day |
 | L6 | Keep writing leads to the Sheet? | **Yes for now**; stop after a month of Sales leads working | A safety net while it is new |
 | L7 | Switched-off customer: show "Switch on and make order"? | **Yes, owner only** | Switching a customer on is an owner choice today |

@@ -63,12 +63,12 @@ export function LinkRow({ href, children, note }: { href: string; children: Reac
  * "Orders | Bills | Calls" under the header for people who use more than one (owner, Order desk, support); Bills needs
  * the ledger (amounts), Calls the Calls tab; Calls shows the waiting count.
  */
-type Section = "orders" | "bills" | "purchases" | "cash" | "books" | "calls";
+type Section = "orders" | "bills" | "purchases" | "cash" | "books" | "calls" | "leads";
 const SHOW_CALLS_TAB = false;
 const COLS: Record<number, string> = { 2: "grid-cols-2", 3: "grid-cols-3", 4: "grid-cols-4", 5: "grid-cols-5", 6: "grid-cols-6" };
 
 /** Orders | Bills | Purchases | Cash | Books | Calls, as the person's rights allow (purchases, cash: owner, Accounts, support; Books: owner, support). */
-export function SectionTabs({ current, waiting, bills = false, purchases = false, cash = false, books = false, calls = true }: { current: Section; waiting: number; bills?: boolean; purchases?: boolean; cash?: boolean; books?: boolean; calls?: boolean }) {
+export function SectionTabs({ current, waiting, bills = false, purchases = false, cash = false, books = false, calls = true, leads = false, leadsWaiting = 0 }: { current: Section; waiting: number; bills?: boolean; purchases?: boolean; cash?: boolean; books?: boolean; calls?: boolean; leads?: boolean; leadsWaiting?: number }) {
   const tabs: [Section, string, string][] = [["orders", "/", "Orders"]];
   if (bills) tabs.push(["bills", "/bills", "Bills"]);
   if (purchases) tabs.push(["purchases", "/purchases", "Purchases"]);
@@ -76,9 +76,11 @@ export function SectionTabs({ current, waiting, bills = false, purchases = false
   if (books) tabs.push(["books", "/books", "Books"]);
   // Calls tab hidden from the top bar for now (owner, 2026-11-11); /calls itself still works (Delivery staff land there).
   if (calls && SHOW_CALLS_TAB) tabs.push(["calls", "/calls", "📞 Calls"]);
+  // WhatsApp leads (owner 2026-12-09): owner, Order desk, Marketing staff, support
+  if (leads) tabs.push(["leads", "/leads", "Leads"]);
   if (tabs.length < 2) return null;
   return (
-    <nav aria-label="Orders, bills, purchases, cash or calls" className={`grid gap-1 rounded-xl border border-slate-200 bg-white p-1 ${COLS[tabs.length] ?? "grid-cols-2"}`}>
+    <nav aria-label="Sales sections" className={`grid gap-1 rounded-xl border border-slate-200 bg-white p-1 ${COLS[tabs.length] ?? "grid-cols-2"}`}>
       {tabs.map(([key, href, label]) => (
         <a
           key={key}
@@ -88,6 +90,7 @@ export function SectionTabs({ current, waiting, bills = false, purchases = false
         >
           {label}
           {key === "calls" && waiting > 0 && <span className="rounded-full bg-red-600 px-2 text-xs text-white">{waiting}</span>}
+          {key === "leads" && leadsWaiting > 0 && <span className="rounded-full bg-orange-500 px-1.5 text-xs text-white">{leadsWaiting}</span>}
         </a>
       ))}
     </nav>

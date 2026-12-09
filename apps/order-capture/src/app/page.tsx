@@ -5,6 +5,7 @@ import { money } from "@/lib/money";
 import { can } from "@/server/access";
 import { kit } from "@/server/kit";
 import { waitingCount } from "@/server/calls-tab";
+import { waitingLeads } from "@/server/leads";
 import { DATE_LABEL, listOrders, pendingSummary, TABS, tabCounts, type PendingSummary, type Tab } from "@/server/list";
 import { plantPalette } from "@/server/rates";
 import { requirePageUser } from "@/server/session";
@@ -36,12 +37,13 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
     );
   }
 
-  const [list, counts, summary, waiting, palette] = await Promise.all([
+  const [list, counts, summary, waiting, palette, leadsWaiting] = await Promise.all([
     listOrders(user, filters),
     tabCounts(user),
     tab === "pending" && (can(user, "pending_summary") || can(user, "pending_quantities")) ? pendingSummary(user) : null,
     waitingCount(user),
     plantPalette(user.tenantId),
+    can(user, "leads_view") ? waitingLeads(user) : 0,
   ]);
   const filtered = Boolean(filters.q || filters.from || filters.to || filters.brand);
   const keep = (skip: string) => Object.fromEntries(Object.entries(filters).filter(([k, v]) => v && k !== skip));
@@ -51,7 +53,7 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
   return (
     <div className="space-y-4">
       <Header user={user} plant={plant} />
-      <SectionTabs books={can(user, "books_view")} current="orders" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} calls={can(user, "calls_view")} cash={can(user, "cash_view")} />
+      <SectionTabs leads={can(user, "leads_view")} books={can(user, "books_view")} current="orders" waiting={waiting} leadsWaiting={leadsWaiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} calls={can(user, "calls_view")} cash={can(user, "cash_view")} />
       {can(user, "accounts_desk") && (
         <a href="/accounts" className="flex min-h-12 items-center justify-between rounded-xl border border-(--brand) bg-white px-4 font-semibold text-(--brand)">
           Accounts desk <span aria-hidden="true">→</span>
@@ -60,6 +62,11 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
       {can(user, "enter") && (
         <a href="/new" className="flex min-h-14 w-full items-center justify-center rounded-xl bg-(--brand) px-5 text-lg font-semibold text-(--brand-contrast) hover:bg-(--brand-hover)">
           + New order
+        </a>
+      )}
+      {leadsWaiting > 0 && (
+        <a href="/leads" className="flex min-h-12 items-center justify-between rounded-xl border border-orange-300 bg-orange-50 px-4 font-semibold text-orange-950">
+          {leadsWaiting} WhatsApp lead{leadsWaiting === 1 ? "" : "s"} waiting <span aria-hidden="true">→</span>
         </a>
       )}
 

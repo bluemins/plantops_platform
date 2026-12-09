@@ -98,6 +98,10 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
     values ('${tenantId}', '9000000009', now(), 'known', '${customer}', '${who}', 'Raju') returning id`);
   const ignored = await one(`insert into order_capture.ignored_number_changes (tenant_id, phone, action, label, changed_by, changed_by_name)
     values ('${tenantId}', '9111111111', 'add', 'Brother', '${who}', 'Sujata') returning id`);
+  // WhatsApp leads (0035): a lead and a note on it
+  const lead = await one(`insert into order_capture.whatsapp_leads (tenant_id, ref_no, key_id, lead_key, phone, name, address, lines, reason, chatted_at)
+    values ('${tenantId}', ${refNo}, '${who}', 'ORD-20261209-0001', '9000000008', 'Manish', 'Bijepur', '[{"code":"PV_BM_1","label":"1L Box (12 pcs)","quantity":4}]', 'new_number', now()) returning id`);
+  await asApp(tenantId, `insert into order_capture.lead_events (tenant_id, lead_id, kind, text, by_user, by_name) values ('${tenantId}', '${lead}', 'note', 'called, no answer', '${who}', 'Bindu')`);
   // sales ledger (0008): an import, a Zoho contact, a Zoho bill + line, a PlantOps bill, a payment, its allocation, an adjustment
   const imp = await one(`insert into order_capture.zoho_imports (tenant_id, imported_by, imported_by_name) values ('${tenantId}', '${who}', 'Sujata') returning id`);
   const contact = await one(`insert into order_capture.zoho_contacts (tenant_id, zoho_contact_id, name, mobile_typed, mobile, customer_id, import_id)
@@ -222,17 +226,17 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
   const isign = await one(`insert into order_capture.invoice_signatures (tenant_id, storage_key, content_type, size_bytes, sha256, created_by, created_by_name)
     values ('${tenantId}', 'tenant/${tenantId}/${randomUUID()}', 'image/png', 100, '${"d".repeat(64)}', '${who}', 'Sujata') returning id`);
   const gfiled = await one(`insert into order_capture.gst_filed_months (tenant_id, month, created_by, created_by_name) values ('${tenantId}', '2026-10', '${who}', 'Sujata') returning id`);
-  return { iseries, iformat, isign, gfiled, place, sprice, ostock, bank, bbal, bfile, bstart, brepeat, oexp, ofile, pfile, jmonth, jline, asend, spend, ventry, vrep, vline, vcredit, vpost, jimp, obill, jar, coll, cline, cpost, ecat, van, centry, cclose, pimp, vendor, pitem, pbill, pline, vpay, valloc, device, push, poll, answer, redemption, who, sku500, sku1l, rate, customer, order, line, event, outbox, message, consent, ring, attended, ignored, imp, contact, zohoBill, billLine, bill, payment, allocation, adjustment, comment, person, location };
+  return { lead, iseries, iformat, isign, gfiled, place, sprice, ostock, bank, bbal, bfile, bstart, brepeat, oexp, ofile, pfile, jmonth, jline, asend, spend, ventry, vrep, vline, vcredit, vpost, jimp, obill, jar, coll, cline, cpost, ecat, van, centry, cclose, pimp, vendor, pitem, pbill, pline, vpay, valloc, device, push, poll, answer, redemption, who, sku500, sku1l, rate, customer, order, line, event, outbox, message, consent, ring, attended, ignored, imp, contact, zohoBill, billLine, bill, payment, allocation, adjustment, comment, person, location };
 }
 
 /** The tables in the order_capture schema (the guard tests compare against this list). */
 export const TABLES = [
   "app_access_changes", "app_devices", "app_login_codes", "app_phone_changes", "app_push_outbox", "app_sessions",
   "attendance_sends", "audit_log", "bank_accounts", "bank_balance_files", "bank_balances", "bill_adjustments", "bill_edits", "bill_lines", "bill_settings", "bills", "books_settings", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
-  "expense_categories", "gst_filed_months", "ignored_number_changes", "invoice_format_settings", "invoice_series", "invoice_signatures", "jar_customers", "jar_imports", "jar_month_lines", "morning_report_marks", "morning_reports", "notification_outbox", "opening_stock", "order_events", "order_lines", "orders", "other_expense_files", "other_expenses", "payment_allocations",
+  "expense_categories", "gst_filed_months", "ignored_number_changes", "invoice_format_settings", "invoice_series", "invoice_signatures", "jar_customers", "jar_imports", "jar_month_lines", "lead_events", "morning_report_marks", "morning_reports", "notification_outbox", "opening_stock", "order_events", "order_lines", "orders", "other_expense_files", "other_expenses", "payment_allocations",
   "payment_promises", "payments", "places", "points_redemptions", "points_settings", "poll_answers", "polls", "product_rates",
   "purchase_bill_files", "purchase_bill_lines", "purchase_bills", "purchase_imports", "purchase_items",
-  "reminder_groups", "repeat_expenses", "staff_cash_spends", "stock_prices", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "zoho_contacts", "zoho_imports",
+  "reminder_groups", "repeat_expenses", "staff_cash_spends", "stock_prices", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "whatsapp_leads", "zoho_contacts", "zoho_imports",
 ];
 
 /**

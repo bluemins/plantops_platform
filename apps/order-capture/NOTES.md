@@ -1322,3 +1322,26 @@ Plan `docs/GST_INVOICE_PHASE_PLAN.md` section 7 (owner's answers Q1–Q4 all as 
 - Access rows `gstr1_view` (owner, accounts, support), `gstr1_file` (owner). No migration; platform and SSO token unchanged.
 Code `src/lib/gstr1.ts` (pure), `src/server/gstr1.ts`, `src/app/bills/gstr1/`. Tests `test/gstr1-lib.test.ts` (11),
 `test/gstr1.test.ts` (9).
+
+## 2026-12-09 — v0.106.0: WhatsApp leads (WL1)
+Owner 2026-12-09 (plan + mock-up `docs/WHATSAPP_LEADS_PHASE_PLAN.md`, https://claude.ai/artifact/GYB1fP9daJL3a4QzEiwHaz;
+L1–L4, L6, L7 as recommended; L5: start from today, no Sheet import; migration approved).
+- **Migration `0035_whatsapp_leads.sql`:** `whatsapp_leads` (L-number, the bot's Sheet id `ORD-…` as `lead_key`, unique
+  per plant; phone, name, address, lines `[{code, label, quantity}]`, reason, chat time) and `lead_events` (note / order /
+  not_interested / reopen, with who and when; checks tie `order_id` and `reason` to their kinds). FORCE RLS, `order_app`
+  SELECT + INSERT only. Nothing stored about status.
+- **Bot API** `POST /api/bot/v1/leads` (existing `ocb_…` key; 30 / min per key, 5 / min per phone; a chat time over 7
+  days old refused; the same `lead_key` again = the same lead, 200, audit `bot.lead_repeat`; new = 201, audit `bot.lead`).
+- **Status worked out when the page opens** (`src/lib/leads.ts`): made from the lead (order not cancelled) → else an order
+  for the phone's customer (main or extra phone) within 7 days after the chat → else the newest Not interested / Open
+  again. Summary for this India month: leads, became order (%), waiting, not interested, usual time to order.
+- **Screens:** Leads tab (orange count of waiting leads), Orders tab link "N WhatsApp leads waiting", lead page (Call,
+  WhatsApp, reason in words incl. who switched the customer off, notes, Not interested with quick reasons, Open again,
+  history), Make order → New order filled in (phone, name, place, boxes by PlantOps code, note "WhatsApp lead L-0001.
+  Deliver to: …"); saving links the order (`lead_id`, audit `lead.order`). Owner-only "Switch customer on and make order".
+  Marketing staff reach Leads from Customers.
+- **Access:** `leads_view` (owner, Order desk, Marketing staff, support), `leads_work` (owner, Order desk, Marketing staff).
+- **Bell + push** `order_capture.lead` (owners + people ticked for Sales alerts): "WhatsApp lead: Name (Place)", body with
+  the boxes and reason, never the phone.
+- Platform: the kind only (`packages/types`). SSO token unchanged. Tests: Sales 1,880 (`test/leads.test.ts` 11); access table and
+  append-only guard updated. Bot side: `order_handoff` 3.6.0.

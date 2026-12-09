@@ -17,7 +17,7 @@ export default async function CashSettingsPage() {
   return (
     <div className="space-y-4">
       <Header user={user} plant={plant} />
-      <SectionTabs books={can(user, "books_view")} current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />
+      <SectionTabs leads={can(user, "leads_view")} books={can(user, "books_view")} current="cash" waiting={waiting} bills={can(user, "ledger_view")} purchases={can(user, "purchases_view")} cash calls={can(user, "calls_view")} />
       <CashNav current="settings" owner />
       <ListEditor list="category" items={lists.categories} title="Expense types" />
       <ListEditor list="vehicle" items={lists.vehicles} title="Vehicles" />
