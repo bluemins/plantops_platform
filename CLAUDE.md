@@ -2737,7 +2737,7 @@ month over): that month's invoices can no longer be cancelled. No migration (`gs
 SSO token unchanged. Plan `docs/GST_INVOICE_PHASE_PLAN.md` section 7; notes `apps/order-capture/NOTES.md`. Next: GI3 credit
 notes (migration `0035`), GI2 Send on WhatsApp.
 
-### 2026-12-09 — Sales: WhatsApp leads (v0.106.0, bot 3.6.0) — built, not deployed
+### 2026-12-09 — Sales: WhatsApp leads (v0.106.0, bot 3.6.0) — live 2026-12-09 (`f676152`)
 Owner 2026-12-09 (the owner's test order became a Sheet lead nobody in PlantOps sees: the customer was switched off).
 Plan + mock-up `docs/WHATSAPP_LEADS_PHASE_PLAN.md`; L5 "start from today, no import"; the rest as recommended. **Sales →
 Leads** (owner, Order desk, Marketing staff; support reads): every chat that became a Sheet lead, with the boxes, why it
@@ -2745,5 +2745,5 @@ became a lead, Call / WhatsApp, notes, Not interested, **Make order** (New order
 lead or an order for that phone within 7 days (worked out, never stored); this month's conversion on top. Bell + push
 `order_capture.lead`. Bot API `POST /api/bot/v1/leads` (existing bot key). Sales migration `0035_whatsapp_leads.sql`
 (approved: two append-only tables, FORCE RLS). Bot 3.6.0 copies each Sheet lead (the Sheet stays); bot 3.5.4 fixes
-"Address: undefined". SSO token unchanged. Notes: `apps/order-capture/NOTES.md`. **Deploy:** migration `0035`, Sales, the
-platform (kind label), then the bot (3.6.0 includes 3.5.4).
+"Address: undefined". SSO token unchanged. Notes: `apps/order-capture/NOTES.md`. Migration `0035` applied first; bot 3.6.0 live the same day.
+**Not yet seen:** a real lead arriving with its bell.

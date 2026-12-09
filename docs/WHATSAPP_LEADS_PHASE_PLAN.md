@@ -7,10 +7,10 @@ Mock-up (3 phone screens, sample data): https://claude.ai/artifact/GYB1fP9daJL3a
 
 | Date | Step | State |
 |---|---|---|
-| 2026-12-09 | Bot 3.5.4: no more "Address: undefined" (a Sheet customer without a name or address is asked for it) | built, tagged `3.5.4` (`e767784`), **not live**: deploy on the owner's word |
+| 2026-12-09 | Bot 3.5.4: no more "Address: undefined" (a Sheet customer without a name or address is asked for it) | live 2026-12-09 inside 3.6.0 |
 | 2026-12-09 | Plan + mock-up | **answered by the owner** (section 3): L5 = start from today, no Sheet import; the rest as recommended; migration approved |
-| 2026-12-09 | WL1 Sales v0.106.0: migration `0035_whatsapp_leads.sql`, bot endpoint, Leads tab, lead page, Make order pre-fill, conversion, bell | built, Sales tests pass, `next build` passes; **not deployed** |
-| 2026-12-09 | WL2 bot 3.6.0: copies each Sheet lead to Sales with its reason | built, 110 bot tests pass, tagged `3.6.0` (`64108fa`); **not live** (needs Sales v0.106.0 first) |
+| 2026-12-09 | WL1 Sales v0.106.0: migration `0035_whatsapp_leads.sql`, bot endpoint, Leads tab, lead page, Make order pre-fill, conversion, bell | **live 2026-12-09** (`f676152`, migration applied) |
+| 2026-12-09 | WL2 bot 3.6.0: copies each Sheet lead to Sales with its reason | built, 110 bot tests pass, tagged `3.6.0` (`64108fa`); **live 2026-12-09** (with 3.5.4) |
 | — | WL3 (old Sheet import) | **dropped** by the owner (L5); Reports line later if wanted |
 
 ## 1. Why (what happened on 2026-12-09)
