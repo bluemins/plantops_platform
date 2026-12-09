@@ -12,7 +12,7 @@ import { normalisePhone } from "@plantops/module-kit/phone";
 import type { NotificationInput } from "@plantops/types";
 import { CONVERT_DAYS, formatLeadRef, LEAD_REASON_TEXT, leadState, linesText, NOT_REASON_TEXT, summarise, type LeadState, type StatusEvent, type Summary } from "@/lib/leads";
 import { formatRef } from "@/lib/ref";
-import { requireAccess } from "./access";
+import { can, requireAccess } from "./access";
 import { audit } from "./audit";
 import { botAudit, BotError, limit, type BotKey } from "./bot";
 import { customerOfPhone } from "./drop/shops";
@@ -228,6 +228,65 @@ export async function waitingLeads(user: OcUser, now = new Date()): Promise<numb
   } catch {
     return 0;
   }
+}
+
+// ---------- the customer list (L8, owner 2026-12-09) ----------
+// A waiting lead is shown in Sales → Customers without becoming a customer: a number that is a switched-on customer
+// lets the bot take its next chat as a direct order, and test chats / wrong numbers would fill the list, the counts
+// and the reports. Make order makes the customer, like any new customer on New order.
+export interface ListLead {
+  id: string;
+  ref: string;
+  phone: string;
+  /** the name they typed, else "New number" */
+  name: string;
+  /** what they typed up to the first comma */
+  place: string | null;
+  boxes: string;
+  when: string;
+  /** waiting for more than a day */
+  old: boolean;
+}
+export interface CustomerListLeads {
+  /** waiting leads of numbers that are no Sales customer: one per phone, the newest, newest first */
+  leads: ListLead[];
+  /** customer id → their newest waiting lead (a switched-off customer, a size not offered, …) */
+  byCustomer: Record<string, { id: string; ref: string }>;
+}
+
+/** The first letter of a lead's name for the letter strip (A–Z, else "#"). */
+export const leadLetter = (name: string) => {
+  const c = name.trim().charAt(0).toUpperCase();
+  return c >= "A" && c <= "Z" ? c : "#";
+};
+
+/**
+ * Waiting leads for the customer list; null for people who don't see leads (Accounts, Delivery staff, …). The search
+ * finds the typed name, place or phone digits; the letter is the name's first letter.
+ */
+export async function customerListLeads(user: OcUser, opts: { q?: string; letter?: string } = {}, now = new Date()): Promise<CustomerListLeads | null> {
+  if (!can(user, "leads_view")) return null;
+  const tab = await leadsTab(user, "waiting", now);
+  const seen = new Set<string>();
+  const leads: ListLead[] = [];
+  const byCustomer: CustomerListLeads["byCustomer"] = {};
+  for (const c of tab.cards) {
+    if (c.customer) {
+      byCustomer[c.customer.id] ??= { id: c.id, ref: c.ref };
+      continue;
+    }
+    if (seen.has(c.phone)) continue;
+    seen.add(c.phone);
+    leads.push({ id: c.id, ref: c.ref, phone: c.phone, name: c.name ?? "New number", place: c.address ? c.address.split(",")[0]!.trim() || null : null, boxes: c.boxes, when: c.when, old: c.old });
+  }
+  const q = (opts.q ?? "").trim().toLowerCase();
+  const digits = q.replace(/\D/g, "");
+  const shown = leads.filter(
+    (l) =>
+      (!opts.letter || leadLetter(l.name) === opts.letter) &&
+      (!q || l.name.toLowerCase().includes(q) || (l.place ?? "").toLowerCase().includes(q) || (digits.length >= 3 && l.phone.includes(digits.slice(-10)))),
+  );
+  return { leads: shown, byCustomer };
 }
 
 export interface LeadHistory {

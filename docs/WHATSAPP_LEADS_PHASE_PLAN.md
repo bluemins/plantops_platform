@@ -11,6 +11,8 @@ Mock-up (3 phone screens, sample data): https://claude.ai/artifact/GYB1fP9daJL3a
 | 2026-12-09 | Plan + mock-up | **answered by the owner** (section 3): L5 = start from today, no Sheet import; the rest as recommended; migration approved |
 | 2026-12-09 | WL1 Sales v0.106.0: migration `0035_whatsapp_leads.sql`, bot endpoint, Leads tab, lead page, Make order pre-fill, conversion, bell | **live 2026-12-09** (`f676152`, migration applied) |
 | 2026-12-09 | WL2 bot 3.6.0: copies each Sheet lead to Sales with its reason | built, 110 bot tests pass, tagged `3.6.0` (`64108fa`); **live 2026-12-09** (with 3.5.4) |
+| 2026-12-09 | First real lead L-0001 (Manas, Bijepur, switched off) arrived 09:50 with its bell to 6 people; owner's two test orders from it cancelled, so it is back to Waiting | checked on the live copy |
+| 2026-12-09 | WL4 Sales v0.106.1: waiting leads shown in Sales → Customers, tag "Lead · no order yet" (decision L8; owner "build it now", the question's preview served as the mock-up) | built, not deployed |
 | — | WL3 (old Sheet import) | **dropped** by the owner (L5); Reports line later if wanted |
 
 ## 1. Why (what happened on 2026-12-09)
@@ -82,3 +84,5 @@ and build it").
 |    | **Owner (2026-12-09): No.** "Start from today, no need to import older data." | | Effect: the conversion numbers start empty and grow from the deploy day |
 | L6 | Keep writing leads to the Sheet? | **Yes for now**; stop after a month of Sales leads working | A safety net while it is new |
 | L7 | Switched-off customer: show "Switch on and make order"? | **Yes, owner only** | Switching a customer on is an owner choice today |
+| L8 | (owner, 2026-12-09, after the first live lead) A lead that hasn't ordered: in the customer list? | **Show it in Sales → Customers with a "Lead · no order yet" tag and a "Leads" chip, without making it a customer**; Make order makes the customer | A real customer would let the bot take that number's next chat as a direct order (bot orders only for switched-on customers), and test chats / wrong numbers would fill the list, customer counts and reports. Shown-not-added gives the owner the same view with none of that |
+|    | **Owner (2026-12-09): as recommended.** ("if they do not order, they should also go to the customer list with a label: lead, not order yet") | | WL4 below; mock-up first |

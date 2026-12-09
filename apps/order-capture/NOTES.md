@@ -1345,3 +1345,20 @@ L1–L4, L6, L7 as recommended; L5: start from today, no Sheet import; migration
   the boxes and reason, never the phone.
 - Platform: the kind only (`packages/types`). SSO token unchanged. Tests: Sales 1,880 (`test/leads.test.ts` 11); access table and
   append-only guard updated. Bot side: `order_handoff` 3.6.0.
+
+## 2026-12-09 — v0.106.1: waiting WhatsApp leads on the customer list (WL4, decision L8)
+Owner 2026-12-09, after the first live lead: "if they do not order, they should also go to the customer list with a
+label: lead, not order yet". Chosen: **shown, not added** (`docs/WHATSAPP_LEADS_PHASE_PLAN.md` L8, with why).
+- Sales → Customers, for people who see leads (owner, Order desk, Marketing staff; support reads): a chip row **All
+  customers · WhatsApp leads, no order yet N** (`?lead=1` = only the leads) and a box **"Not customers yet: WhatsApp
+  leads"** above the customers: name they typed (else "New number"), orange tag "Lead · no order yet", place (up to the
+  first comma), boxes, when (red after a day), 📞, **Make order** (`enter`) and the L-number to the lead's page.
+- Only **waiting** leads of numbers that are no customer (main or extra phone), one row per phone (the newest). Not
+  interested or became an order = gone from the list. The search (name, place, phone digits) and the letter strip work
+  on them too; the brand and shop-location filters hide them (leads have neither).
+- A waiting lead of an **existing** customer (switched off, size not offered, …) shows the same tag on that customer's
+  row, linking the lead.
+- Nothing is stored: `customerListLeads` in `src/server/leads.ts` reads the Leads tab's own status rule. The customer is
+  made only when the first order is saved (New order's rule), so the bot keeps sending that number's chats as leads.
+- Accounts, Delivery staff, plant staff and viewers: no leads on the list (they don't see leads).
+- No migration; platform and SSO token unchanged. Tests: `test/leads.test.ts` +1.

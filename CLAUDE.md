@@ -2747,3 +2747,11 @@ lead or an order for that phone within 7 days (worked out, never stored); this m
 (approved: two append-only tables, FORCE RLS). Bot 3.6.0 copies each Sheet lead (the Sheet stays); bot 3.5.4 fixes
 "Address: undefined". SSO token unchanged. Notes: `apps/order-capture/NOTES.md`. Migration `0035` applied first; bot 3.6.0 live the same day.
 **Not yet seen:** a real lead arriving with its bell.
+
+### 2026-12-09 — Sales: waiting WhatsApp leads on the customer list (v0.106.1) — built, not deployed
+Owner 2026-12-09, after the first live lead (L-0001 arrived 09:50 with its bell to 6 people): leads that haven't ordered
+should be on the customer list with a label. Decision L8 "shown, not added" (`docs/WHATSAPP_LEADS_PHASE_PLAN.md`):
+Sales → Customers gets **All customers · WhatsApp leads, no order yet N** and a "Not customers yet" box (tag "Lead · no
+order yet", boxes, when, 📞, Make order); an existing customer with a waiting lead gets the same tag. The customer is
+still made only by the first order, so the bot keeps treating the number as a lead. Owner, Order desk, Marketing staff
+(support reads). No migration; SSO token unchanged. Notes: `apps/order-capture/NOTES.md`.

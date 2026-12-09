@@ -32,13 +32,92 @@ function Money({ balance }: { balance?: string }) {
 /** "No brand yet" in the address (NO_BRAND on the server). */
 const NO_BRAND = "_";
 type Brands = { labels: Record<string, string[]>; palette: BrandPalette; chips: { brand: string; count: number }[]; none: number };
-type Where = { q: string; showOff: boolean; letter?: Letter; brand?: string; loc?: Loc };
+type Where = { q: string; showOff: boolean; letter?: Letter; brand?: string; loc?: Loc; lead?: boolean };
 type Loc = "yes" | "no";
 
 /** The list's address with search, switched-off, brand and letter kept (a value of undefined drops that one). */
 function listHref(p: Where) {
-  const s = new URLSearchParams({ ...(p.q ? { q: p.q } : {}), ...(p.showOff ? { off: "1" } : {}), ...(p.brand ? { b: p.brand } : {}), ...(p.letter ? { l: p.letter } : {}), ...(p.loc ? { loc: p.loc } : {}) });
+  const s = new URLSearchParams({ ...(p.q ? { q: p.q } : {}), ...(p.showOff ? { off: "1" } : {}), ...(p.brand ? { b: p.brand } : {}), ...(p.letter ? { l: p.letter } : {}), ...(p.loc ? { loc: p.loc } : {}), ...(p.lead ? { lead: "1" } : {}) });
   return s.size ? `/customers?${s}` : "/customers";
+}
+
+/** A waiting WhatsApp lead of a number that is no customer yet (src/server/leads.ts customerListLeads). */
+type ListLead = { id: string; ref: string; phone: string; name: string; place: string | null; boxes: string; when: string; old: boolean };
+/** Waiting leads on the customer list (L8, owner 2026-12-09): shown, never made customers until their first order. */
+export type LeadView = {
+  shown: ListLead[];
+  /** waiting leads of this search, any letter (the chip's count) */
+  total: number;
+  letters: string[];
+  byCustomer: Record<string, { id: string; ref: string }>;
+  /** ?lead=1: only the leads */
+  only: boolean;
+  /** Make order (New order) */
+  canOrder: boolean;
+};
+
+const LEAD_TAG = "rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-900";
+
+/** All customers · WhatsApp leads, no order yet N */
+function LeadChips({ where, total }: { where: Where; total: number }) {
+  const chip = "flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold";
+  const on = `${chip} bg-(--brand) text-(--brand-contrast)`;
+  const off = `${chip} border border-slate-200 bg-white text-slate-800 hover:bg-slate-50`;
+  return (
+    <nav aria-label="Customers or WhatsApp leads" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+      <a href={listHref({ ...where, lead: false })} aria-current={!where.lead ? "page" : undefined} className={!where.lead ? on : off}>
+        All customers
+      </a>
+      <a href={listHref({ ...where, lead: true, showOff: false })} aria-current={where.lead ? "page" : undefined} className={where.lead ? on : `${chip} border border-orange-300 bg-orange-50 text-orange-900 hover:bg-orange-100`}>
+        WhatsApp leads, no order yet <span className="font-normal opacity-75">{total}</span>
+      </a>
+    </nav>
+  );
+}
+
+/** The leads' own box above the customers: they become customers when their first order is saved (Make order). */
+function LeadRows({ leads, plainPhones }: { leads: LeadView; plainPhones: boolean }) {
+  return (
+    <Card className="border-orange-200 p-3">
+      <p className="px-1 font-semibold">Not customers yet: WhatsApp leads</p>
+      <p className="px-1 text-sm text-slate-600">They asked on WhatsApp and haven&apos;t ordered. They join the customer list when their first order is saved.</p>
+      {leads.shown.length === 0 ? (
+        <p className="p-2 text-sm text-slate-500">No waiting lead for this search or letter.</p>
+      ) : (
+        <ul className="mt-1 divide-y divide-slate-100">
+          {leads.shown.map((l) => (
+            <li key={l.id} className="px-1 py-2">
+              <div className="flex items-center justify-between gap-3">
+                <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+                  <a href={`/leads/${l.id}`} className="font-semibold break-words hover:underline">
+                    {l.name}
+                  </a>
+                  <span className={LEAD_TAG}>Lead · no order yet</span>
+                </p>
+                <a href={`/leads/${l.id}`} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-(--brand)">
+                  {l.ref} ›
+                </a>
+              </div>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <p className="min-w-0 text-slate-500">
+                  {l.place ? `${l.place} · ` : ""}
+                  {l.boxes} · <span className={l.old ? "font-semibold text-red-700" : ""}>{l.when}</span>
+                </p>
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4">
+                  <PhoneLink phone={l.phone} plain={plainPhones} />
+                  {leads.canOrder && (
+                    <a href={`/new?lead=${l.id}`} className="inline-flex min-h-11 items-center font-semibold text-(--brand)">
+                      Make order
+                    </a>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
 }
 
 /**
@@ -82,22 +161,22 @@ function brandName(brands: Brands, b: string) {
 }
 
 /** All · A–Z · #: one row that scrolls sideways on a phone. Letters with no customer (for this search) are greyed. */
-function LetterStrip({ q, showOff, letter, brand, loc, have }: { q: string; showOff: boolean; letter?: Letter; brand?: string; loc?: Loc; have: Letter[] }) {
+function LetterStrip({ q, showOff, letter, brand, loc, lead, have }: { q: string; showOff: boolean; letter?: Letter; brand?: string; loc?: Loc; lead?: boolean; have: string[] }) {
   const chip = "flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg border px-2 font-bold";
   const on = `${chip} border-(--brand) bg-(--brand) text-(--brand-contrast)`;
   const off = `${chip} border-slate-200 bg-white text-slate-800 hover:bg-slate-50`;
   return (
     <nav aria-label="Show customers by first letter" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-      <a href={listHref({ q, showOff, brand, loc })} aria-current={!letter ? "page" : undefined} className={!letter ? on : off}>
+      <a href={listHref({ q, showOff, brand, loc, lead })} aria-current={!letter ? "page" : undefined} className={!letter ? on : off}>
         All
       </a>
       {LETTERS.map((l) =>
         l === letter ? (
-          <a key={l} href={listHref({ q, showOff, brand, loc, letter: l })} aria-current="page" className={on}>
+          <a key={l} href={listHref({ q, showOff, brand, loc, lead, letter: l })} aria-current="page" className={on}>
             {l}
           </a>
         ) : have.includes(l) ? (
-          <a key={l} href={listHref({ q, showOff, brand, loc, letter: l })} className={off} title={l === "#" ? "Names starting with a number or other sign" : undefined}>
+          <a key={l} href={listHref({ q, showOff, brand, loc, lead, letter: l })} className={off} title={l === "#" ? "Names starting with a number or other sign" : undefined}>
             {l}
           </a>
         ) : (
@@ -140,7 +219,9 @@ function LocationStrip({ where, pinned, active }: { where: Where; pinned: number
   );
 }
 
-export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, canEdit, plainPhones, accounts = false, dropPhones = false, brandsLink = false, bulk = null }: { list: List; brands: Brands; q: string; showOff: boolean; letter?: Letter; brand?: string; loc?: Loc; canEdit: boolean; plainPhones: boolean; accounts?: boolean; dropPhones?: boolean; brandsLink?: boolean; bulk?: BulkSetup | null }) {
+export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, canEdit, plainPhones, accounts = false, dropPhones = false, brandsLink = false, bulk = null, leads = null }: { list: List; brands: Brands; q: string; showOff: boolean; letter?: Letter; brand?: string; loc?: Loc; canEdit: boolean; plainPhones: boolean; accounts?: boolean; dropPhones?: boolean; brandsLink?: boolean; bulk?: BulkSetup | null; leads?: LeadView | null }) {
+  const only = Boolean(leads?.only);
+  const where: Where = { q, showOff, letter, brand, loc, lead: only };
   const [editing, setEditing] = useState<Editing>(null);
   const [error, setError] = useState<string>();
   const close = () => setEditing(null);
@@ -190,7 +271,7 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, 
 
       <div className="flex flex-wrap items-center gap-3">
         {canEdit && editing?.kind !== "new" && !selecting && <Button onClick={() => setEditing({ kind: "new" })}>+ Add customer</Button>}
-        {bulk && list.customers.length > 0 &&
+        {bulk && !only && list.customers.length > 0 &&
           (selecting ? (
             <Button onClick={stopSelecting}>Done</Button>
           ) : (
@@ -204,7 +285,7 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, 
               Select
             </Button>
           ))}
-        {list.off > 0 && (
+        {list.off > 0 && !only && (
           <a href={listHref({ q, showOff: !showOff, letter, brand, loc })} className="flex min-h-12 items-center text-sm font-semibold text-(--brand)">
             {showOff ? "Hide switched-off" : `Show switched-off (${list.off})`}
           </a>
@@ -213,15 +294,16 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, 
       {editing?.kind === "new" && <CustomerForm onClose={close} />}
       <ErrorText>{error}</ErrorText>
 
-      {list.total > 0 && list.locations && <LocationStrip where={{ q, showOff, letter, brand, loc }} pinned={list.locations.pinned} active={list.locations.active} />}
-      {list.total > 0 && (brands.chips.length > 0 || brand) && <BrandStrip where={{ q, showOff, letter, brand, loc }} brands={brands} />}
-      {list.total > 0 && (
+      {leads && (leads.total > 0 || only) && <LeadChips where={where} total={leads.total} />}
+      {!only && list.total > 0 && list.locations && <LocationStrip where={{ q, showOff, letter, brand, loc }} pinned={list.locations.pinned} active={list.locations.active} />}
+      {!only && list.total > 0 && (brands.chips.length > 0 || brand) && <BrandStrip where={{ q, showOff, letter, brand, loc }} brands={brands} />}
+      {(list.total > 0 || (leads?.total ?? 0) > 0) && (
         <div className="space-y-1">
-          {(brands.chips.length > 0 || brand) && <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Name</p>}
-          <LetterStrip q={q} showOff={showOff} letter={letter} brand={brand} loc={loc} have={list.letters} />
+          {!only && (brands.chips.length > 0 || brand) && <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Name</p>}
+          <LetterStrip q={q} showOff={showOff} letter={letter} brand={brand} loc={loc} lead={only} have={only ? (leads?.letters ?? []) : [...new Set([...list.letters, ...(leads?.letters ?? [])])]} />
         </div>
       )}
-      {(letter || brand || loc) && list.customers.length > 0 && (
+      {!only && (letter || brand || loc) && list.customers.length > 0 && (
         <p className="text-sm text-slate-500">
           <b className="text-slate-800">{list.more ? `More than ${list.customers.length}` : list.customers.length}</b> customer{list.customers.length === 1 ? "" : "s"}
           {brand && (brand === NO_BRAND ? " with no brand yet" : <> buying <b className="text-slate-800">{brandName(brands, brand)}</b></>)}
@@ -244,6 +326,8 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, 
         </div>
       )}
 
+      {leads && (only || leads.shown.length > 0) && !selecting && <LeadRows leads={leads} plainPhones={plainPhones} />}
+      {!only && (
       <Card className={`p-3 ${selecting ? "mb-24" : ""}`}>
         {list.customers.length === 0 ? (
           <p className="p-2 text-slate-500">
@@ -291,6 +375,11 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, 
                           <BrandTag key={b} brand={b} palette={brands.palette} />
                         ))}
                         {!c.active && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">Off</span>}
+                        {leads?.byCustomer[c.id] && (
+                          <a href={`/leads/${leads.byCustomer[c.id]!.id}`} className={`${LEAD_TAG} hover:underline`} title="A WhatsApp chat that hasn't become an order yet">
+                            Lead · no order yet
+                          </a>
+                        )}
                         {c.reminders === "granted" && <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Reminders</span>}
                       </p>
                       {accounts ? (
@@ -347,6 +436,7 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, 
         )}
         {list.more && <p className="p-2 text-sm text-slate-500">More customers than shown: type in the search box to narrow the list.</p>}
       </Card>
+      )}
       {selecting && bulk && <BulkBar count={ticked.size} onChange={() => setPanel(true)} />}
       {panel && bulk && (
         <BulkPanel

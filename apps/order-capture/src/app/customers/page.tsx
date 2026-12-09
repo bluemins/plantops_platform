@@ -4,6 +4,7 @@ import { can } from "@/server/access";
 import { customerBrandIndex, pickBrand } from "@/server/customer-brands";
 import { bulkSetup } from "@/server/customer-bulk";
 import { listCustomers } from "@/server/customers";
+import { customerListLeads, leadLetter } from "@/server/leads";
 import { kit } from "@/server/kit";
 import { requirePageUser } from "@/server/session";
 import { Header } from "../header";
@@ -24,7 +25,21 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   const index = await customerBrandIndex(user, { showOff });
   const brand = pickBrand(index, one(sp.b));
   const loc = one(sp.loc) === "yes" ? "yes" : one(sp.loc) === "no" ? "no" : undefined;
-  const [plant, list] = await Promise.all([kit.branding(user.tenantId), listCustomers(user, { q, showOff, letter, loc, onlyIds: brand ? index.ids[brand] : undefined })]);
+  const leadsOnly = one(sp.lead) === "1";
+  const [plant, list, leads] = await Promise.all([
+    kit.branding(user.tenantId),
+    listCustomers(user, { q, showOff, letter, loc, onlyIds: brand ? index.ids[brand] : undefined }),
+    // waiting WhatsApp leads shown without being customers (L8); they have no brand or shop location
+    brand || loc ? null : customerListLeads(user, { q }),
+  ]);
+  const leadView = leads && {
+    shown: letter ? leads.leads.filter((l) => leadLetter(l.name) === letter) : leads.leads,
+    total: leads.leads.length,
+    letters: [...new Set(leads.leads.map((l) => leadLetter(l.name)))],
+    byCustomer: leads.byCustomer,
+    only: leadsOnly,
+    canOrder: can(user, "enter"),
+  };
   // only the shown customers' labels go to the page
   const labels = Object.fromEntries(list.customers.filter((c) => index.labels[c.id]).map((c) => [c.id, index.labels[c.id]!]));
   const brands = { labels, palette: index.palette, chips: index.chips, none: index.none };
@@ -55,7 +70,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
           Shop locations
         </LinkRow>
       )}
-      <CustomersEditor list={list} brands={brands} q={q} showOff={showOff} letter={letter} brand={brand} loc={loc} canEdit={can(user, "customers")} plainPhones={user.isSupport} accounts={can(user, "account_view")} dropPhones={can(user, "drop_phones")} brandsLink={can(user, "brands_set")} bulk={bulk} />
+      <CustomersEditor list={list} brands={brands} q={q} showOff={showOff} letter={letter} brand={brand} loc={loc} canEdit={can(user, "customers")} plainPhones={user.isSupport} accounts={can(user, "account_view")} dropPhones={can(user, "drop_phones")} brandsLink={can(user, "brands_set")} bulk={bulk} leads={leadView} />
       {can(user, "drop_shops") && (
         <LinkRow href="/customers/drop" note="Shops switched on for the Drop app, last logins">
           Drop shops

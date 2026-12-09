@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { resetRateLimits } from "@plantops/module-kit/http";
 import { leadState } from "@/lib/leads";
 import { hashBotKey } from "@/server/bot";
-import { addLeadEvent, LeadEventInput, leadPage, leadPrefill, leadsTab } from "@/server/leads";
+import { addLeadEvent, customerListLeads, LeadEventInput, leadLetter, leadPage, leadPrefill, leadsTab } from "@/server/leads";
 import { createOrder, formProducts, OrderInput } from "@/server/orders";
 import { SKUS, startFakePlatform, type FakePlatform } from "./fake-platform";
 import { asApp, auditRows, ocUser, plant, refused } from "./helpers";
@@ -189,6 +189,37 @@ describe("Make order", () => {
     await asApp(p.tenantId, `update order_capture.customers set active = true where id = '${c}'`);
     await createOrder(p.desk, OrderInput.parse({ request_key: `typed-${Date.now()}`, customer: { phone: "9861022417" }, lines: [{ sku_id: b1l.id, quantity: 2, rate: "85" }] }));
     expect((await leadsTab(p.owner)).counts).toMatchObject({ waiting: 0, order: 1 });
+  });
+
+  it("customer list (L8): a new number's waiting lead is shown, not made a customer; its first order makes it one", async () => {
+    const p = botPlant();
+    await send(p.key, LEAD());
+    await send(p.key, LEAD()); // same phone again: one row, the newest
+    const off = await customer(p.tenantId, "9861099999", false);
+    await send(p.key, LEAD({ phone: "9861099999", reason: "switched_off", name: "Rocky" }));
+    const shown = (await customerListLeads(p.desk))!;
+    expect(shown.leads).toEqual([expect.objectContaining({ ref: "L-0002", name: "Manish", place: "Bijepur", phone: "9861022417", boxes: "4 × 1L Box (12 pcs)" })]);
+    expect(shown.byCustomer).toEqual({ [off]: expect.objectContaining({ ref: "L-0003" }) });
+    // not a customer: nothing added to the list
+    expect((await asApp(p.tenantId, "select count(*)::int as n from order_capture.customers")).rows[0]).toEqual({ n: 1 });
+    // search by name, place or phone digits; letters
+    expect((await customerListLeads(p.desk, { q: "bijep" }))!.leads).toHaveLength(1);
+    expect((await customerListLeads(p.desk, { q: "22417" }))!.leads).toHaveLength(1);
+    expect((await customerListLeads(p.desk, { q: "ravi" }))!.leads).toHaveLength(0);
+    expect((await customerListLeads(p.desk, { letter: "M" }))!.leads).toHaveLength(1);
+    expect((await customerListLeads(p.desk, { letter: "R" }))!.leads).toHaveLength(0);
+    expect(leadLetter("9 shop")).toBe("#");
+    // Accounts and plant staff see the customer list but not leads
+    expect(await customerListLeads(ocUser(p.tenantId, ["accounts"]))).toBeNull();
+    expect(await customerListLeads(p.staff)).toBeNull();
+    // Not interested: gone from the list
+    const id = shown.leads[0]!.id;
+    await addLeadEvent(p.desk, id, LeadEventInput.parse({ kind: "not_interested", reason: "area" }));
+    expect((await customerListLeads(p.desk))!.leads.map((l) => l.ref)).toEqual(["L-0001"]);
+    // the first order makes the customer and the lead leaves the list
+    await createOrder(p.desk, OrderInput.parse({ request_key: `l8-${Date.now()}`, customer: { phone: "9861022417", name: "Manish", place: "Bijepur" }, lines: [{ sku_id: b1l.id, quantity: 4, rate: "85" }] }));
+    expect((await customerListLeads(p.desk))!.leads).toEqual([]);
+    expect((await asApp(p.tenantId, "select count(*)::int as n from order_capture.customers")).rows[0]).toEqual({ n: 2 });
   });
 
   it("a lead id of another plant can't be linked; the order isn't saved", async () => {
