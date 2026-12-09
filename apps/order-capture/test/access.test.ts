@@ -219,7 +219,7 @@ describe("Accounts", () => {
 describe("Marketing staff", () => {
   const t = p.owner.tenantId;
   const mkt = ocUser(t, ["marketing_staff"], "Mitu");
-  const MARKETING_MAY = ["view_customers", "customers", "account_view", "customer_details", "customer_comment", "location_view", "location_save", "brands_view", "map_view", "places_suggest", "places_add", "invoice_print", "leads_view", "leads_work"];
+  const MARKETING_MAY = ["view_customers", "customers", "account_view", "customer_details", "customer_comment", "location_view", "location_save", "brands_view", "map_view", "places_suggest", "places_add", "invoice_print", "leads_view", "leads_work", "accounts_desk", "payment_promise"]; // + view-only Accounts desk and promises (owner, 2026-12-09)
   it("is marketing; owner and the order roles come first, and add Marketing staff's rights", () => {
     expect(whoFor(["marketing_staff"])).toBe("marketing");
     expect(whoFor(["marketing_staff", "plant_staff"])).toBe("marketing");

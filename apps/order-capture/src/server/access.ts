@@ -162,8 +162,9 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   answers: ["owner", "support"],
   answers_private: ["owner"],
   answers_copy: ["owner"],
-  accounts_desk: ["owner", "accounts", "support"],
-  payment_promise: ["owner", "accounts"],
+  // Marketing staff: view-only desk (dues, stages if they see orders) + promises; no bills / payments (owner, 2026-12-09)
+  accounts_desk: ["owner", "accounts", "marketing", "support"],
+  payment_promise: ["owner", "accounts", "marketing"],
   bill_link_view: ["owner", "support"],
   bill_link: ["owner"],
   customer_edit: ["owner"],

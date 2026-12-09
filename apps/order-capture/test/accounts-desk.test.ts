@@ -72,8 +72,18 @@ describe("customer dues", () => {
 
 describe("who may open it", () => {
   const p = plant();
-  it("owner, Accounts and support only", () => {
-    expect([p.owner, ocUser(p.owner.tenantId, ["accounts"]), p.support].every((u) => can(u, "accounts_desk"))).toBe(true);
-    expect([p.desk, p.staff, p.keeper, ocUser(p.owner.tenantId, ["marketing_staff"]), ocUser(p.owner.tenantId, ["delivery_staff"]), ocUser(p.owner.tenantId, ["order_viewer"])].some((u) => can(u, "accounts_desk"))).toBe(false);
+  it("owner, Accounts, Marketing staff (view-only) and support", () => {
+    expect([p.owner, ocUser(p.owner.tenantId, ["accounts"]), ocUser(p.owner.tenantId, ["marketing_staff"]), p.support].every((u) => can(u, "accounts_desk"))).toBe(true);
+    expect([p.desk, p.staff, p.keeper, ocUser(p.owner.tenantId, ["delivery_staff"]), ocUser(p.owner.tenantId, ["order_viewer"])].some((u) => can(u, "accounts_desk"))).toBe(false);
+  });
+  it("Marketing staff: dues and promises, never bills, payments, cash or orders on their own (owner, 2026-12-09)", () => {
+    const mkt = ocUser(p.owner.tenantId, ["marketing_staff"]);
+    const deskMkt = ocUser(p.owner.tenantId, ["order_desk", "marketing_staff"]);
+    for (const u of [mkt, deskMkt]) {
+      expect(can(u, "payment_promise")).toBe(true);
+      for (const a of ["bill_make", "payment_receive", "ledger_view", "cash_view", "find_bill", "purchases_view"] as const) expect(can(u, a), a).toBe(false);
+    }
+    expect(can(mkt, "read")).toBe(false); // so the order stages stay hidden
+    expect(can(deskMkt, "read")).toBe(true);
   });
 });

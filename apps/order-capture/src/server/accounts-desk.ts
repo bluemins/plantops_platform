@@ -1,10 +1,10 @@
-// Accounts desk (owner, 2026-11-23): owner, Accounts, support (read-only). See src/lib/accounts-desk.ts for the rules.
+// Accounts desk (owner, 2026-11-23): owner, Accounts, support (read-only); Marketing staff view-only + promises (2026-12-09). See src/lib/accounts-desk.ts for the rules.
 import { sql } from "drizzle-orm";
 import type { ModuleSummary } from "@plantops/types";
 import { deskCounts, deskDues, deskStageRows, type DeskStage } from "@/lib/accounts-desk";
 import { withPromises } from "@/lib/promises";
 import { flowRows, sortRows, type FlowFilter, type FlowOrder } from "@/lib/order-flow";
-import { requireAccess } from "./access";
+import { can, requireAccess } from "./access";
 import { gstQueue } from "./bill-make";
 import { waitingToPost } from "./collections";
 import { withTenant } from "./db";
@@ -27,19 +27,26 @@ async function dues(tenantId: string, today: string) {
 
 export async function deskHome(user: OcUser, today = istToday()) {
   requireAccess(user, "accounts_desk");
-  const [orders, owing, toPost, gst] = await Promise.all([flowData(user.tenantId), dues(user.tenantId, today), waitingToPost(user), gstQueue(user)]);
+  // Marketing staff (view-only desk): no cash book, no Bills section, so no "to post" / "GST to make" counts
+  const [orders, owing, toPost, gst] = await Promise.all([
+    flowData(user.tenantId),
+    dues(user.tenantId, today),
+    can(user, "cash_view") ? waitingToPost(user) : null,
+    can(user, "ledger_view") ? gstQueue(user) : null,
+  ]);
   return {
     counts: deskCounts(rowsOf(orders, today), today),
     customers_overdue: owing.filter((r) => r.overdue > 0n).length,
     promises_today: owing.filter((r) => r.promises.current?.state === "due_today").length,
     promises_broken: owing.filter((r) => r.promises.current?.state === "broken").length,
     to_post: toPost,
-    gst_to_make: gst.not_sent.length,
+    gst_to_make: gst ? gst.not_sent.length : null,
   };
 }
 
 export async function deskStage(user: OcUser, stage: DeskStage, q: string, today = istToday()) {
   requireAccess(user, "accounts_desk");
+  requireAccess(user, "read"); // the stages list orders: never for Marketing staff alone
   return deskStageRows(rowsOf(await flowData(user.tenantId), today), stage, today, q);
 }
 

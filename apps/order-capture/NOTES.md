@@ -1362,3 +1362,15 @@ label: lead, not order yet". Chosen: **shown, not added** (`docs/WHATSAPP_LEADS_
   made only when the first order is saved (New order's rule), so the bot keeps sending that number's chats as leads.
 - Accounts, Delivery staff, plant staff and viewers: no leads on the list (they don't see leads).
 - No migration; platform and SSO token unchanged. Tests: `test/leads.test.ts` +1.
+
+## 2026-12-09 — Accounts desk for Marketing staff, view-only (v0.106.2)
+Owner 2026-12-09: Kedar and Dillip were taken off Accounts but "need to know the dues"; not all of Accounts. Choices as
+recommended: Marketing staff (only Dillip and Kedar at plant 001), with Promise to pay.
+- `accounts_desk` and `payment_promise` gain `marketing`. Never Make bill, Receive payment, Bills / Purchases / Cash tabs
+  or Find a bill (their own access rows, unchanged).
+- Desk home hides "collections to post" (needs `cash_view`), "GST invoices to make" (`ledger_view`) and Find a bill
+  (`find_bill`) for people without those rights; the server skips those queries.
+- Order stages (and the "to bill" / overdue tiles) only for people who see orders (`read`); `deskStage` refuses others
+  on the server. Marketing staff alone: Customer dues only.
+- Platform: the launcher's Accounts desk card for Marketing staff too (`extraCards`, `accountsDeskSummaryForUser`).
+- No migration; SSO token unchanged. Tests: access, accounts-desk, promises (778), platform launcher (53).

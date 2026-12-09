@@ -2755,3 +2755,9 @@ Sales → Customers gets **All customers · WhatsApp leads, no order yet N** and
 order yet", boxes, when, 📞, Make order); an existing customer with a waiting lead gets the same tag. The customer is
 still made only by the first order, so the bot keeps treating the number as a lead. Owner, Order desk, Marketing staff
 (support reads). No migration; SSO token unchanged. Notes: `apps/order-capture/NOTES.md`.
+
+### 2026-12-09 — Sales: view-only Accounts desk for Marketing staff (v0.106.2) — built, not deployed
+Owner 2026-12-09 (Kedar and Dillip off Accounts, "need to know the dues"). Marketing staff open Accounts desk: Customer
+dues (Call / WhatsApp / Statement) and Promise to pay; order stages only if they also see orders (Order desk); never Make
+bill, Receive payment, cash, GST queue or Find a bill. Launcher Accounts desk card for them too. No migration; SSO token
+unchanged. Notes: `apps/order-capture/NOTES.md`. **Deploy:** Sales, then the platform.

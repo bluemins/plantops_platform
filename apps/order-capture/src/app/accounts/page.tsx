@@ -22,13 +22,14 @@ export default async function AccountsDeskPage() {
   const user = await requirePageUser("/accounts");
   if (!can(user, "accounts_desk")) redirect("/");
   const [plant, d] = await Promise.all([kit.branding(user.tenantId), deskHome(user)]);
+  const orders = can(user, "read"); // Marketing staff alone never see orders: dues only
   const work = [
-    { n: d.counts.delivered, label: "to bill", href: "/accounts/stage/delivered" },
+    ...(orders ? [{ n: d.counts.delivered, label: "to bill", href: "/accounts/stage/delivered" }] : []),
     { n: d.customers_overdue, label: d.customers_overdue === 1 ? "customer overdue" : "customers overdue", href: "/accounts/dues?overdue=1" },
     { n: d.promises_today, label: "promises due today", href: "/accounts/dues?promise=today" },
     { n: d.promises_broken, label: "promises broken", href: "/accounts/dues?promise=broken" },
-    { n: d.to_post, label: "collections to post", href: "/cash/post" },
-    { n: d.gst_to_make, label: "GST invoices to make", href: "/bills/gst" },
+    ...(d.to_post !== null ? [{ n: d.to_post, label: "collections to post", href: "/cash/post" }] : []),
+    ...(d.gst_to_make !== null ? [{ n: d.gst_to_make, label: "GST invoices to make", href: "/bills/gst" }] : []),
   ];
   return (
     <div className="space-y-4 pb-8">
@@ -36,7 +37,7 @@ export default async function AccountsDeskPage() {
       <BackLink>← Sales</BackLink>
       <h1 className="text-2xl font-bold">Accounts desk</h1>
       <DeskTabs current="stages" />
-      <FindBillBox />
+      {can(user, "find_bill") && <FindBillBox />}
 
       <section aria-labelledby="work" className="rounded-2xl border border-slate-200 bg-white p-3">
         <h2 id="work" className="mb-2 font-bold">Today&apos;s work</h2>
@@ -50,7 +51,7 @@ export default async function AccountsDeskPage() {
         </div>
       </section>
 
-      <section aria-labelledby="stages" className="space-y-2">
+      {orders && <section aria-labelledby="stages" className="space-y-2">
         <h2 id="stages" className="font-bold">Where the orders are</h2>
         {STAGES.map(({ stage, tone }) => (
           <a key={stage} href={`/accounts/stage/${stage}`} className="flex min-h-16 items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 hover:bg-slate-50">
@@ -62,9 +63,9 @@ export default async function AccountsDeskPage() {
             <span aria-hidden="true" className="text-slate-500">›</span>
           </a>
         ))}
-      </section>
+      </section>}
 
-      {d.counts.overdue > 0 && (
+      {orders && d.counts.overdue > 0 && (
         <a href="/accounts/stage/overdue" className="flex min-h-14 items-center justify-between rounded-xl bg-red-800 px-4 font-bold text-white">
           <span>{d.counts.overdue} {d.counts.overdue === 1 ? "order is" : "orders are"} overdue</span>
           <span className="text-sm">Call first</span>

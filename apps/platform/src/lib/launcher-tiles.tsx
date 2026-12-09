@@ -175,8 +175,8 @@ export function extraCards(roles: readonly string[], tiles: readonly Tile[]) {
     owner: owner && salesOpen,
     // Marketing staff who also hold an order role (their Sales tile shows the order work): a Customers card as well
     marketing: !owner && salesOpen && roles.includes("marketing_staff") && roles.some((r) => r === "order_desk" || r === "accounts" || r === "delivery_staff"),
-    // owners and Accounts: the Accounts desk card (owner, 2026-11-23)
-    accountsDesk: salesOpen && (owner || roles.includes("accounts")),
+    // owners and Accounts: the Accounts desk card (owner, 2026-11-23); Marketing staff too, view-only desk (owner, 2026-12-09)
+    accountsDesk: salesOpen && (owner || roles.includes("accounts") || roles.includes("marketing_staff")),
   };
 }
 

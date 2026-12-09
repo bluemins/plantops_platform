@@ -462,14 +462,16 @@ describe("Reports card (owner only; docs/REPORTS_PHASE_PLAN.md)", () => {
     expect((await card(noOrders.adminCookie)).status).toBe(403);
   });
 
-  it("the Accounts desk card: owners and Accounts only, Sales in the plan", async () => {
+  it("the Accounts desk card: owners, Accounts and Marketing staff only, Sales in the plan", async () => {
     const P = await makePlant({ modules: ["order_capture"] });
     const acc = await makeStaff(P, "acc", ["accounts"]);
+    const mkt = await makeStaff(P, "mkt", ["order_desk", "marketing_staff"]);
     const desk = await makeStaff(P, "desk", ["order_desk"]);
     const card = (cookie: string) => call(accountsDeskRoute.GET as Handler, { cookie });
     await asOwner("update platform.modules set base_url = null, client_secret_hash = null where id = 'order_capture'");
     expect((await card(P.adminCookie)).body).toEqual({ state: "unavailable" });
     expect((await card(acc.cookie)).body).toEqual({ state: "unavailable" });
+    expect((await card(mkt.cookie)).body).toEqual({ state: "unavailable" }); // view-only desk (owner, 2026-12-09)
     expect((await card(desk.cookie)).status).toBe(403);
     const noOrders = await makePlant({ modules: ["lab_records"] });
     expect((await card(noOrders.adminCookie)).status).toBe(403);
