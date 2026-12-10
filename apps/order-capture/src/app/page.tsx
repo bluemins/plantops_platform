@@ -159,6 +159,11 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
             Customers
           </LinkRow>
         )}
+        {can(user, "drop_shops") && (
+          <LinkRow href="/customers/drop" note="Shops switched on for the Drop app, who logged in, who used it this week">
+            📱 Drop app
+          </LinkRow>
+        )}
         {can(user, "drop_polls") && (
           <LinkRow href="/customers/drop/polls" note="Add a poll for the shops in the Drop app, see the answers">
             Drop polls
