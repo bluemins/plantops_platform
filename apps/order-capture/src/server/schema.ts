@@ -1240,7 +1240,9 @@ export const gstFiledMonths = oc.table("gst_filed_months", {
 });
 
 // ---------- WhatsApp leads (0035, docs/WHATSAPP_LEADS_PHASE_PLAN.md) ----------
-export type LeadReason = "new_number" | "switched_off" | "product_not_offered" | "over_limit" | "sales_unreachable" | "ordering_off" | "other";
+export type LeadReason = "new_number" | "switched_off" | "product_not_offered" | "over_limit" | "sales_unreachable" | "ordering_off" | "other" | "unfinished";
+/** How far an unfinished chat got (0036): said hi only / picked products / giving name and address / at the summary. */
+export type ChatStage = "hi" | "products" | "details" | "summary";
 export type LeadLine = { code: string; label: string; quantity: number };
 /** A chat the WhatsApp bot couldn't turn into an order. Append-only. */
 export const whatsappLeads = oc.table("whatsapp_leads", {
@@ -1254,6 +1256,8 @@ export const whatsappLeads = oc.table("whatsapp_leads", {
   address: text("address"),
   lines: jsonb("lines").$type<LeadLine[]>().notNull(),
   reason: text("reason").$type<LeadReason>().notNull(),
+  stage: text("stage").$type<ChatStage>(),
+  profileName: text("profile_name"),
   chattedAt: ts("chatted_at").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
 });

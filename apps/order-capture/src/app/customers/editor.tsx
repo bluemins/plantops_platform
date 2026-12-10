@@ -41,13 +41,15 @@ function listHref(p: Where) {
   return s.size ? `/customers?${s}` : "/customers";
 }
 
-/** A waiting WhatsApp lead of a number that is no customer yet (src/server/leads.ts customerListLeads). */
-type ListLead = { id: string; ref: string; phone: string; name: string; place: string | null; boxes: string; when: string; old: boolean };
-/** Waiting leads on the customer list (L8, owner 2026-12-09): shown, never made customers until their first order. */
+/** A phone that chatted on WhatsApp and never ordered (src/server/leads.ts customerListLeads). */
+type ListLead = { id: string; ref: string; phone: string; name: string; wa_name: boolean; place: string | null; tag: string; tone: "lead" | "chat" | "hi" | "no"; boxes: string; when: string; old: boolean };
+/** Never ordered (L8 + U8, owner 2026-12-09): listed, never made customers until their first order. */
 export type LeadView = {
   shown: ListLead[];
-  /** waiting leads of this search, any letter (the chip's count) */
+  /** never-ordered phones of this search, any letter (the chip's count) */
   total: number;
+  /** "Wrong number / test" ones left out (Show switched-off shows them) */
+  hidden: number;
   letters: string[];
   byCustomer: Record<string, { id: string; ref: string }>;
   /** ?lead=1: only the leads */
@@ -57,32 +59,38 @@ export type LeadView = {
 };
 
 const LEAD_TAG = "rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-900";
+const TONE: Record<ListLead["tone"], string> = {
+  lead: "bg-indigo-50 text-indigo-900",
+  chat: "bg-orange-100 text-orange-900",
+  hi: "bg-slate-100 text-slate-700",
+  no: "bg-slate-100 text-slate-600",
+};
 
-/** All customers · WhatsApp leads, no order yet N */
+/** All customers · Never ordered N */
 function LeadChips({ where, total }: { where: Where; total: number }) {
   const chip = "flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold";
   const on = `${chip} bg-(--brand) text-(--brand-contrast)`;
   const off = `${chip} border border-slate-200 bg-white text-slate-800 hover:bg-slate-50`;
   return (
-    <nav aria-label="Customers or WhatsApp leads" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+    <nav aria-label="Customers or never ordered" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
       <a href={listHref({ ...where, lead: false })} aria-current={!where.lead ? "page" : undefined} className={!where.lead ? on : off}>
         All customers
       </a>
-      <a href={listHref({ ...where, lead: true, showOff: false })} aria-current={where.lead ? "page" : undefined} className={where.lead ? on : `${chip} border border-orange-300 bg-orange-50 text-orange-900 hover:bg-orange-100`}>
-        WhatsApp leads, no order yet <span className="font-normal opacity-75">{total}</span>
+      <a href={listHref({ ...where, lead: true })} aria-current={where.lead ? "page" : undefined} className={where.lead ? on : `${chip} border border-orange-300 bg-orange-50 text-orange-900 hover:bg-orange-100`}>
+        Never ordered <span className="font-normal opacity-75">{total}</span>
       </a>
     </nav>
   );
 }
 
-/** The leads' own box above the customers: they become customers when their first order is saved (Make order). */
-function LeadRows({ leads, plainPhones }: { leads: LeadView; plainPhones: boolean }) {
+/** Never ordered, above the customers (mock-up XW4m4E29pubMsjb2pQYuLa screen 3): they become customers with their first order. */
+function LeadRows({ leads, plainPhones, where }: { leads: LeadView; plainPhones: boolean; where: Where }) {
   return (
     <Card className="border-orange-200 p-3">
-      <p className="px-1 font-semibold">Not customers yet: WhatsApp leads</p>
-      <p className="px-1 text-sm text-slate-600">They asked on WhatsApp and haven&apos;t ordered. They join the customer list when their first order is saved.</p>
+      <p className="px-1 font-semibold">Never ordered: WhatsApp chats</p>
+      <p className="px-1 text-sm text-slate-600">People who chatted on WhatsApp but never ordered. Kept for good. They become customers with their first order (Make order).</p>
       {leads.shown.length === 0 ? (
-        <p className="p-2 text-sm text-slate-500">No waiting lead for this search or letter.</p>
+        <p className="p-2 text-sm text-slate-500">Nobody for this search or letter.</p>
       ) : (
         <ul className="mt-1 divide-y divide-slate-100">
           {leads.shown.map((l) => (
@@ -92,7 +100,8 @@ function LeadRows({ leads, plainPhones }: { leads: LeadView; plainPhones: boolea
                   <a href={`/leads/${l.id}`} className="font-semibold break-words hover:underline">
                     {l.name}
                   </a>
-                  <span className={LEAD_TAG}>Lead · no order yet</span>
+                  {l.wa_name && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">WhatsApp name</span>}
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[l.tone]}`}>{l.tag}</span>
                 </p>
                 <a href={`/leads/${l.id}`} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-(--brand)">
                   {l.ref} ›
@@ -101,7 +110,8 @@ function LeadRows({ leads, plainPhones }: { leads: LeadView; plainPhones: boolea
               <div className="flex items-center justify-between gap-3 text-sm">
                 <p className="min-w-0 text-slate-500">
                   {l.place ? `${l.place} · ` : ""}
-                  {l.boxes} · <span className={l.old ? "font-semibold text-red-700" : ""}>{l.when}</span>
+                  {l.boxes ? `${l.boxes} · ` : ""}
+                  <span className={l.old ? "font-semibold text-red-700" : ""}>{l.when}</span>
                 </p>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4">
                   <PhoneLink phone={l.phone} plain={plainPhones} />
@@ -115,6 +125,15 @@ function LeadRows({ leads, plainPhones }: { leads: LeadView; plainPhones: boolea
             </li>
           ))}
         </ul>
+      )}
+      {leads.hidden > 0 && !where.showOff && (
+        <p className="px-1 pt-1 text-sm text-slate-500">
+          {leads.hidden} &ldquo;Wrong number / test&rdquo; {leads.hidden === 1 ? "one shows" : "ones show"} only with{" "}
+          <a href={listHref({ ...where, showOff: true })} className="font-semibold text-(--brand)">
+            Show switched-off
+          </a>
+          .
+        </p>
       )}
     </Card>
   );
@@ -285,9 +304,9 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, 
               Select
             </Button>
           ))}
-        {list.off > 0 && !only && (
-          <a href={listHref({ q, showOff: !showOff, letter, brand, loc })} className="flex min-h-12 items-center text-sm font-semibold text-(--brand)">
-            {showOff ? "Hide switched-off" : `Show switched-off (${list.off})`}
+        {(only ? (leads?.hidden ?? 0) > 0 || showOff : list.off > 0) && (
+          <a href={listHref({ q, showOff: !showOff, letter, brand, loc, lead: only })} className="flex min-h-12 items-center text-sm font-semibold text-(--brand)">
+            {showOff ? "Hide switched-off" : `Show switched-off (${only ? leads!.hidden : list.off})`}
           </a>
         )}
       </div>
@@ -326,7 +345,7 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, 
         </div>
       )}
 
-      {leads && (only || leads.shown.length > 0) && !selecting && <LeadRows leads={leads} plainPhones={plainPhones} />}
+      {leads && (only || leads.shown.length > 0) && !selecting && <LeadRows leads={leads} plainPhones={plainPhones} where={where} />}
       {!only && (
       <Card className={`p-3 ${selecting ? "mb-24" : ""}`}>
         {list.customers.length === 0 ? (

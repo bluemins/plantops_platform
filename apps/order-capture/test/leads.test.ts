@@ -198,7 +198,7 @@ describe("Make order", () => {
     const off = await customer(p.tenantId, "9861099999", false);
     await send(p.key, LEAD({ phone: "9861099999", reason: "switched_off", name: "Rocky" }));
     const shown = (await customerListLeads(p.desk))!;
-    expect(shown.leads).toEqual([expect.objectContaining({ ref: "L-0002", name: "Manish", place: "Bijepur", phone: "9861022417", boxes: "4 × 1L Box (12 pcs)" })]);
+    expect(shown.leads).toEqual([expect.objectContaining({ ref: "L-0002", name: "Manish", place: "Bijepur", phone: "9861022417", boxes: "4 × 1L Box (12 pcs)", tag: "Lead · waiting" })]);
     expect(shown.byCustomer).toEqual({ [off]: expect.objectContaining({ ref: "L-0003" }) });
     // not a customer: nothing added to the list
     expect((await asApp(p.tenantId, "select count(*)::int as n from order_capture.customers")).rows[0]).toEqual({ n: 1 });
@@ -212,10 +212,10 @@ describe("Make order", () => {
     // Accounts and plant staff see the customer list but not leads
     expect(await customerListLeads(ocUser(p.tenantId, ["accounts"]))).toBeNull();
     expect(await customerListLeads(p.staff)).toBeNull();
-    // Not interested: gone from the list
+    // Not interested: kept for good (U8), with its reason
     const id = shown.leads[0]!.id;
     await addLeadEvent(p.desk, id, LeadEventInput.parse({ kind: "not_interested", reason: "area" }));
-    expect((await customerListLeads(p.desk))!.leads.map((l) => l.ref)).toEqual(["L-0001"]);
+    expect((await customerListLeads(p.desk))!.leads.map((l) => [l.ref, l.tag])).toEqual([["L-0002", "Lead · not interested (outside our area)"]]);
     // the first order makes the customer and the lead leaves the list
     await createOrder(p.desk, OrderInput.parse({ request_key: `l8-${Date.now()}`, customer: { phone: "9861022417", name: "Manish", place: "Bijepur" }, lines: [{ sku_id: b1l.id, quantity: 4, rate: "85" }] }));
     expect((await customerListLeads(p.desk))!.leads).toEqual([]);
@@ -230,5 +230,92 @@ describe("Make order", () => {
     const r = await refused(() => createOrder(b.desk, OrderInput.parse({ request_key: `x-${Date.now()}`, customer: { phone: "9000000001", name: "Ravi", place: "Sohela" }, lines: [{ sku_id: b1l.id, quantity: 1, rate: "85" }], lead_id: id })));
     expect(r.status).toBe(404);
     expect((await asApp(b.tenantId, "select count(*)::int as n from order_capture.orders")).rows[0]).toEqual({ n: 0 });
+  });
+});
+
+describe("unfinished chats (section 4, U1-U9)", () => {
+  // an India time `daysAgo` days back at hh:mm
+  const ist = (daysAgo: number, hm: string) => {
+    const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date(Date.now() - daysAgo * 24 * H));
+    return new Date(`${ymd}T${hm}:00+05:30`).toISOString();
+  };
+  const CHAT = (over: Record<string, unknown> = {}) => LEAD({ lead_key: `CHAT-${randomBytes(4).toString("hex")}`, name: null, address: null, lines: [], reason: "unfinished", stage: "hi", profile_name: "Jyoti", ...over });
+
+  it("accepted with a stage, refused without; a stage on a real lead refused; empty basket only for chats", async () => {
+    const p = botPlant();
+    expect((await send(p.key, CHAT({ stage: undefined }))).status).toBe(400);
+    expect((await send(p.key, CHAT({ stage: "made_up" }))).status).toBe(400);
+    expect((await send(p.key, LEAD({ stage: "hi" }))).status).toBe(400);
+    expect((await send(p.key, CHAT())).status).toBe(201);
+    const [card] = (await leadsTab(p.owner, "unfinished")).cards;
+    expect(card).toMatchObject({ reason: "unfinished", stage: "hi", stage_text: "Said hi only", who: "Jyoti", wa_name: true, profile_name: "Jyoti", lines: [] });
+  });
+
+  it("U3: one card per phone per India day; U5: no bell for hi only, a bell (not push) from picked products", async () => {
+    const p = botPlant();
+    expect((await send(p.key, CHAT({ chatted_at: ist(2, "09:30") }))).status).toBe(201);
+    const again = await send(p.key, CHAT({ stage: "products", chatted_at: ist(2, "15:30") }));
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ created: false, lead: { ref: "L-0001" } });
+    await settle();
+    expect(platform.notifications).toHaveLength(0);
+    // the next India day: a new card, and this one rings the bell
+    const next = await send(p.key, CHAT({ stage: "summary", lines: [{ code: "B1L", label: "1L Box (12 pcs)", quantity: 6 }], chatted_at: ist(1, "00:30") }));
+    expect(next.status).toBe(201);
+    await settle();
+    expect(platform.notifications).toHaveLength(1);
+    expect(platform.notifications[0]!.body).toMatchObject({ kind: "order_capture.lead", level: "bell", title: "Unfinished WhatsApp chat: Jyoti" });
+    expect((platform.notifications[0]!.body as { body: string }).body).toBe("L-0002: stopped, at the summary, didn't say YES. 6 × 1L Box (12 pcs). Please call them.");
+  });
+
+  it("kept out of the leads' summary and chips; its own month line; came back by a lead or an order within 7 days", async () => {
+    const p = botPlant();
+    const now = Date.now();
+    await send(p.key, CHAT({ stage: "products", lines: [{ code: "B1L", label: "1L Box (12 pcs)", quantity: 2 }], chatted_at: new Date(now - 3 * H).toISOString() }));
+    let tab = await leadsTab(p.owner, "unfinished");
+    expect(tab.counts).toMatchObject({ waiting: 0, unfinished: 1, order: 0, all: 1 });
+    expect(tab.summary.total).toBe(0);
+    expect(tab.chats).toMatchObject({ total: 1, by_stage: { products: 1 }, came_back: 0 });
+    // the same phone sends a real lead later: the chat came back, the lead is Waiting
+    await send(p.key, LEAD({ chatted_at: new Date(now - H).toISOString() }));
+    tab = await leadsTab(p.owner, "all");
+    const chat = tab.cards.find((c) => c.reason === "unfinished")!;
+    expect(chat.state).toMatchObject({ status: "came_back", lead: { ref: "L-0002" } });
+    expect(tab.counts).toMatchObject({ waiting: 1, unfinished: 0 });
+    expect(tab.summary.total).toBe(1);
+    expect(tab.chats.came_back).toBe(1);
+    expect((await refused(() => addLeadEvent(p.desk, chat.id, LeadEventInput.parse({ kind: "not_interested", reason: "price" })))).status).toBe(409);
+    // an order for the phone: both count as ordered
+    await createOrder(p.desk, OrderInput.parse({ request_key: `chat-${Date.now()}`, customer: { phone: "9861022417", name: "Manish", place: "Bijepur" }, lines: [{ sku_id: b1l.id, quantity: 2, rate: "85" }] }));
+    tab = await leadsTab(p.owner, "all");
+    expect(tab.cards.find((c) => c.reason === "unfinished")!.state.status).toBe("order");
+    expect(tab.summary).toMatchObject({ order: 1, percent: 100 });
+  });
+
+  it("Never ordered (U8): chats and leads of non-customers, kept for good; wrong number only with Show switched-off; plant isolation", async () => {
+    const p = botPlant();
+    await send(p.key, CHAT({ phone: "9692133045" }));
+    await send(p.key, CHAT({ phone: "9861040273", stage: "products", profile_name: "Ramesh Sahu", lines: [{ code: "B500", label: "500ml Box (24 pcs)", quantity: 2 }] }));
+    await send(p.key, LEAD({ phone: "7008931146", name: "Bapi Store" }));
+    const list = (await customerListLeads(p.desk))!;
+    expect(list.leads.map((l) => [l.name, l.tag, l.wa_name])).toEqual([
+      ["Bapi Store", "Lead · waiting", false],
+      ["Ramesh Sahu", "Chat · picked products", true],
+      ["Jyoti", "Chat · said hi only", true],
+    ]);
+    const bapi = list.leads[0]!.id;
+    await addLeadEvent(p.desk, bapi, LeadEventInput.parse({ kind: "not_interested", reason: "wrong_number" }));
+    const after = (await customerListLeads(p.desk))!;
+    expect(after.leads).toHaveLength(2);
+    expect(after.hidden).toBe(1);
+    expect((await customerListLeads(p.desk, { showOff: true }))!.leads).toHaveLength(3);
+    // support reads; Accounts don't see it; plant B sees nothing
+    expect((await customerListLeads(p.support))!.leads).toHaveLength(2);
+    expect(await customerListLeads(ocUser(p.tenantId, ["accounts"]))).toBeNull();
+    expect((await customerListLeads(plant().owner))!.leads).toEqual([]);
+    // Make order from a "Hi" chat: the WhatsApp name fills the name box
+    const hi = after.leads.find((l) => l.phone === "9692133045")!;
+    const pre = await leadPrefill(p.desk, hi.id, await formProducts(p.desk), new Map());
+    expect(pre).toMatchObject({ name: "Jyoti", lines: [], note: "WhatsApp chat L-0001." });
   });
 });

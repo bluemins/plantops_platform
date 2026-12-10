@@ -1374,3 +1374,30 @@ recommended: Marketing staff (only Dillip and Kedar at plant 001), with Promise 
   on the server. Marketing staff alone: Customer dues only.
 - Platform: the launcher's Accounts desk card for Marketing staff too (`extraCards`, `accountsDeskSummaryForUser`).
 - No migration; SSO token unchanged. Tests: access, accounts-desk, promises (778), platform launcher (53).
+
+## 2026-12-10 — v0.107.0: unfinished WhatsApp chats + Customers → Never ordered (WU1)
+Owner 2026-12-09 (plan `docs/WHATSAPP_LEADS_PHASE_PLAN.md` section 4, U1–U9 decided; mock-up
+https://claude.ai/artifact/XW4m4E29pubMsjb2pQYuLa; owner 2026-12-10 "just go and build it").
+- **Migration `0036_unfinished_chats.sql`** (approved): `whatsapp_leads.reason` also `unfinished`; `stage` (hi / products /
+  details / summary) required for `unfinished` and empty otherwise (a check); `profile_name` (WhatsApp name, ≤ 100). No
+  grant change (SELECT + INSERT); existing rows unchanged.
+- **Bot API** `POST /api/bot/v1/leads`: `reason: "unfinished"` + `stage`, `lines` may be empty only then; `profile_name`
+  for every lead. **U3:** a second unfinished chat of the same phone on the same India day returns the first card
+  (`created: false`), checked under the leads' lock (no unique index: the rule is per India day).
+- **Bell (U5):** none for "said hi only"; from "picked products" a **bell-level** `order_capture.lead`
+  ("Unfinished WhatsApp chat: …"). Made while building: the existing kind is reused (level bell) so the platform needs no
+  deploy; muting "WhatsApp lead" also mutes these.
+- **Status:** `came_back` (new) when the same phone sent a real lead within 7 days; an order within 7 days = "Came back:
+  O-…" (rule L3). Not interested works as for leads.
+- **Leads tab:** chip **Unfinished chats N** (waiting ones only); Waiting / Became order / Not interested and the "became
+  orders" % count real leads only (U4); All shows both. The chip's own month card: N chats stopped before YES, by step, N
+  came back. Card: who (typed name, else customer, else WhatsApp name tagged "WhatsApp name"), stopped time, 4-step bar,
+  basket, Make order / 📞 / Not interested. Chat page: "How far they got" steps instead of "Why".
+- **Customers → Never ordered** (U8, replaces v0.106.1's "WhatsApp leads, no order yet"): one row per phone that sent a
+  lead or a chat and is no Sales customer, kept for good, any state; tag Lead · waiting / Chat · picked products / … ·
+  not interested (reason); "Wrong number / test" only with Show switched-off. Customers with a waiting real lead keep the
+  "Lead · no order yet" tag. Owner, Order desk, Marketing staff; support reads.
+- Lead customers are now looked up in two queries (`customersOfPhones`) instead of one per phone.
+- Make order from a "Hi" chat fills the name with the WhatsApp name; note "WhatsApp chat L-…".
+- Tests: `test/leads.test.ts` 16 (+4). SSO token and platform unchanged. **Deploy:** migration `0036`, Sales, then bot
+  3.7.0 (`BOT_UNFINISHED` defaults to on).

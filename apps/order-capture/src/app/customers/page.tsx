@@ -29,12 +29,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
   const [plant, list, leads] = await Promise.all([
     kit.branding(user.tenantId),
     listCustomers(user, { q, showOff, letter, loc, onlyIds: brand ? index.ids[brand] : undefined }),
-    // waiting WhatsApp leads shown without being customers (L8); they have no brand or shop location
-    brand || loc ? null : customerListLeads(user, { q }),
+    // Never ordered: WhatsApp leads and chats shown without being customers (L8, U8); no brand or shop location
+    brand || loc ? null : customerListLeads(user, { q, showOff }),
   ]);
   const leadView = leads && {
     shown: letter ? leads.leads.filter((l) => leadLetter(l.name) === letter) : leads.leads,
     total: leads.leads.length,
+    hidden: leads.hidden,
     letters: [...new Set(leads.leads.map((l) => leadLetter(l.name)))],
     byCustomer: leads.byCustomer,
     only: leadsOnly,

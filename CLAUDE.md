@@ -2761,3 +2761,15 @@ Owner 2026-12-09 (Kedar and Dillip off Accounts, "need to know the dues"). Marke
 dues (Call / WhatsApp / Statement) and Promise to pay; order stages only if they also see orders (Order desk); never Make
 bill, Receive payment, cash, GST queue or Find a bill. Launcher Accounts desk card for them too. No migration; SSO token
 unchanged. Notes: `apps/order-capture/NOTES.md`. **Deploy:** Sales, then the platform.
+
+### 2026-12-10 — Sales: unfinished WhatsApp chats + Customers → Never ordered (v0.107.0, bot 3.7.0) — built, not deployed
+Owner 2026-12-09 (U1–U9, migration and mock-up https://claude.ai/artifact/XW4m4E29pubMsjb2pQYuLa approved); "just go and
+build it" 2026-12-10. A chat that started ordering and went quiet for 30 minutes before YES reaches **Sales → Leads →
+Unfinished chats** (how far they got, basket, Make order / Call / Not interested; came back by an order or a lead within
+7 days; never in the leads' %), one card per phone per India day, bell only from "picked products". **Customers → Never
+ordered** replaces v0.106.1's chip: every lead / chat phone that is no customer, kept for good, wrong numbers only with
+Show switched-off. WhatsApp name (ProfileName) kept on every lead. Sales migration `0036_unfinished_chats.sql` (reason
+`unfinished`, `stage`, `profile_name`; no grant change). Bot 3.7.0 (`4747115`, tag pushed): open-chats list in Redis,
+5-minute sweep inside the bot, `abandoned` in `Sessions_Log`, `BOT_UNFINISHED=off` switch. Platform and SSO token
+unchanged (the bell reuses `order_capture.lead`). Notes: `apps/order-capture/NOTES.md`. Tests: Sales leads 16, bot 126.
+**Deploy:** migration `0036`, Sales, then the bot.

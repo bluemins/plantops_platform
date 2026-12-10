@@ -3,7 +3,9 @@
 //   1. an order made from it (Make order) that isn't cancelled → "Became order"
 //   2. else an order for that phone's customer saved within 7 days after the chat, not cancelled → "Became order"
 //   3. else the newest Not interested / Opened again decides → "Not interested" or "Waiting"
-import type { LeadNotReason, LeadReason } from "@/server/schema";
+//   Unfinished chats (0036, section 4): a chat that stopped before YES. "Came back" when the same phone saved an order
+//   (rule 2, or made from it) or sent a real lead within 7 days; they never count in the leads' "became orders" %.
+import type { ChatStage, LeadNotReason, LeadReason } from "@/server/schema";
 
 /** L3 (owner, 2026-12-09): an order within 7 days of the chat counts, even typed by hand. */
 export const CONVERT_DAYS = 7;
@@ -17,7 +19,19 @@ export const LEAD_REASON_TEXT: Record<LeadReason, string> = {
   sales_unreachable: "Sales couldn't be reached",
   ordering_off: "WhatsApp ordering switched off",
   other: "Other",
+  unfinished: "Unfinished chat",
 };
+
+/** How far an unfinished chat got (mock-up XW4m4E29pubMsjb2pQYuLa). */
+export const STAGES: ChatStage[] = ["hi", "products", "details", "summary"];
+export const STAGE_TEXT: Record<ChatStage, string> = {
+  hi: "Said hi only",
+  products: "Picked products",
+  details: "Giving name and address",
+  summary: "At the summary, didn't say YES",
+};
+/** Short words for the month line: "5 Said hi only · 4 Picked products · …" */
+export const STAGE_SHORT: Record<ChatStage, string> = { hi: "Said hi only", products: "Picked products", details: "Name / address", summary: "At summary" };
 
 export const NOT_REASON_TEXT: Record<LeadNotReason, string> = {
   price: "Price too high",
@@ -27,8 +41,9 @@ export const NOT_REASON_TEXT: Record<LeadNotReason, string> = {
   other: "Other",
 };
 
-export type LeadStatus = "waiting" | "order" | "not_interested";
-export const STATUS_TEXT: Record<LeadStatus, string> = { waiting: "Waiting", order: "Became order", not_interested: "Not interested" };
+/** came_back: an unfinished chat whose phone later sent a real lead (within 7 days) */
+export type LeadStatus = "waiting" | "order" | "not_interested" | "came_back";
+export const STATUS_TEXT: Record<LeadStatus, string> = { waiting: "Waiting", order: "Became order", not_interested: "Not interested", came_back: "Came back" };
 
 export interface StatusEvent {
   kind: "note" | "order" | "not_interested" | "reopen";
@@ -46,10 +61,17 @@ export interface LeadState {
   status: LeadStatus;
   /** the order it became, and how: made from the lead, or matched by phone */
   order: { id: string; ref: string; at: Date | null; how: "made" | "matched" } | null;
+  /** an unfinished chat only: the real lead the same phone sent within 7 days */
+  lead?: { id: string; ref: string } | null;
+}
+export interface LaterLead {
+  id: string;
+  ref: string;
+  at: Date;
 }
 
 /** The status of one lead from its events (oldest first) and its customer's orders (any order). */
-export function leadState(chattedAt: Date, events: StatusEvent[], orders: CandidateOrder[]): LeadState {
+export function leadState(chattedAt: Date, events: StatusEvent[], orders: CandidateOrder[], laterLeads: LaterLead[] = []): LeadState {
   const made = events.filter((e) => e.kind === "order" && e.order && !e.order.cancelled).at(-1);
   if (made?.order) return { status: "order", order: { id: made.order.id, ref: made.order.ref, at: made.at, how: "made" } };
   const until = chattedAt.getTime() + CONVERT_DAYS * DAY_MS;
@@ -57,6 +79,8 @@ export function leadState(chattedAt: Date, events: StatusEvent[], orders: Candid
     .filter((o) => !o.cancelled && o.at.getTime() >= chattedAt.getTime() && o.at.getTime() <= until)
     .sort((a, b) => a.at.getTime() - b.at.getTime())[0];
   if (matched) return { status: "order", order: { id: matched.id, ref: matched.ref, at: matched.at, how: "matched" } };
+  const lead = laterLeads.filter((l) => l.at.getTime() >= chattedAt.getTime() && l.at.getTime() <= until).sort((a, b) => a.at.getTime() - b.at.getTime())[0];
+  if (lead) return { status: "came_back", order: null, lead: { id: lead.id, ref: lead.ref } };
   const decision = events.filter((e) => e.kind === "not_interested" || e.kind === "reopen").at(-1);
   return { status: decision?.kind === "not_interested" ? "not_interested" : "waiting", order: null };
 }
@@ -88,6 +112,20 @@ export function summarise(leads: { chattedAt: Date; state: LeadState }[]): Summa
     percent: leads.length ? Math.round((order * 100) / leads.length) : null,
     median_hours: mid === null ? null : Math.round(mid * 10) / 10,
   };
+}
+
+export interface ChatSummary {
+  total: number;
+  by_stage: Record<ChatStage, number>;
+  /** ordered or sent a real lead within 7 days */
+  came_back: number;
+}
+
+/** The month's unfinished chats: how many, how far they got, how many came back by themselves. */
+export function summariseChats(chats: { stage: ChatStage; status: LeadStatus }[]): ChatSummary {
+  const by_stage = { hi: 0, products: 0, details: 0, summary: 0 } as Record<ChatStage, number>;
+  for (const c of chats) by_stage[c.stage]++;
+  return { total: chats.length, by_stage, came_back: chats.filter((c) => c.status === "order" || c.status === "came_back").length };
 }
 
 /** "within 40 min", "within 4 h", "within 2 days" */

@@ -222,8 +222,9 @@ describe("finding bills (database)", () => {
     await addPromise(acct, { customer_key: `c:${customerId}`, promised_on: on, amount: "320" });
     const story = await salesBillStory(acct, await billDetail(acct, billId));
     expect(story.promise).toMatch(/^Promised: \d+ \w+, ₹320 \(noted by Anmol\)$/);
+    // Marketing staff read the Accounts desk since v0.106.2 (owner 2026-12-09), promises included
     const marketing = ocUser(a.tenantId, ["marketing_staff"]);
-    expect((await salesBillStory(marketing, await billDetail(marketing, billId))).promise).toBeNull();
+    expect((await salesBillStory(marketing, await billDetail(marketing, billId))).promise).toMatch(/₹320/);
   });
 
   it("a cancelled payment shows as undone with its reason", async () => {

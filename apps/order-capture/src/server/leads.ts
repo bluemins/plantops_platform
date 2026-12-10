@@ -6,27 +6,27 @@
 //     reads; Make order is New order (owner, Order desk) filled in from the lead, with every New order rule
 //   * no rates or amounts anywhere in a lead
 //   * status is worked out when the page opens (src/lib/leads.ts), never stored
-import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { normalisePhone } from "@plantops/module-kit/phone";
 import type { NotificationInput } from "@plantops/types";
-import { CONVERT_DAYS, formatLeadRef, LEAD_REASON_TEXT, leadState, linesText, NOT_REASON_TEXT, summarise, type LeadState, type StatusEvent, type Summary } from "@/lib/leads";
+import { CONVERT_DAYS, formatLeadRef, LEAD_REASON_TEXT, leadState, linesText, NOT_REASON_TEXT, STAGE_TEXT, STAGES, summarise, summariseChats, type ChatSummary, type LaterLead, type LeadState, type StatusEvent, type Summary } from "@/lib/leads";
 import { formatRef } from "@/lib/ref";
 import { can, requireAccess } from "./access";
 import { audit } from "./audit";
 import { botAudit, BotError, limit, type BotKey } from "./bot";
-import { customerOfPhone } from "./drop/shops";
+import { customerOfPhone, extraPhoneOwners, type CustomerRow } from "./drop/shops";
 import { schema, withTenant, type OcTx } from "./db";
 import { badRequest, conflict, notFound } from "./http";
 import type { RateView } from "./rates";
-import type { LeadLine, LeadNotReason, LeadReason } from "./schema";
+import type { ChatStage, LeadLine, LeadNotReason, LeadReason } from "./schema";
 import type { OcUser } from "./session";
 
-const { whatsappLeads, leadEvents, orders } = schema;
+const { whatsappLeads, leadEvents, orders, customers } = schema;
 const IST = "Asia/Kolkata";
 
 // ---------- the bot sends a lead ----------
-const REASONS = ["new_number", "switched_off", "product_not_offered", "over_limit", "sales_unreachable", "ordering_off", "other"] as const;
+const REASONS = ["new_number", "switched_off", "product_not_offered", "over_limit", "sales_unreachable", "ordering_off", "other", "unfinished"] as const;
 const oneLine = (s: string) => s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
 const optText = (max: number) =>
   z
@@ -43,14 +43,24 @@ export const LeadInput = z
     phone: z.string().max(20),
     name: optText(100),
     address: optText(200),
+    /** an unfinished chat may have an empty basket (said hi only) */
     lines: z
       .array(z.object({ code: z.string().min(1).max(40), label: z.string().min(1).max(80), quantity: z.number().int().min(1).max(100_000) }).strict())
-      .min(1)
       .max(20),
     reason: z.enum(REASONS),
+    /** unfinished chats only (and required for them): how far the chat got */
+    stage: z.enum(STAGES as [ChatStage, ...ChatStage[]]).optional(),
+    /** the WhatsApp account name (Twilio ProfileName, U9) */
+    profile_name: optText(100),
+    /** a lead: when they said YES; an unfinished chat: their last message */
     chatted_at: z.iso.datetime({ offset: true }).optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((v, ctx) => {
+    if (v.reason === "unfinished" && !v.stage) ctx.addIssue({ code: "custom", path: ["stage"], message: "required for an unfinished chat" });
+    if (v.reason !== "unfinished" && v.stage) ctx.addIssue({ code: "custom", path: ["stage"], message: "only for an unfinished chat" });
+    if (v.reason !== "unfinished" && v.lines.length === 0) ctx.addIssue({ code: "custom", path: ["lines"], message: "at least one line" });
+  });
 
 export interface BotLeadAnswer {
   created: boolean;
@@ -71,7 +81,15 @@ export async function botLead(key: BotKey, input: z.infer<typeof LeadInput>, now
 
   return withTenant(key.tenant_id, async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('order_capture.lead'), hashtext(${key.tenant_id}))`);
-    const [again] = await tx.select().from(whatsappLeads).where(and(eq(whatsappLeads.tenantId, key.tenant_id), eq(whatsappLeads.leadKey, input.lead_key)));
+    let [again] = await tx.select().from(whatsappLeads).where(and(eq(whatsappLeads.tenantId, key.tenant_id), eq(whatsappLeads.leadKey, input.lead_key)));
+    // U3: one unfinished-chat card per phone per India day; later ones that day stay only in the bot's Sheet
+    if (!again && input.reason === "unfinished") {
+      [again] = await tx
+        .select()
+        .from(whatsappLeads)
+        .where(and(eq(whatsappLeads.tenantId, key.tenant_id), eq(whatsappLeads.phone, phone), eq(whatsappLeads.reason, "unfinished"), sql`(${whatsappLeads.chattedAt} at time zone 'Asia/Kolkata')::date = (${at.toISOString()}::timestamptz at time zone 'Asia/Kolkata')::date`))
+        .limit(1);
+    }
     if (again) {
       await botAudit(tx, key, "bot.lead_repeat", again.id, { ref: formatLeadRef(again.refNo) });
       return { answer: { created: false, lead: { ref: formatLeadRef(again.refNo) } } satisfies BotLeadAnswer, notification: null };
@@ -79,12 +97,21 @@ export async function botLead(key: BotKey, input: z.infer<typeof LeadInput>, now
     const [{ next }] = (await tx.select({ next: sql<number>`coalesce(max(${whatsappLeads.refNo}), 0)::int + 1` }).from(whatsappLeads).where(eq(whatsappLeads.tenantId, key.tenant_id))) as [{ next: number }];
     const [lead] = await tx
       .insert(whatsappLeads)
-      .values({ tenantId: key.tenant_id, refNo: next, keyId: key.id, leadKey: input.lead_key, phone, name: input.name, address: input.address, lines, reason: input.reason, chattedAt: at })
+      .values({ tenantId: key.tenant_id, refNo: next, keyId: key.id, leadKey: input.lead_key, phone, name: input.name, address: input.address, lines, reason: input.reason, stage: input.reason === "unfinished" ? input.stage! : null, profileName: input.profile_name, chattedAt: at })
       .returning();
     const ref = formatLeadRef(next);
-    await botAudit(tx, key, "bot.lead", lead!.id, { ref, reason: input.reason, lines: lines.length });
+    await botAudit(tx, key, "bot.lead", lead!.id, { ref, reason: input.reason, lines: lines.length, ...(input.stage ? { stage: input.stage } : {}) });
     const known = await customerOfPhone(tx, key.tenant_id, phone);
-    return { answer: { created: true, lead: { ref } } satisfies BotLeadAnswer, notification: leadNotification(lead!.id, ref, input.name ?? known?.customer.name ?? null, input.address ?? known?.customer.place ?? null, lines, input.reason) };
+    const name = input.name ?? known?.customer.name ?? input.profile_name ?? null;
+    const place = input.address ?? known?.customer.place ?? null;
+    // U5: an unfinished chat rings the bell only once they picked products or got further; "Hi" only = just counted
+    const notification =
+      input.reason === "unfinished"
+        ? input.stage === "hi"
+          ? null
+          : chatNotification(lead!.id, ref, name, place, lines, input.stage!)
+        : leadNotification(lead!.id, ref, name, place, lines, input.reason);
+    return { answer: { created: true, lead: { ref } } satisfies BotLeadAnswer, notification };
   });
 }
 
@@ -103,6 +130,20 @@ export function leadNotification(id: string, ref: string, name: string | null, p
   };
 }
 
+/** "Unfinished WhatsApp chat: Pradeep Stores (Bargarh)" / "L-0012: at the summary, didn't say YES. 6 × 1L box. …" Bell only. */
+export function chatNotification(id: string, ref: string, name: string | null, place: string | null, lines: LeadLine[], stage: ChatStage): NotificationInput {
+  const who = name ? `${name}${place ? ` (${place})` : ""}` : place ? `New number (${place})` : "New number";
+  const stage1 = STAGE_TEXT[stage].charAt(0).toLowerCase() + STAGE_TEXT[stage].slice(1);
+  return {
+    kind: "order_capture.lead",
+    title: clip(`Unfinished WhatsApp chat: ${who}`, 80),
+    body: clip(`${ref}: stopped, ${stage1}.${lines.length ? ` ${linesText(lines)}.` : ""} Please call them.`, 300),
+    link: `/leads/${id}`,
+    dedupe_key: `lead:${id}`,
+    level: "bell",
+  };
+}
+
 // ---------- reading ----------
 type LeadRow = typeof whatsappLeads.$inferSelect;
 export interface LeadCard {
@@ -115,6 +156,15 @@ export interface LeadCard {
   boxes: string;
   reason: LeadReason;
   reason_text: string;
+  /** an unfinished chat: how far it got */
+  stage: ChatStage | null;
+  stage_text: string | null;
+  /** the WhatsApp account name (U9) */
+  profile_name: string | null;
+  /** what to call them: the typed name, else the Sales customer's, else the WhatsApp name, else "New number" */
+  who: string;
+  /** `who` is the WhatsApp account name */
+  wa_name: boolean;
   chatted_at: string;
   /** "9 Dec · 21:14" */
   when: string;
@@ -122,7 +172,26 @@ export interface LeadCard {
   old: boolean;
   /** the Sales customer of this phone now (main or extra phone) */
   customer: { id: string; name: string; place: string; active: boolean } | null;
-  state: { status: LeadState["status"]; order: { id: string; ref: string; how: "made" | "matched"; at: string | null } | null; not_reason: string | null };
+  state: { status: LeadState["status"]; order: { id: string; ref: string; how: "made" | "matched"; at: string | null } | null; lead: { id: string; ref: string } | null; not_reason: string | null; not_code: LeadNotReason | null };
+}
+
+/** Each phone's Sales customer (main phone, else an active extra phone), in two queries for any number of phones. */
+async function customersOfPhones(tx: OcTx, tenantId: string, phones: string[]): Promise<Map<string, CustomerRow>> {
+  const out = new Map<string, CustomerRow>();
+  if (!phones.length) return out;
+  const extras = await extraPhoneOwners(tx, tenantId);
+  const owners = [...new Set(phones.map((p) => extras.get(p)).filter((x): x is string => Boolean(x)))];
+  const rows = await tx
+    .select()
+    .from(customers)
+    .where(and(eq(customers.tenantId, tenantId), owners.length ? or(inArray(customers.phone, phones), inArray(customers.id, owners)) : inArray(customers.phone, phones)));
+  const byPhone = new Map(rows.map((c) => [c.phone, c]));
+  const byId = new Map(rows.map((c) => [c.id, c]));
+  for (const p of phones) {
+    const c = byPhone.get(p) ?? (extras.get(p) ? byId.get(extras.get(p)!) : undefined);
+    if (c) out.set(p, c);
+  }
+  return out;
 }
 
 const whenText = (d: Date) => {
@@ -142,9 +211,8 @@ async function withStates(tx: OcTx, tenantId: string, rows: LeadRow[], now: Date
     .where(and(eq(leadEvents.tenantId, tenantId), inArray(leadEvents.leadId, ids)))
     .orderBy(asc(leadEvents.createdAt), asc(leadEvents.id));
 
-  const custOf = new Map<string, Awaited<ReturnType<typeof customerOfPhone>>>();
-  for (const p of new Set(rows.map((r) => r.phone))) custOf.set(p, await customerOfPhone(tx, tenantId, p));
-  const custIds = [...new Set([...custOf.values()].filter(Boolean).map((c) => c!.customer.id))];
+  const custOf = await customersOfPhones(tx, tenantId, [...new Set(rows.map((r) => r.phone))]);
+  const custIds = [...new Set([...custOf.values()].map((c) => c.id))];
   const since = new Date(Math.min(...rows.map((r) => r.chattedAt.getTime())));
   const ords = custIds.length
     ? await tx
@@ -152,16 +220,27 @@ async function withStates(tx: OcTx, tenantId: string, rows: LeadRow[], now: Date
         .from(orders)
         .where(and(eq(orders.tenantId, tenantId), inArray(orders.customerId, custIds), gte(orders.createdAt, since)))
     : [];
+  // unfinished chats: real leads the same phone sent afterwards ("came back")
+  const chatPhones = [...new Set(rows.filter((r) => r.reason === "unfinished").map((r) => r.phone))];
+  const later = chatPhones.length
+    ? await tx
+        .select({ id: whatsappLeads.id, refNo: whatsappLeads.refNo, phone: whatsappLeads.phone, at: whatsappLeads.chattedAt })
+        .from(whatsappLeads)
+        .where(and(eq(whatsappLeads.tenantId, tenantId), inArray(whatsappLeads.phone, chatPhones), ne(whatsappLeads.reason, "unfinished"), gte(whatsappLeads.chattedAt, since)))
+    : [];
 
   return rows.map((r) => {
     const mine = evs.filter((e) => e.leadId === r.id);
     const events: StatusEvent[] = mine.map((e) => ({ kind: e.kind, at: e.at, order: e.orderId ? { id: e.orderId, ref: formatRef(e.refNo!), cancelled: e.status === "cancelled" } : null }));
-    const c = custOf.get(r.phone)?.customer ?? null;
+    const c = custOf.get(r.phone) ?? null;
+    const laterLeads: LaterLead[] = r.reason === "unfinished" ? later.filter((l) => l.phone === r.phone).map((l) => ({ id: l.id, ref: formatLeadRef(l.refNo), at: l.at })) : [];
     const st = leadState(
       r.chattedAt,
       events,
       ords.filter((o) => c && o.customerId === c.id).map((o) => ({ id: o.id, ref: formatRef(o.refNo), at: o.at, cancelled: o.status === "cancelled" })),
+      laterLeads,
     );
+    const who = r.name ?? c?.name ?? r.profileName ?? "New number";
     const lastNot = mine.filter((e) => e.kind === "not_interested").at(-1);
     return {
       id: r.id,
@@ -173,6 +252,11 @@ async function withStates(tx: OcTx, tenantId: string, rows: LeadRow[], now: Date
       boxes: linesText(r.lines),
       reason: r.reason,
       reason_text: LEAD_REASON_TEXT[r.reason],
+      stage: r.stage,
+      stage_text: r.stage ? STAGE_TEXT[r.stage] : null,
+      profile_name: r.profileName,
+      who,
+      wa_name: !r.name && !c && Boolean(r.profileName),
       chatted_at: r.chattedAt.toISOString(),
       when: whenText(r.chattedAt),
       old: st.status === "waiting" && now.getTime() - r.chattedAt.getTime() > 24 * 3_600_000,
@@ -180,14 +264,17 @@ async function withStates(tx: OcTx, tenantId: string, rows: LeadRow[], now: Date
       state: {
         status: st.status,
         order: st.order ? { id: st.order.id, ref: st.order.ref, how: st.order.how, at: st.order.at?.toISOString() ?? null } : null,
+        lead: st.lead ?? null,
         not_reason: st.status === "not_interested" && lastNot?.reason ? NOT_REASON_TEXT[lastNot.reason] : null,
+        not_code: st.status === "not_interested" && lastNot?.reason ? lastNot.reason : null,
       },
     };
   });
 }
 
-export type LeadFilter = "waiting" | "order" | "not_interested" | "all";
-export const LEAD_FILTERS: LeadFilter[] = ["waiting", "order", "not_interested", "all"];
+/** Waiting / Became order / Not interested count real leads only; Unfinished chats = chats still waiting (U4); All = both. */
+export type LeadFilter = "waiting" | "unfinished" | "order" | "not_interested" | "all";
+export const LEAD_FILTERS: LeadFilter[] = ["waiting", "unfinished", "order", "not_interested", "all"];
 const LIST_MAX = 300;
 
 /** The month's start in India (for the summary card). */
@@ -197,7 +284,10 @@ const monthStart = (now: Date) => {
 };
 
 export interface LeadsTab {
+  /** real leads only (U4: unfinished chats never count in the "became orders" %) */
   summary: Summary & { month: string };
+  /** this month's unfinished chats */
+  chats: ChatSummary;
   counts: Record<LeadFilter, number>;
   cards: LeadCard[];
 }
@@ -209,14 +299,23 @@ export async function leadsTab(user: OcUser, filter: LeadFilter = "waiting", now
     const rows = await tx.select().from(whatsappLeads).where(eq(whatsappLeads.tenantId, user.tenantId)).orderBy(desc(whatsappLeads.chattedAt), desc(whatsappLeads.refNo)).limit(LIST_MAX);
     const cards = await withStates(tx, user.tenantId, rows, now);
     const from = monthStart(now).getTime();
-    const month = cards.filter((c) => new Date(c.chatted_at).getTime() >= from);
+    const inMonth = cards.filter((c) => new Date(c.chatted_at).getTime() >= from);
+    const month = inMonth.filter((c) => c.reason !== "unfinished");
+    const chats = summariseChats(inMonth.filter((c) => c.stage).map((c) => ({ stage: c.stage!, status: c.state.status })));
     const summary = summarise(month.map((c) => ({ chattedAt: new Date(c.chatted_at), state: { status: c.state.status, order: c.state.order ? { ...c.state.order, at: c.state.order.at ? new Date(c.state.order.at) : null } : null } })));
-    const counts = { waiting: 0, order: 0, not_interested: 0, all: cards.length } as Record<LeadFilter, number>;
-    for (const c of cards) counts[c.state.status]++;
+    const counts = { waiting: 0, unfinished: 0, order: 0, not_interested: 0, all: cards.length } as Record<LeadFilter, number>;
+    for (const c of cards) {
+      if (c.reason === "unfinished") {
+        if (c.state.status === "waiting") counts.unfinished++;
+      } else if (c.state.status !== "came_back") counts[c.state.status]++;
+    }
+    const keep = (c: LeadCard) =>
+      filter === "all" ? true : filter === "unfinished" ? c.reason === "unfinished" && c.state.status === "waiting" : c.reason !== "unfinished" && c.state.status === filter;
     return {
       summary: { ...summary, month: new Intl.DateTimeFormat("en-IN", { timeZone: IST, month: "long" }).format(now) },
+      chats,
       counts,
-      cards: filter === "all" ? cards : cards.filter((c) => c.state.status === filter),
+      cards: cards.filter(keep),
     };
   });
 }
@@ -230,26 +329,37 @@ export async function waitingLeads(user: OcUser, now = new Date()): Promise<numb
   }
 }
 
-// ---------- the customer list (L8, owner 2026-12-09) ----------
-// A waiting lead is shown in Sales → Customers without becoming a customer: a number that is a switched-on customer
-// lets the bot take its next chat as a direct order, and test chats / wrong numbers would fill the list, the counts
-// and the reports. Make order makes the customer, like any new customer on New order.
+// ---------- the customer list: Never ordered (L8 + U8, owner 2026-12-09) ----------
+// Every phone that sent a lead or an unfinished chat and is no Sales customer, kept for good whatever its state, shown
+// in Sales → Customers without becoming a customer: a number that is a switched-on customer lets the bot take its next
+// chat as a direct order, and test chats / wrong numbers would fill the list, the counts and the reports. Make order
+// makes the customer, like any new customer on New order. "Wrong number / test" ones only with Show switched-off.
+export type NeverTone = "lead" | "chat" | "hi" | "no";
 export interface ListLead {
+  /** the phone's newest lead or chat (its page) */
   id: string;
   ref: string;
   phone: string;
-  /** the name they typed, else "New number" */
+  /** the name they typed, else their WhatsApp name, else "New number" */
   name: string;
+  wa_name: boolean;
   /** what they typed up to the first comma */
   place: string | null;
+  /** "Lead · waiting", "Chat · picked products", "Lead · not interested (Price too high)" */
+  tag: string;
+  tone: NeverTone;
+  /** the newest basket they had; "" when they never picked anything */
   boxes: string;
+  /** when they last chatted */
   when: string;
-  /** waiting for more than a day */
+  /** a waiting one older than a day */
   old: boolean;
 }
 export interface CustomerListLeads {
-  /** waiting leads of numbers that are no Sales customer: one per phone, the newest, newest first */
+  /** one row per phone, newest contact first */
   leads: ListLead[];
+  /** "Wrong number / test" phones left out (shown with Show switched-off) */
+  hidden: number;
   /** customer id → their newest waiting lead (a switched-off customer, a size not offered, …) */
   byCustomer: Record<string, { id: string; ref: string }>;
 }
@@ -260,24 +370,57 @@ export const leadLetter = (name: string) => {
   return c >= "A" && c <= "Z" ? c : "#";
 };
 
+const NEVER_MAX = 5000;
+
+function neverTag(c: LeadCard): { tag: string; tone: NeverTone } {
+  const kind = c.reason === "unfinished" ? "Chat" : "Lead";
+  if (c.state.status === "not_interested") return { tag: `${kind} · not interested${c.state.not_reason ? ` (${c.state.not_reason.toLowerCase()})` : ""}`, tone: "no" };
+  if (c.reason === "unfinished") return { tag: `Chat · ${STAGE_TEXT[c.stage!].charAt(0).toLowerCase()}${STAGE_TEXT[c.stage!].slice(1)}`, tone: c.stage === "hi" ? "hi" : "chat" };
+  return { tag: c.state.status === "waiting" ? "Lead · waiting" : `Lead · ${c.state.status === "came_back" ? "came back" : "no order yet"}`, tone: "lead" };
+}
+
 /**
- * Waiting leads for the customer list; null for people who don't see leads (Accounts, Delivery staff, …). The search
- * finds the typed name, place or phone digits; the letter is the name's first letter.
+ * Never ordered for the customer list; null for people who don't see leads (Accounts, Delivery staff, …). The search
+ * finds the name, place or phone digits; the letter is the name's first letter.
  */
-export async function customerListLeads(user: OcUser, opts: { q?: string; letter?: string } = {}, now = new Date()): Promise<CustomerListLeads | null> {
+export async function customerListLeads(user: OcUser, opts: { q?: string; letter?: string; showOff?: boolean } = {}, now = new Date()): Promise<CustomerListLeads | null> {
   if (!can(user, "leads_view")) return null;
-  const tab = await leadsTab(user, "waiting", now);
-  const seen = new Set<string>();
-  const leads: ListLead[] = [];
+  const cards = await withTenant(user.tenantId, async (tx) => {
+    const rows = await tx.select().from(whatsappLeads).where(eq(whatsappLeads.tenantId, user.tenantId)).orderBy(desc(whatsappLeads.chattedAt), desc(whatsappLeads.refNo)).limit(NEVER_MAX);
+    return withStates(tx, user.tenantId, rows, now);
+  });
   const byCustomer: CustomerListLeads["byCustomer"] = {};
-  for (const c of tab.cards) {
+  const perPhone = new Map<string, LeadCard[]>();
+  for (const c of cards) {
     if (c.customer) {
-      byCustomer[c.customer.id] ??= { id: c.id, ref: c.ref };
+      if (c.reason !== "unfinished" && c.state.status === "waiting") byCustomer[c.customer.id] ??= { id: c.id, ref: c.ref };
       continue;
     }
-    if (seen.has(c.phone)) continue;
-    seen.add(c.phone);
-    leads.push({ id: c.id, ref: c.ref, phone: c.phone, name: c.name ?? "New number", place: c.address ? c.address.split(",")[0]!.trim() || null : null, boxes: c.boxes, when: c.when, old: c.old });
+    perPhone.set(c.phone, [...(perPhone.get(c.phone) ?? []), c]);
+  }
+  let hidden = 0;
+  const leads: ListLead[] = [];
+  for (const [phone, mine] of perPhone) {
+    const newest = mine[0]!;
+    if (newest.state.not_code === "wrong_number" && !opts.showOff) {
+      hidden++;
+      continue;
+    }
+    const typed = mine.find((c) => c.name)?.name ?? null;
+    const wa = typed ? null : (mine.find((c) => c.profile_name)?.profile_name ?? null);
+    const address = mine.find((c) => c.address)?.address ?? null;
+    leads.push({
+      id: newest.id,
+      ref: newest.ref,
+      phone,
+      name: typed ?? wa ?? "New number",
+      wa_name: Boolean(wa),
+      place: address ? address.split(",")[0]!.trim() || null : null,
+      ...neverTag(newest),
+      boxes: mine.find((c) => c.lines.length)?.boxes ?? "",
+      when: newest.when,
+      old: newest.state.status === "waiting" && now.getTime() - new Date(newest.chatted_at).getTime() > 24 * 3_600_000,
+    });
   }
   const q = (opts.q ?? "").trim().toLowerCase();
   const digits = q.replace(/\D/g, "");
@@ -286,7 +429,7 @@ export async function customerListLeads(user: OcUser, opts: { q?: string; letter
       (!opts.letter || leadLetter(l.name) === opts.letter) &&
       (!q || l.name.toLowerCase().includes(q) || (l.place ?? "").toLowerCase().includes(q) || (digits.length >= 3 && l.phone.includes(digits.slice(-10)))),
   );
-  return { leads: shown, byCustomer };
+  return { leads: shown, hidden, byCustomer };
 }
 
 export interface LeadHistory {
@@ -314,7 +457,11 @@ export async function leadPage(user: OcUser, id: string, now = new Date()): Prom
       .leftJoin(orders, and(eq(orders.tenantId, leadEvents.tenantId), eq(orders.id, leadEvents.orderId)))
       .where(and(eq(leadEvents.tenantId, user.tenantId), eq(leadEvents.leadId, id)))
       .orderBy(asc(leadEvents.createdAt), asc(leadEvents.id));
-    const history: LeadHistory[] = [{ at: whenText(row.chattedAt), text: `Asked on WhatsApp: ${linesText(row.lines)}` }];
+    const history: LeadHistory[] = [
+      row.reason === "unfinished"
+        ? { at: whenText(row.chattedAt), text: `Chat stopped on WhatsApp (${STAGE_TEXT[row.stage!].toLowerCase()})${row.lines.length ? `: ${linesText(row.lines)}` : ""}` }
+        : { at: whenText(row.chattedAt), text: `Asked on WhatsApp: ${linesText(row.lines)}` },
+    ];
     for (const e of evs) {
       const text =
         e.kind === "note"
@@ -326,7 +473,8 @@ export async function leadPage(user: OcUser, id: string, now = new Date()): Prom
               : `Opened again by ${e.by}${e.text ? `: ${e.text}` : ""}`;
       history.push({ at: whenText(e.at), text });
     }
-    if (card!.state.order?.how === "matched") history.push({ at: "", text: `${card!.state.order.ref} saved for this phone within ${CONVERT_DAYS} days: counted as this lead's order` });
+    if (card!.state.order?.how === "matched") history.push({ at: "", text: `${card!.state.order.ref} saved for this phone within ${CONVERT_DAYS} days: counted as this ${row.reason === "unfinished" ? "chat" : "lead"}'s order` });
+    if (card!.state.lead) history.push({ at: "", text: `The same phone sent the WhatsApp lead ${card!.state.lead.ref} within ${CONVERT_DAYS} days: came back by itself` });
 
     let switchedOff: string | null = null;
     if (card!.customer && !card!.customer.active) {
@@ -364,7 +512,7 @@ export async function addLeadEvent(user: OcUser, id: string, input: z.infer<type
   if (input.kind === "not_interested" && input.reason === "other" && !input.text) throw badRequest("Say in a few words why (Other)");
   const page = await leadPage(user, id, now);
   const status = page.card.state.status;
-  if (input.kind === "not_interested" && status !== "waiting") throw conflict(status === "order" ? `This lead already became ${page.card.state.order!.ref}` : "Already marked not interested");
+  if (input.kind === "not_interested" && status !== "waiting") throw conflict(status === "order" ? `This lead already became ${page.card.state.order!.ref}` : status === "came_back" ? `They came back by themselves: ${page.card.state.lead!.ref}` : "Already marked not interested");
   if (input.kind === "reopen" && status !== "not_interested") throw conflict("Only a lead marked not interested can be opened again");
   await withTenant(user.tenantId, async (tx) => {
     await tx.insert(leadEvents).values({
@@ -417,11 +565,11 @@ export async function leadPrefill(user: OcUser, id: string, products: RateView[]
       ref: formatLeadRef(row.refNo),
       when: whenText(row.chattedAt),
       phone: row.phone,
-      name: row.name,
+      name: row.name ?? row.profileName,
       place,
       lines,
       skipped,
-      note: `WhatsApp lead ${formatLeadRef(row.refNo)}.${row.address ? ` Deliver to: ${row.address}` : ""}`.slice(0, 300),
+      note: `WhatsApp ${row.reason === "unfinished" ? "chat" : "lead"} ${formatLeadRef(row.refNo)}.${row.address ? ` Deliver to: ${row.address}` : ""}`.slice(0, 300),
     };
   });
 }
