@@ -2762,7 +2762,7 @@ dues (Call / WhatsApp / Statement) and Promise to pay; order stages only if they
 bill, Receive payment, cash, GST queue or Find a bill. Launcher Accounts desk card for them too. No migration; SSO token
 unchanged. Notes: `apps/order-capture/NOTES.md`. **Deploy:** Sales, then the platform.
 
-### 2026-12-10 — Sales: unfinished WhatsApp chats + Customers → Never ordered (v0.107.0, bot 3.7.0) — built, not deployed
+### 2026-12-10 — Sales: unfinished WhatsApp chats + Customers → Never ordered (v0.107.0, bot 3.7.0) — live 2026-12-10 (`0a93c7e`)
 Owner 2026-12-09 (U1–U9, migration and mock-up https://claude.ai/artifact/XW4m4E29pubMsjb2pQYuLa approved); "just go and
 build it" 2026-12-10. A chat that started ordering and went quiet for 30 minutes before YES reaches **Sales → Leads →
 Unfinished chats** (how far they got, basket, Make order / Call / Not interested; came back by an order or a lead within
