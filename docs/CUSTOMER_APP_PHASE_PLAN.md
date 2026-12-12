@@ -510,6 +510,8 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
   account contact@bluemins.life, developer name **Bluemins**, public email contact@bluemins.life, Google's contact
   playstore@bluemins.life; organisation size 1–10, earning money No, categories none). Google's checks (D-U-N-S match,
   identity, business document = GST certificate) follow; website ownership of bluemins.life to verify before publishing.
+  **All verified the same day (2026-12-12):** identity (account owner Manas Ranjan Sahu), website (Search Console tag on
+  bluemins.life, `bluemins.github.io` `e5f27dd`, keep it), contact email / phone, public email / phone; trader status Trader.
 - **App name changed to "Bluemins Connect"** (owner, 2026-12-12, at the Play sign-up; was "Drop" since 2026-11-07). Why:
   the owner's choice for the store listing (shops know the Bluemins brand). Effect: the name under the icon, the app
   header and login texts say Bluemins Connect; the package id `life.bluemins.drop`, Firebase project, code names, the
