@@ -547,6 +547,11 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
   phone / website, external marketing off (strangers can't log in). Store listing text, icon, banner and 4 screenshots
   in `apps/drop/store-listing/` (screens drawn by the real app with a sample shop "Shree Stores"). Managed publishing
   can only be turned on after the first approval.
+- **Sent for Google review 2026-12-12:** closed testing (Alpha) with 0.4.1 (versionCode 6), Production countries India
+  (no production release yet), the store listing and every declaration; advertising ID declared No (the built manifest has
+  no AD_ID permission). The owner chose closed testing first (my recommendation was Production India, since only
+  switched-on shops can log in); the same build can be promoted to Production later. **Keep `DROP_REVIEW_LOGIN` and the
+  demo customer "Play Review Shop" (Drop on) as long as the app is on Play:** Google re-reviews every update with them.
 - Play Console: app listing (name Bluemins Connect, screenshots, short text),
   **Play App Signing**; the upload key kept in the password manager and an encrypted copy off this computer (losing it
   blocks updates); internal test → closed test with the pilot shops → production.
