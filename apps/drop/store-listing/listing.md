@@ -13,7 +13,7 @@ See your orders
 • How many boxes you took this month and last month
 
 Earn and use points
-• Collect points on your orders
+• Earn points when you pay on time
 • See your balance and swap points for rewards, such as a free box
 
 Have your say
