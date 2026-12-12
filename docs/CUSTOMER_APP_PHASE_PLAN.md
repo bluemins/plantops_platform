@@ -375,7 +375,7 @@ Platform: **no migration, no SSO change.** `packages/types`: new notification ki
 
 | Phase | What | Release |
 |---|---|---|
-| 0 | Accounts, template, Firebase, decisions | done 2026-11-08 (D-U-N-S pending) |
+| 0 | Accounts, template, Firebase, decisions | done 2026-11-08 (D-U-N-S 582177562 received 2026-12-12) |
 | 1 | Sales: Drop switch, phones, login | Sales v0.49.0, **live 2026-11-09** (`2e21f24`) |
 | 2 | Sales: customer API for Home | v0.50.0, built 2026-11-09 (not deployed) |
 | 3 | Sales: points (settings, balance, record, free-box requests) | v0.51.0, built 2026-11-09 (not deployed) |
@@ -393,8 +393,8 @@ NOTES.md, and the owner's OK. Phases 1–2 can go live before the app exists (no
 lets the owner prepare the pilot shops).
 
 ### Phase 0: Accounts, template, Firebase, decisions (done 2026-11-08)
-D-U-N-S requested (ref DR110820263662512338; Play Console sign-up when it arrives, organisation "PureVibe
-Enterprises"); `drop_login_code_v1` approved; Firebase `drop-purevibe` with `life.bluemins.drop`; decisions 20.1–20.4
+D-U-N-S requested (ref DR110820263662512338), **number 582177562 received 2026-12-12** (Play Console sign-up next,
+organisation "PUREVIBE ENTERPRISES" exactly as D&B lists it); `drop_login_code_v1` approved; Firebase `drop-purevibe` with `life.bluemins.drop`; decisions 20.1–20.4
 and the Bluemins bottle list. **Owner's content to gather before the pilot:** the first 4–6 polls, the points start date, 10–20 pilot shops; after the pilot: product texts and photos, which
 certificates to show, 3–5 posters with WhatsApp texts, the first announcement.
 
@@ -506,7 +506,7 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
 ### Phase 7: Privacy policy, Play Store, load test, pilot
 - **Privacy policy** page on `bluemins.life` (what Drop stores: phone, shop, sessions, device token; no location, no
   contacts; how to delete: ask Bluemins) and the Play **Data safety** form; a "Delete my Drop login" request path.
-- Play Console (organisation account after the D-U-N-S number): app listing (name Drop, screenshots, short text),
+- Play Console (organisation account, D-U-N-S **582177562**, name and address exactly as D&B lists them): app listing (name Drop, screenshots, short text),
   **Play App Signing**; the upload key kept in the password manager and an encrypted copy off this computer (losing it
   blocks updates); internal test → closed test with the pilot shops → production.
 - One-tap code template `drop_login_code_v2` once the signing key's hash is known (Copy code stays as fallback).

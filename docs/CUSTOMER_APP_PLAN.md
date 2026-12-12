@@ -36,6 +36,9 @@ owner can feel a Capacitor app on their phone.
   `contact@bluemins.life`), reference **DR110820263662512338**; up to 30 business days. Next: Play Console sign-up
   (Organisation, name exactly as D&B lists it) once the number arrives (no 12-tester / 14-day closed test needed; account type can't be changed later). One account publishes Drop
   for both brands.
+  **D-U-N-S number received 2026-12-12: 582177562** (D&B record: "PUREVIBE ENTERPRISES", Plot No. 53/1622, Bijepur,
+  Khata No. 171/466, Bargarh, Odisha 768032, India). Next: Play Console sign-up as an Organisation with that exact name
+  and address (Google checks them against D&B; the name may take a few days to appear in Google's lookup).
 - **2026-11-08: login-code template created** by the owner (section 19): `drop_login_code_v1` =
   `HX701c5de329b39705cfa1c152c931c4b7`, WhatsApp Authentication, security note + 10-minute expiry + Copy code;
   submitted to Meta 23:45 IST, **approved by Meta the same night** (business- and user-initiated).
@@ -51,7 +54,7 @@ owner can feel a Capacitor app on their phone.
 - **2026-11-09: Phase 1 live (v0.49.0):** Drop switch, extra phones, WhatsApp-code login (server side) and the staff
   screens; Rates brands set by the owner (Bluemins / Mr.Charge / Hemex / Bluemins 20L). **Next: Phase 2** (Home data)
   in a new session, using the Phase 2 prompt in the phase plan; then design Phase 4 content (brand-wise push, see the
-  phase plan's Phase 4 note). Waiting on: the D-U-N-S number (ref DR110820263662512338) for the Play Console.
+  phase plan's Phase 4 note). D-U-N-S number 582177562 received 2026-12-12 (Play Console sign-up next).
 - **Then (done above):** turn this into a phase plan with mock-ups (`docs/CUSTOMER_APP_PHASE_PLAN.md`), with every schema change
   listed for approval, like the earlier modules.
 
