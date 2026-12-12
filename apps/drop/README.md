@@ -19,6 +19,15 @@ pnpm android            # vite build + cap sync + gradle assembleDebug
 Another API address: `VITE_DROP_API_URL=https://… pnpm android`. Version: `package.json` and
 `android/app/build.gradle` (`versionName`, `versionCode`).
 
+## Build the Play bundle (AAB)
+
+Same exports as above, then `pnpm bundle` → `android/app/build/outputs/bundle/release/app-release.aab`, signed with the
+**upload key** `~/projects/android-tools/keys/bluemins-connect-upload.keystore` (alias `upload`; password and gradle
+settings in `bluemins-connect-upload.password` / `.properties` next to it, never in git; another place via
+`DROP_UPLOAD_PROPERTIES`). Upload key SHA-256 `05:64:23:B7:…:80:2B:6D`. Play App Signing holds the real app key.
+Raise `versionCode` for every upload. A phone with the debug APK must uninstall it once before installing from Play
+(different signature).
+
 ## Tests
 
 `pnpm test` (Vitest + Testing Library: formatting and each screen's states), `pnpm typecheck`.
