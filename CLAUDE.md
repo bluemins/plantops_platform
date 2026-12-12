@@ -2780,4 +2780,4 @@ Owner 2026-12-12. Play developer account verified; app "Bluemins Connect" create
 Privacy policy https://bluemins.life/connect-privacy.html (contact Rocky (Manager)). **Review login** for Google's
 reviewer: `DROP_REVIEW_LOGIN` on `order-capture` lets one demo shop's number log in with a fixed code (no WhatsApp;
 `src/server/drop/review.ts`, `drop:review-code`); app 0.4.1 adds the in-app privacy link. No migration; platform and
-SSO token unchanged. Tests: Sales Drop 54 (+2). Plan `docs/CUSTOMER_APP_PHASE_PLAN.md` Phase 7.
+SSO token unchanged. Tests: Sales Drop 54 (+2). Plan `docs/CUSTOMER_APP_PHASE_PLAN.md` Phase 7. **Live 2026-12-12** (`09d0648`); review login checked live.
