@@ -16,6 +16,7 @@ import { env } from "../env";
 import { senderFor, twilioTemplate, type SendResult } from "../thanks";
 import { DropError } from "./api";
 import type { DropApp } from "./config";
+import { isReviewPhone, reviewCodeOk } from "./review";
 import { shopForLogin } from "./shops";
 
 const { appLoginCodes, appSessions, auditLog } = schema;
@@ -56,6 +57,8 @@ export interface StartResult {
 export async function startLogin(app: DropApp, input: z.infer<typeof StartInput>, now = new Date()): Promise<StartResult> {
   const phone = phoneOf(input.phone);
   const answer = { ok: true as const, resend_after: RESEND_SECONDS };
+  // the store-review number logs in with its fixed code: no code is made or sent (review.ts)
+  if (isReviewPhone(app.tenantId, phone)) return { answer, send: null };
   const sender = senderFor(app.tenantId);
   const template = sender?.loginContentSid ?? null;
   if (!sender || !template) return { answer, send: null };
@@ -94,6 +97,15 @@ export async function startLogin(app: DropApp, input: z.infer<typeof StartInput>
   });
 }
 
+/** A new 90-day session; the token is returned once, only its SHA-256 is stored. */
+async function newSession(tx: OcTx, tenantId: string, customer: { id: string; phone: string; name: string }, phone: string, now: Date, extra: Record<string, unknown>) {
+  const token = `dpt_${randomBytes(32).toString("base64url")}`;
+  const expiresAt = new Date(now.getTime() + SESSION_DAYS * 24 * HOUR);
+  await tx.insert(appSessions).values({ tenantId, customerId: customer.id, phone, tokenSha256: tokenHash(token), createdAt: now, expiresAt, lastSeenAt: now });
+  await appAudit(tx, tenantId, customer.id, "app.login", { phone_kind: customer.phone === phone ? "main" : "extra", ...extra });
+  return { token, expiresAt, name: customer.name };
+}
+
 const WRONG = new DropError(401, "wrong_code", "That code is wrong or has expired. Ask for a new one.");
 
 /** Check a code; the right one gives a new session (token shown once). */
@@ -101,7 +113,15 @@ export async function verifyLogin(app: DropApp, input: z.infer<typeof VerifyInpu
   const phone = phoneOf(input.phone);
   const code = input.code.trim();
   if (!/^\d{6}$/.test(code)) throw WRONG;
+  const review = isReviewPhone(app.tenantId, phone);
   const out = await withTenant(app.tenantId, async (tx) => {
+    if (review) {
+      // the store-review login: the fixed code instead of a WhatsApp one; the shop must still be able to use the app
+      if (!reviewCodeOk(app.tenantId, phone, code)) return { wrong: true as const };
+      const shop = await shopForLogin(tx, app.tenantId, phone);
+      if (!shop) return { wrong: true as const };
+      return { wrong: false as const, ...(await newSession(tx, app.tenantId, shop.customer, phone, now, { review: true })) };
+    }
     const [row] = await tx
       .select()
       .from(appLoginCodes)
@@ -118,11 +138,7 @@ export async function verifyLogin(app: DropApp, input: z.infer<typeof VerifyInpu
     await tx.update(appLoginCodes).set({ usedAt: now }).where(and(eq(appLoginCodes.tenantId, app.tenantId), eq(appLoginCodes.id, row.id)));
     const shop = await shopForLogin(tx, app.tenantId, phone);
     if (!shop || shop.customer.id !== row.customerId) return { wrong: true as const };
-    const token = `dpt_${randomBytes(32).toString("base64url")}`;
-    const expiresAt = new Date(now.getTime() + SESSION_DAYS * 24 * HOUR);
-    await tx.insert(appSessions).values({ tenantId: app.tenantId, customerId: shop.customer.id, phone, tokenSha256: tokenHash(token), createdAt: now, expiresAt, lastSeenAt: now });
-    await appAudit(tx, app.tenantId, shop.customer.id, "app.login", { phone_kind: shop.customer.phone === phone ? "main" : "extra" });
-    return { wrong: false as const, token, expiresAt, name: shop.customer.name };
+    return { wrong: false as const, ...(await newSession(tx, app.tenantId, shop.customer, phone, now, {})) };
   });
   // the wrong try is counted (committed) before refusing
   if (out.wrong) throw WRONG;

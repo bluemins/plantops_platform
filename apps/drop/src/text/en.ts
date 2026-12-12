@@ -95,5 +95,6 @@ export const t = {
     loading: "Loading…",
     logout: "Log out",
     refresh: "Refresh",
+    privacy: "Privacy policy",
   },
 };

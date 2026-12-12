@@ -40,6 +40,9 @@ export function mobile(typed: string) {
 }
 
 /** "tel:" / WhatsApp links from a support phone ("+91 94370 00111" or "9437000111"). */
+/** The app's privacy policy (Play requires a link inside the app). */
+export const PRIVACY_URL = "https://bluemins.life/connect-privacy.html";
+
 export const telLink = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 export function waLink(phone: string) {
   const d = phone.replace(/\D/g, "");

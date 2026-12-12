@@ -2773,3 +2773,11 @@ Show switched-off. WhatsApp name (ProfileName) kept on every lead. Sales migrati
 5-minute sweep inside the bot, `abandoned` in `Sessions_Log`, `BOT_UNFINISHED=off` switch. Platform and SSO token
 unchanged (the bell reuses `order_capture.lead`). Notes: `apps/order-capture/NOTES.md`. Tests: Sales leads 16, bot 126.
 **Deploy:** migration `0036`, Sales, then the bot.
+
+### 2026-12-12 — Bluemins Connect on Play internal testing + review login (v0.107.2, app 0.4.1)
+Owner 2026-12-12. Play developer account verified; app "Bluemins Connect" created (package `life.bluemins.drop`, en-IN);
+0.4.0 live on internal testing and working on a tester phone; upload key outside the repo (`apps/drop/README.md`).
+Privacy policy https://bluemins.life/connect-privacy.html (contact Rocky (Manager)). **Review login** for Google's
+reviewer: `DROP_REVIEW_LOGIN` on `order-capture` lets one demo shop's number log in with a fixed code (no WhatsApp;
+`src/server/drop/review.ts`, `drop:review-code`); app 0.4.1 adds the in-app privacy link. No migration; platform and
+SSO token unchanged. Tests: Sales Drop 54 (+2). Plan `docs/CUSTOMER_APP_PHASE_PLAN.md` Phase 7.

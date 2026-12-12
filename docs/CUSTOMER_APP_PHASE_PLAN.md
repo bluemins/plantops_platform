@@ -531,6 +531,14 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
   (staff switch the number off in Sales), replies within 7 days, contact "Rocky (Manager)" (owner's choice over the
   proprietor's name) with the business phone and email. Why a separate page: the old one describes an email / SMS
   sign-up form, not the app.
+- **Review login + in-app privacy link (v0.107.2, Bluemins Connect 0.4.1; owner 2026-12-12):** Google's reviewer can't get a
+  shop's WhatsApp code, so `DROP_REVIEW_LOGIN` on `order-capture` (`{"tenant_id","phone","code_sha256"}`, made by
+  `pnpm --filter order-capture drop:review-code <plant> <phone>`) lets ONE number log in with a fixed 6-digit code: no
+  WhatsApp sent, the shop must still be a switched-on customer with Drop on, audit `app.login` with `review: true`;
+  empty = off, broken = off + `/health` warning (`src/server/drop/review.ts`). The owner made the demo customer "Play
+  Review Shop" (the business phone 70904 43303). Why: the alternative (a real shop's number) can't pass review. Risk
+  accepted: whoever learns the code sees only the demo shop. The app gets a "Privacy policy" link on the login screen
+  and at the bottom of Home (Play requires one inside the app).
 - Play Console: app listing (name Bluemins Connect, screenshots, short text),
   **Play App Signing**; the upload key kept in the password manager and an encrypted copy off this computer (losing it
   blocks updates); internal test → closed test with the pilot shops → production.

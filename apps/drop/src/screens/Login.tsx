@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { MessageCircle, Phone } from "lucide-react";
 import { call, type Look } from "../api";
 import { LoginArt, Waves } from "../art";
-import { mobile, telLink } from "../format";
+import { mobile, PRIVACY_URL, telLink } from "../format";
 import { solid } from "../ui";
 import { t } from "../text/en";
 
@@ -116,14 +116,19 @@ export function Login({ look, onIn }: { look: Look | null; onIn: (token: string)
         )}
       </div>
 
-      {look?.support && (
-        <div className="mt-auto flex flex-col items-center gap-1.5 px-8 pt-5 pb-7 text-center">
-          <p className="text-sm text-muted">{t.login.noCode}</p>
-          <a href={telLink(look.support.phone)} className="inline-flex min-h-11 items-center gap-2 text-[15px] font-bold text-link">
-            <Phone className="h-[18px] w-[18px]" aria-hidden /> {t.login.call} {look.support.phone}
-          </a>
-        </div>
-      )}
+      <div className="mt-auto flex flex-col items-center gap-1.5 px-8 pt-5 pb-7 text-center">
+        {look?.support && (
+          <>
+            <p className="text-sm text-muted">{t.login.noCode}</p>
+            <a href={telLink(look.support.phone)} className="inline-flex min-h-11 items-center gap-2 text-[15px] font-bold text-link">
+              <Phone className="h-[18px] w-[18px]" aria-hidden /> {t.login.call} {look.support.phone}
+            </a>
+          </>
+        )}
+        <a href={PRIVACY_URL} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-[13px] text-muted underline">
+          {t.common.privacy}
+        </a>
+      </div>
     </div>
   );
 }

@@ -13,7 +13,8 @@
     "db:migrate": "tsx db/migrate.ts",
     "daily": "tsx db/run-daily.ts",
     "bot:key": "tsx db/new-bot-key.ts",
-    "call:key": "tsx db/new-call-key.ts"
+    "call:key": "tsx db/new-call-key.ts",
+    "drop:review-code": "tsx db/new-review-code.ts"
   },
   "dependencies": {
     "@plantops/auth": "workspace:*",

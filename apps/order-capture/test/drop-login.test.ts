@@ -14,6 +14,7 @@ import { createCustomer, updateCustomer } from "@/server/customers";
 import { addPhone, dropCard, removePhone, setDrop, SetDropInput } from "@/server/drop/manage";
 import { startLogin, StartInput, verifyLogin } from "@/server/drop/login";
 import { dropApp } from "@/server/drop/config";
+import { reviewCodeHash, reviewSettingsProblem } from "@/server/drop/review";
 import { saveRates } from "@/server/rates";
 import { senderFor, whatsappProblem } from "@/server/thanks";
 import { SKUS, startFakePlatform, type FakePlatform } from "./fake-platform";
@@ -262,5 +263,49 @@ describe("settings and the plant", () => {
     expect(senderFor(p.tenantId)).toMatchObject({ contentSid: THANKS, loginContentSid: null });
     configure();
     expect(whatsappProblem(p.tenantId)).toBeNull();
+  });
+});
+
+describe("the store-review login (DROP_REVIEW_LOGIN)", () => {
+  const review = (tenantId: string, phone = "9861000001", code = "246810") =>
+    (process.env.DROP_REVIEW_LOGIN = JSON.stringify({ tenant_id: tenantId, phone, code_sha256: reviewCodeHash(code) }));
+  afterAll(() => delete process.env.DROP_REVIEW_LOGIN);
+
+  it("the review number logs in with its fixed code, gets no WhatsApp, and sees only its own shop", async () => {
+    const p = await dropPlant();
+    review(p.tenantId);
+    expect((await start(p.app, "9861000001")).body).toEqual({ ok: true, resend_after: 60 });
+    expect(sent).toHaveLength(0);
+    expect((await verify(p.app, "9861000001", "135790")).status).toBe(401);
+    const v = await verify(p.app, "9861000001", "246810");
+    expect(v.status).toBe(200);
+    expect(v.body.shop).toEqual({ name: "Shree Stores" });
+    expect((await session(p.app, v.body.token)).status).toBe(200);
+    // the same code again works (Google's reviewers log in more than once)
+    expect((await verify(p.app, "9861000001", "246810")).status).toBe(200);
+    const { rows } = await asOwner<{ details: { review?: boolean } }>("select details from order_capture.audit_log where tenant_id = $1 and action = 'app.login'", [p.tenantId]);
+    expect(rows.every((r) => r.details.review === true)).toBe(true);
+    // other numbers are untouched: a normal WhatsApp code
+    await addPhone(p.owner, p.shop.id, { phone: "7008099002" });
+    await start(p.app, "7008099002");
+    expect(sent).toHaveLength(1);
+    expect((await verify(p.app, "7008099002", "246810")).status).toBe(401);
+  });
+
+  it("still needs the shop switched on, only works in its own plant, and a broken value turns it off", async () => {
+    const p = await dropPlant();
+    const q = await dropPlant();
+    review(p.tenantId);
+    // another plant's app: the number is a normal number there
+    expect((await verify(q.app, "9861000001", "246810")).status).toBe(401);
+    await setDrop(p.owner, p.shop.id, SetDropInput.parse({ enabled: false }));
+    expect((await verify(p.app, "9861000001", "246810")).status).toBe(401);
+    await setDrop(p.owner, p.shop.id, SetDropInput.parse({ enabled: true }));
+    expect((await verify(p.app, "9861000001", "246810")).status).toBe(200);
+    process.env.DROP_REVIEW_LOGIN = '{"tenant_id": "x"}';
+    expect(reviewSettingsProblem()).toMatch(/review login is off/);
+    expect((await verify(p.app, "9861000001", "246810")).status).toBe(401);
+    delete process.env.DROP_REVIEW_LOGIN;
+    expect(reviewSettingsProblem()).toBeNull();
   });
 });

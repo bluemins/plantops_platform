@@ -1,7 +1,7 @@
 import { CircleCheck, ChevronRight, MessageCircle, Phone } from "lucide-react";
 import { call, type Home } from "../api";
 import { EmptyJarArt, GiftDrop, ProductIcon, TruckArt, WavingDrop, kindOf } from "../art";
-import { day, num, rupees, telLink, waLink } from "../format";
+import { day, num, rupees, PRIVACY_URL, telLink, waLink } from "../format";
 import { useLoad } from "../load";
 import { BrandHeader, SectionTitle, outline, solid } from "../ui";
 import { t } from "../text/en";
@@ -120,7 +120,11 @@ export function HomeView({ home, goPoints, hour = new Date().getHours() }: { hom
           {home.support.hours && <p className="mt-2.5 text-center text-[13px] text-muted">{t.home.hours(home.support.hours)}</p>}
         </div>
       )}
-      <div className="h-6" />
+      <div className="flex justify-center pt-4 pb-6">
+        <a href={PRIVACY_URL} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-[13px] text-muted underline">
+          {t.common.privacy}
+        </a>
+      </div>
     </>
   );
 }
