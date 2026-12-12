@@ -517,6 +517,10 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
   header and login texts say Bluemins Connect; the package id `life.bluemins.drop`, Firebase project, code names, the
   `apps/drop` folder and the `drop_*` template / tables keep their names (shops never see them; changing the package id
   would need a new Firebase app). Staff screens in Sales still say "Drop" (rename asked).
+- **App created in Play Console 2026-12-12:** name Bluemins Connect, package `life.bluemins.drop` (kept: already in the
+  build, Firebase and the pilot shops' APK; Play never allows a change), default language English (India) en-IN, app,
+  free, Play's automatic protection left on (installer check on Play builds only). Organisation account, so Play's
+  "12 testers for 14 days" rule for personal accounts does not apply.
 - Play Console: app listing (name Bluemins Connect, screenshots, short text),
   **Play App Signing**; the upload key kept in the password manager and an encrypted copy off this computer (losing it
   blocks updates); internal test → closed test with the pilot shops → production.
