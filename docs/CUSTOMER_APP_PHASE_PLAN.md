@@ -539,6 +539,14 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
   Review Shop" (the business phone 70904 43303). Why: the alternative (a real shop's number) can't pass review. Risk
   accepted: whoever learns the code sees only the demo shop. The app gets a "Privacy policy" link on the login screen
   and at the bottom of Home (Play requires one inside the app).
+- **Play setup complete 2026-12-12 (12 of 12):** sign-in details (review login), ads none, content rating 3+ / Everyone
+  (online content Yes), target audience 18+ only (minors block off), Data safety (phone number required; poll answers and
+  the notification address optional; App functionality, phone also account management + fraud prevention; not shared;
+  account creation "Other" with the delete URL `connect-privacy.html#delete`), financial features: rewards / points only,
+  no health, not government, trader Yes, no terms URL; category Business, tags Business + Shopping, contact email /
+  phone / website, external marketing off (strangers can't log in). Store listing text, icon, banner and 4 screenshots
+  in `apps/drop/store-listing/` (screens drawn by the real app with a sample shop "Shree Stores"). Managed publishing
+  can only be turned on after the first approval.
 - Play Console: app listing (name Bluemins Connect, screenshots, short text),
   **Play App Signing**; the upload key kept in the password manager and an encrypted copy off this computer (losing it
   blocks updates); internal test → closed test with the pilot shops → production.
