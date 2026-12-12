@@ -521,6 +521,11 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
   build, Firebase and the pilot shops' APK; Play never allows a change), default language English (India) en-IN, app,
   free, Play's automatic protection left on (installer check on Play builds only). Organisation account, so Play's
   "12 testers for 14 days" rule for personal accounts does not apply.
+- **Internal testing live 2026-12-12:** Bluemins Connect 0.4.0 (versionCode 5), AAB signed with the upload key
+  (`apps/drop/README.md` "Build the Play bundle"); Play App Signing with a Google-generated app key; tester list
+  "BMTesters" (2 people). Testers see the temporary name "life.bluemins.drop (unreviewed)" until the store listing is
+  reviewed. A phone with the debug APK uninstalls it once first (different signature). Plan (owner, 2026-12-12): release
+  this stable version first, later versions when convenient.
 - Play Console: app listing (name Bluemins Connect, screenshots, short text),
   **Play App Signing**; the upload key kept in the password manager and an encrypted copy off this computer (losing it
   blocks updates); internal test → closed test with the pilot shops → production.
