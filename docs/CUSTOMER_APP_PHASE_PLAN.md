@@ -554,6 +554,8 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
   demo customer "Play Review Shop" (Drop on) as long as the app is on Play:** Google re-reviews every update with them.
 - **Approved and published 2026-12-12 21:21 IST** (submitted 21:12, submission 1): closed testing 0.4.1 live for the
   tester lists; store listing "Bluemins Connect" public. Next: testers try it; promote to Production; Managed publishing on.
+- **Managed publishing ON (2026-12-12)**; Production release 0.4.1 (full rollout, India) sent for review the same night.
+  After approval it waits under "Changes ready to publish" until the owner presses Publish (after the testers are happy).
 - Play Console: app listing (name Bluemins Connect, screenshots, short text),
   **Play App Signing**; the upload key kept in the password manager and an encrypted copy off this computer (losing it
   blocks updates); internal test → closed test with the pilot shops → production.
