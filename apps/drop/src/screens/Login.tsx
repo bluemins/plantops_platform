@@ -49,8 +49,8 @@ export function Login({ look, onIn }: { look: Look | null; onIn: (token: string)
     <div className="flex min-h-full flex-col bg-page pb-[env(safe-area-inset-bottom)]">
       <div className="relative h-[480px] shrink-0 overflow-hidden bg-brand text-on-brand">
         <LoginArt />
-        <div className="absolute inset-x-0 top-[284px] flex flex-col items-center gap-1.5 px-8 text-center">
-          <p className="font-display text-[56px] leading-none font-extrabold">{t.app}</p>
+        <div className="absolute inset-x-0 top-[258px] flex flex-col items-center gap-1.5 px-8 text-center">
+          <p className="font-display text-[46px] leading-[0.95] font-extrabold">{t.app}</p>
           <p className="text-[15px] leading-snug opacity-90">{t.login.tagline}</p>
           {look && <span className="mt-2 rounded-full bg-white/20 px-3.5 py-1.5 text-[13px] font-semibold">{look.name}</span>}
         </div>

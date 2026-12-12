@@ -1,6 +1,6 @@
 // Every text the Drop app shows, in one place, so Odia (and Hindi) can follow as their own files.
 export const t = {
-  app: "Drop",
+  app: "Bluemins Connect",
   tabs: { home: "Home", points: "Points", polls: "Polls" },
   login: {
     title: "Log in",
@@ -10,14 +10,14 @@ export const t = {
     phonePlaceholder: "98765 43210",
     phoneBad: "Enter your 10-digit mobile number",
     send: "Send code on WhatsApp",
-    sent: "If this number can use Drop, a code is on its way on WhatsApp.",
+    sent: "If this number can use Bluemins Connect, a code is on its way on WhatsApp.",
     codeLabel: "6-digit code",
     codeHint: "Open WhatsApp, tap Copy code, then paste it here.",
     verify: "Log in",
     resendIn: (s: number) => `Send again in ${s} s`,
     resend: "Send the code again",
     otherNumber: "Use another number",
-    noCode: "No code? Ask us to switch on Drop for you.",
+    noCode: "No code? Ask us to switch on Bluemins Connect for you.",
     call: "Call",
     wrong: "That code is not right, or it has expired. Try again or ask for a new code.",
   },

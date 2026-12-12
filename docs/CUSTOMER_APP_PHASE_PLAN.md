@@ -506,7 +506,16 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
 ### Phase 7: Privacy policy, Play Store, load test, pilot
 - **Privacy policy** page on `bluemins.life` (what Drop stores: phone, shop, sessions, device token; no location, no
   contacts; how to delete: ask Bluemins) and the Play **Data safety** form; a "Delete my Drop login" request path.
-- Play Console (organisation account, D-U-N-S **582177562**, name and address exactly as D&B lists them): app listing (name Drop, screenshots, short text),
+- **Play Console developer account created 2026-12-12** (organisation PUREVIBE ENTERPRISES, D-U-N-S **582177562**, owner
+  account contact@bluemins.life, developer name **Bluemins**, public email contact@bluemins.life, Google's contact
+  playstore@bluemins.life; organisation size 1–10, earning money No, categories none). Google's checks (D-U-N-S match,
+  identity, business document = GST certificate) follow; website ownership of bluemins.life to verify before publishing.
+- **App name changed to "Bluemins Connect"** (owner, 2026-12-12, at the Play sign-up; was "Drop" since 2026-11-07). Why:
+  the owner's choice for the store listing (shops know the Bluemins brand). Effect: the name under the icon, the app
+  header and login texts say Bluemins Connect; the package id `life.bluemins.drop`, Firebase project, code names, the
+  `apps/drop` folder and the `drop_*` template / tables keep their names (shops never see them; changing the package id
+  would need a new Firebase app). Staff screens in Sales still say "Drop" (rename asked).
+- Play Console: app listing (name Bluemins Connect, screenshots, short text),
   **Play App Signing**; the upload key kept in the password manager and an encrypted copy off this computer (losing it
   blocks updates); internal test → closed test with the pilot shops → production.
 - One-tap code template `drop_login_code_v2` once the signing key's hash is known (Copy code stays as fallback).
