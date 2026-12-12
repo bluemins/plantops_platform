@@ -526,6 +526,11 @@ Free boxes asked; `order_capture.drop_redeem` needs the platform deployed too.
   "BMTesters" (2 people). Testers see the temporary name "life.bluemins.drop (unreviewed)" until the store listing is
   reviewed. A phone with the debug APK uninstalls it once first (different signature). Plan (owner, 2026-12-12): release
   this stable version first, later versions when convenient. **Installed from Play and working on a tester phone (2026-12-12).**
+- **Privacy policy live 2026-12-12:** https://bluemins.life/connect-privacy.html (`bluemins.github.io` `3b1e358`;
+  separate from the old site-wide `privacy_policy.html`). Approved by the owner: deletion of a login within 7 days
+  (staff switch the number off in Sales), replies within 7 days, contact "Rocky (Manager)" (owner's choice over the
+  proprietor's name) with the business phone and email. Why a separate page: the old one describes an email / SMS
+  sign-up form, not the app.
 - Play Console: app listing (name Bluemins Connect, screenshots, short text),
   **Play App Signing**; the upload key kept in the password manager and an encrypted copy off this computer (losing it
   blocks updates); internal test → closed test with the pilot shops → production.
