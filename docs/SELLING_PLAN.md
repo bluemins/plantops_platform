@@ -13,6 +13,12 @@ Related: CLAUDE.md "Plans and limits" (central `tenant_plan`, billing by hand in
 - **Status:** idea → being framed. Owner's starting price ₹1,999 + GST a month (2026-12-10).
 - **Next:** the owner answers P1–P10 (section 7), then S1 (paperwork) and S2 (readiness fixes) can start in parallel.
 - **No paying plant yet.** Plant 001 (Bluemins / PureVibe Enterprises) is the only real user.
+- **2026-12-13:** onboarding guides written (S3): `docs/onboarding/SELLER_ONBOARDING.md` (seller) and
+  `docs/onboarding/PLANT_OWNER_GUIDE.md` (plant owner). Demo plant **999** prepared for buyers to test: one login per
+  role (14 users), realistic sample data; usernames and roles in `docs/HANDBOOK.md` section 4, passwords / PINs only in
+  `.env.demo` (git-ignored) and the password manager.
+- **Domain:** discussed 2026-12-13, decided to discuss separately later (owner). Not needed for demos / tests; needed
+  before the first paying outside plant (P6, work list in section 4 item 1).
 
 ## 1. Decisions (with why)
 
@@ -59,6 +65,11 @@ Related: CLAUDE.md "Plans and limits" (central `tenant_plan`, billing by hand in
 **Not ready / to check before selling (S2):**
 1. **Addresses say Bluemins** (`app.bluemins.life`, `orders.bluemins.life` …). Another plant would log in on a
    competitor's brand. Options: a neutral domain (e.g. a PlantOps domain) pointed at the same services. See P6.
+   **Work list (Claude, 2026-12-13):** buy the name; add it to all 8 Railway services + DNS records; change
+   `PLATFORM_URL` on every service and each module's address (super_admin → Modules); cron-job.org jobs and GitHub
+   variables; the staff APK (`assetlinks`, rebuild). There is one platform address, so **plant 001 moves too**: staff log
+   in again, re-add the installed app and turn phone notifications on again; old addresses can redirect for a while. No
+   database change. About one session plus the owner's DNS / Railway time; plan it first.
 2. **Bluemins-only parts:** the customer app **Drop** (`life.bluemins.drop`), the **WhatsApp bot** (separate Bluemins
    repo), the Job applications bare address (`JOBS_DEFAULT_PLANT=001`). The code is generic (brand names in the code are
    only in comments / examples), but these three are set up for plant 001. Sell without them first (P5).

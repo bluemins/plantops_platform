@@ -169,6 +169,12 @@ Floor Stock counts for 12 and 13 Dec; complaints C-0001…C-0003; lab batches DE
 ON HOLD); attendance 11–13 Dec for `sstore`, `sorder`, `sstaff`, `sdelivery`; Plant board cards. Products have HSN
 22011010 and GST 18 %. Orders and counts carry the day they were entered, so the demo looks freshest right after you
 add a few new ones on the day.
+
+**Lending a login to a plant owner who is testing (2026-12-13):** give staff logins (e.g. `sorder`, `sstore`) and show
+the owner view yourself on a call. If you hand over `sowner`, they can add users (plan cap 15), reset the demo PINs and
+change the plant's name / logo; reset its password when the trial ends. Everything entered stays (append-only). The
+addresses still say bluemins.life: fine for tests; a neutral domain is planned before the first paying plant
+(`SELLING_PLAN.md` P6).
 - The timed jobs treat it like any plant, so its alerts reach the demo users only. A phone can get alerts for 001 and
   999 at the same time.
 - **Job applications:** `jobs.bluemins.life/999` is public. Keep the demo openings switched off except while trying
