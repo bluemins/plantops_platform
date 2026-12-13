@@ -90,7 +90,7 @@ Related: CLAUDE.md "Plans and limits" (central `tenant_plan`, billing by hand in
 |---|---|---|
 | S1 | **Paperwork:** price sheet (one page), service agreement, privacy / data terms, our invoice format | No |
 | S2 | **Readiness fixes** from section 4 that the owner picks (domain, hide Drop / bot / jobs for other plants, GST disclaimer) | Some, each planned first |
-| S3 | **Onboarding checklist** (in `docs/HANDBOOK.md`): create plant, plan, modules, owner, products + GST rates, imports, users, staff APK, training; target: one day | Docs only |
+| S3 | **Onboarding checklist**: create plant, plan, modules, owner, products + GST rates, imports, users, staff APK, training; target: one day. **Written 2026-12-13:** seller's steps `docs/onboarding/SELLER_ONBOARDING.md`, owner's welcome guide `docs/onboarding/PLANT_OWNER_GUIDE.md` | Docs only |
 | S4 | **First 1–3 pilot plants** at founder price; record setup hours and monthly support hours per plant | No |
 | S5 | **Review after ~3 months:** cost per plant, what they used, what they asked for → set the real price and tiers | No |
 | S6 | Phase 10 when needed: public website / sign-up, one-plant export tool, Dedicated copies | Yes, later |
