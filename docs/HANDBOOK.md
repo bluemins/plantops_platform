@@ -140,6 +140,35 @@ demo for a buyer, and phone check after a release is done in **plant `999`, "Sam
   with plant code `999`.
 - Users: the owner `sowner` (you) plus one person per role, each named after the role (`sstore`, `sorder` …). Use no
   real staff names, and use only your own mobile number.
+
+**Demo logins** (prepared for buyer demos 2026-12-13). Log in at `https://app.bluemins.life` with plant code **`999`**.
+**Passwords and PINs are not in this file** (it is in git): they are in `.env.demo` in the project folder (git-ignored;
+`DEMO_OWNER_PASSWORD`, `PIN_<USERNAME>`), and belong in your password manager too. To reset one: Manage users → the
+person → Reset PIN, then update `.env.demo`.
+
+| Username | Name | Role(s) | Use it to show |
+|---|---|---|---|
+| `sowner` | Sample Owner | Owner (password) | Launcher with every tile, money, reports, Manage users, Permissions, Setup checklist |
+| `sstore` | Sample Store | Store keeper + Plant staff | Evening stock count, "Can make", attendance as a worker |
+| `sorder` | Sample Order | Order desk + Plant staff | New order, pending list, Mark delivered, WhatsApp copy |
+| `saccounts` | Sample Accounts | Accounts | Make bill, Receive payment, Accounts desk, customer dues |
+| `sdelivery` | Sample Delivery | Delivery staff + Plant staff | Calls tab and delivery route only, no amounts |
+| `smarketing` | Sample Marketing | Marketing staff | Customer list and pages with dues, no orders |
+| `sviewer` | Sample Viewer | Stock viewer + Document viewer + Order viewer | Read-only views, no amounts |
+| `sstaff` | Sample Staff | Plant staff | Worker's own attendance calendar, Order view without amounts |
+| `soffice` | Sample Office | Office staff | "Mark for someone" (attendance desk), advances |
+| `ssuper` | Sample Supervisor | Supervisor | Today board, Month plan, closing Plant board cards |
+| `scomplaint` | Sample Complaint | Complaint desk | Logging and following complaints |
+| `sdoc` | Sample Doc | Document keeper | Licences with expiry dates |
+| `slab` | Sample Lab | Lab lead | Daily tests, batch approval, ON HOLD and release |
+| `shr` | Sample HR | HR desk | Job applications list, status, notes |
+
+14 of the plan's 15 users. **Sample data in it** (added 2026-12-13, fake shops with numbers `90000000xx`): 14 Sales
+customers; orders O-0001…O-0016 (6 pending, 9 delivered, 1 cancelled); bills B-0001…B-0006 (3 paid, 1 half paid, 2 unpaid);
+Floor Stock counts for 12 and 13 Dec; complaints C-0001…C-0003; lab batches DEMO-003 (passed) and DEMO-004 (TDS 180,
+ON HOLD); attendance 11–13 Dec for `sstore`, `sorder`, `sstaff`, `sdelivery`; Plant board cards. Products have HSN
+22011010 and GST 18 %. Orders and counts carry the day they were entered, so the demo looks freshest right after you
+add a few new ones on the day.
 - The timed jobs treat it like any plant, so its alerts reach the demo users only. A phone can get alerts for 001 and
   999 at the same time.
 - **Job applications:** `jobs.bluemins.life/999` is public. Keep the demo openings switched off except while trying
