@@ -1408,3 +1408,9 @@ product sold in the period) next to Salesperson / Place / Vehicle; works with ev
 (`?item=` in the address). One product = its PlantOps product (Zoho's own names for it count as the same item); lines
 without a PlantOps product by their Zoho name. On Sales by Customer it answers "who bought this product". The heading
 says "item: …". No migration; SSO token and platform unchanged. Tests: `test/reports.test.ts` (+1).
+
+## 2026-12-15 — v0.107.5: tick several items
+Owner 2026-12-15 ("select multiple items, maybe check box"). The Item drop-down is now **Items**: a list of tick boxes
+(none ticked = all items; the box shows the item's name, or "3 items"); the address carries `?item=…&item=…` (a single
+`?item=` from v0.107.4 still works), and the CSV link carries the same ticks. A ticked item not sold in the new dates stays
+ticked, shown as "(not sold in this period)". Heading lists the ticked items. No migration.

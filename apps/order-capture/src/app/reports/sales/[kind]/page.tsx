@@ -24,13 +24,20 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
   const kind = k as ReportKind;
   const user = await requirePageUser(`/reports/sales/${kind}`);
   if (!can(user, "reports")) redirect("/");
-  const sp = Object.fromEntries(Object.entries(await searchParams).map(([a, b]) => [a, Array.isArray(b) ? b[0] : b]));
-  const p = readParams(sp);
+  const raw = await searchParams;
+  const sp = Object.fromEntries(Object.entries(raw).map(([a, b]) => [a, Array.isArray(b) ? b[0] : b]));
+  const p = readParams(sp, undefined, ([] as string[]).concat(raw.item ?? []));
   const [plant, r] = await Promise.all([kit.branding(user.tenantId), salesReport(user, kind, p)]);
-  const query = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== "") as [string, string][]).toString();
+  const qs = new URLSearchParams(Object.entries(p).filter(([k, v]) => k !== "items" && v !== "") as [string, string][]);
+  for (const x of p.items) qs.append("item", x);
+  const query = qs.toString();
   const broken = r.buckets.length > 1 || p.breakdown !== "none";
   const groups = GROUPS.filter((g) => !(kind === "customer" && g === "customer"));
-  const itemName = p.item ? (r.choices.items.find((x) => x.key === p.item)?.label ?? "not sold in this period") : "";
+  const nameOf = (key: string) => r.choices.items.find((x) => x.key === key)?.label;
+  // ticked items not sold in this period stay in the list (still ticked), so changing the dates keeps the choice
+  const itemChoices = [...r.choices.items, ...p.items.filter((k) => !nameOf(k)).map((key) => ({ key, label: "(not sold in this period)" }))];
+  const itemNames = p.items.map((k) => nameOf(k) ?? "not sold in this period");
+  const itemSummary = itemNames.length === 0 ? "All items" : itemNames.length === 1 ? itemNames[0]! : `${itemNames.length} items`;
   const amountWord = p.amount === "with" ? "with GST" : "before GST";
 
   // the number cells of one line, the same for rows, group lines and the total; "Free" only when the period has free boxes
@@ -83,14 +90,23 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
             <option value="none">None</option><option value="month">Month</option><option value="quarter">Quarter</option>
           </select>
         </label>
-        <label className={label}>Item
-          <select name="item" defaultValue={p.item} className={`${field} max-w-64`}>
-            <option value="">All</option>
-            {/* an item chosen earlier but not sold in this period stays choosable */}
-            {p.item && !r.choices.items.some((x) => x.key === p.item) && <option value={p.item}>(not sold in this period)</option>}
-            {r.choices.items.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
-          </select>
-        </label>
+        <div className={label}>Items
+          <details className="relative">
+            <summary className={`${field} flex max-w-64 cursor-pointer list-none items-center justify-between gap-2 truncate`}>
+              <span className="truncate">{itemSummary}</span><span aria-hidden>▾</span>
+            </summary>
+            <div className="absolute z-10 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2 shadow-lg">
+              <p className="px-1 pb-1 text-xs text-slate-500">Tick the items you want, then Run report. None ticked = all items.</p>
+              {itemChoices.map((x) => (
+                <label key={x.key} className="flex min-h-10 cursor-pointer items-center gap-2 rounded px-1 text-sm text-slate-800 hover:bg-slate-50">
+                  <input type="checkbox" name="item" value={x.key} defaultChecked={p.items.includes(x.key)} className="size-4" />
+                  {x.label}
+                </label>
+              ))}
+              {itemChoices.length === 0 && <p className="px-1 py-2 text-sm text-slate-500">No items sold in this period.</p>}
+            </div>
+          </details>
+        </div>
         <label className={label}>Salesperson
           <select name="salesperson" defaultValue={p.salesperson} className={field}>
             <option value="">All</option>
@@ -130,7 +146,7 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
           <p className="text-lg font-bold">{TITLE[kind]}{broken ? ` · by ${p.breakdown}` : ""}</p>
           <p className="text-sm text-slate-500">
             From {day(p.from)} to {day(p.to)} · {r.total.bills} bills · amounts {amountWord}
-            {itemName ? ` · item: ${itemName}` : ""}{p.salesperson ? ` · salesperson: ${p.salesperson}` : ""}{p.place ? ` · place: ${p.place}` : ""}{p.vehicle ? ` · vehicle: ${p.vehicle}` : ""}
+            {itemNames.length ? ` · ${itemNames.length === 1 ? "item" : "items"}: ${itemNames.join(", ")}` : ""}{p.salesperson ? ` · salesperson: ${p.salesperson}` : ""}{p.place ? ` · place: ${p.place}` : ""}{p.vehicle ? ` · vehicle: ${p.vehicle}` : ""}
           </p>
         </div>
         <div className="overflow-x-auto">

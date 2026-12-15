@@ -130,8 +130,8 @@ export type ReportOptions = {
   salesperson?: string;
   place?: string;
   vehicle?: string;
-  /** one product: its `item_key` ("s:<sku id>", or "n:<Zoho name>" for lines without a PlantOps product) */
-  item?: string;
+  /** the products ticked: their `item_key`s ("s:<sku id>", or "n:<Zoho name>" for lines without a PlantOps product); none = all */
+  items?: string[];
 };
 
 /** `qty` = sold (paid) quantity; `free_qty` = free boxes given (scheme) */
@@ -189,7 +189,7 @@ export function buildReport(lines: SalesLine[], o: ReportOptions) {
       (!o.salesperson || same(l.salesperson, o.salesperson)) &&
       (!o.place || same(l.place, o.place)) &&
       (!o.vehicle || same(l.vehicle, o.vehicle)) &&
-      (!o.item || l.item_key === o.item),
+      (!o.items?.length || o.items.includes(l.item_key)),
   );
   const group = o.kind === "customer" && o.group === "customer" ? "none" : o.group;
   type Acc = Cell & { billIds: Set<string> };

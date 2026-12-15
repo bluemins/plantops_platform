@@ -13,7 +13,8 @@ export const GET = handle(async (req, ctx: Ctx) => {
   if (k !== "item" && k !== "customer") throw notFound();
   const kind = k as ReportKind;
   const user = await requireApiUser();
-  const p = readParams(Object.fromEntries(new URL(req.url).searchParams));
+  const sp = new URL(req.url).searchParams;
+  const p = readParams(Object.fromEntries(sp), undefined, sp.getAll("item"));
   const r = await salesReport(user, kind, p);
   const broken = p.breakdown !== "none";
   const qty = (c: Cell) => qtyText(c.qty).replace(/,/g, "");

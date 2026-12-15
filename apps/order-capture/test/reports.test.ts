@@ -88,11 +88,17 @@ describe("Sales by Item / Customer on real bills", () => {
   it("item filter: one product (Zoho's own name for it included); by customer = who bought it", async () => {
     const r = await salesReport(a.owner, "item", thisMonth());
     expect(r.choices.items.map((x) => x.key)).toContain(`s:${b500.id}`);
-    const half = await salesReport(a.owner, "customer", { ...thisMonth(), item: `s:${b500.id}` });
+    const half = await salesReport(a.owner, "customer", { ...thisMonth(), items: [`s:${b500.id}`] });
     expect(half.groups[0]!.rows.map((x) => [x.label, Number(x.before) / 100])).toEqual([["Sri ram hotel", 280]]);
-    const one = await salesReport(a.owner, "item", { ...thisMonth(), item: `s:${b1l.id}` });
+    const one = await salesReport(a.owner, "item", { ...thisMonth(), items: [`s:${b1l.id}`] });
     expect([one.groups[0]!.rows.length, Number(one.total.amount) / 100, one.total.bills]).toEqual([1, 2350, 3]);
-    expect((await salesReport(a.owner, "item", { ...thisMonth(), item: "s:not-a-product" })).groups).toEqual([]);
+    expect((await salesReport(a.owner, "item", { ...thisMonth(), items: ["s:not-a-product"] })).groups).toEqual([]);
+    // several ticked = both products, nothing else
+    const both = await salesReport(a.owner, "item", { ...thisMonth(), items: [`s:${b1l.id}`, `s:${b500.id}`] });
+    expect([both.groups[0]!.rows.length, Number(both.total.amount) / 100]).toEqual([2, 2630]);
+    // the address: ?item=…&item=…, or one ?item=
+    expect(readParams({}, undefined, ["s:1", "s:2", "s:1"]).items).toEqual(["s:1", "s:2"]);
+    expect(readParams({ item: "s:9" }).items).toEqual(["s:9"]);
   });
 
   it("owner only (support reads); Accounts, Order desk and staff are refused; plant B sees nothing", async () => {

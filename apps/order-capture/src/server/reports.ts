@@ -64,14 +64,14 @@ export type ReportParams = {
   salesperson: string;
   place: string;
   vehicle: string;
-  /** one product's item key, "" = all */
-  item: string;
+  /** the ticked products' item keys, [] = all */
+  items: string[];
 };
 
 const pick = <T extends string>(list: readonly T[], v: string | undefined, fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 
 /** The report's settings from the address (?period=prev_month&breakdown=month…); anything unknown falls back. */
-export function readParams(q: Record<string, string | undefined>, today = istToday()): ReportParams {
+export function readParams(q: Record<string, string | undefined>, today = istToday(), items: string[] = []): ReportParams {
   const period = pick(PERIODS, q.period, "prev_month");
   const { from, to } = periodDates(period, today, { from: q.from, to: q.to });
   return {
@@ -84,7 +84,8 @@ export function readParams(q: Record<string, string | undefined>, today = istTod
     salesperson: (q.salesperson ?? "").slice(0, 100),
     place: (q.place ?? "").slice(0, 200),
     vehicle: (q.vehicle ?? "").slice(0, 30),
-    item: (q.item ?? "").slice(0, 210),
+    // ?item=…&item=… (the Item tick boxes); a single ?item= also works
+    items: [...new Set((items.length ? items : q.item ? [q.item] : []).map((x) => x.slice(0, 210)).filter(Boolean))].slice(0, 100),
   };
 }
 
@@ -148,7 +149,7 @@ export async function salesReport(user: OcUser, kind: ReportKind, p: ReportParam
     salesperson: p.salesperson || undefined,
     place: p.place || undefined,
     vehicle: p.vehicle || undefined,
-    item: p.item || undefined,
+    items: p.items.length ? p.items : undefined,
   });
 }
 
