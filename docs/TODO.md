@@ -15,11 +15,9 @@ Short jobs the owner does on the live copy before anything else. Tick off by mov
 
 | # | What to do | Where | Why |
 |---|---|---|---|
-| F1 | **Pick the invoice number series.** Now: continues Zoho (INV- / 6 digits). For numbers like Tally's **PE/26-27/183**: prefix `PE/`, tick "year in the number", digits `1` (gives PE/26-27/184), next number = the one after your last Tally invoice. The next number can only go up, never down. | Sales → Rates → GST invoices → Number series | v0.107.3 (2026-12-15) prints the Detailed invoice like PE/26-27/183; the number comes from this setting |
-| F2 | **Make Detailed the default format.** | Sales → Rates → GST invoices → Default format | So every GST invoice prints the Tally layout without picking it each time |
-| F3 | **Fill in the Detailed settings:** bank (A/c holder *PureVibe Enterprises*, State Bank of India (CA), 43974138501, Bijepur & SBIN0003679), declaration (pre-filled), jurisdiction `Bijepur`, footer `This is a Computer Generated Invoice`, signature image. | Sales → Rates → GST invoices → Detailed | These print at the bottom of the invoice; an empty box prints nothing |
-| F4 | **Check Business details:** **Address** = `Khata No. 171/466, Plot No. 53/1622,` and **City** = `Bijepur, Bargarh` (the invoice prints these two lines only: no PIN code, no phone, as in Tally), GSTIN 21NWSPS1732J1ZX, state Odisha. | Platform → Business details | The seller block at the top comes from here; "- 2026-27" after the name is added by itself from the bill date |
-| F5 | **Check one invoice:** open a GST bill → Print / PDF → **Detailed** and compare with PE/26-27/183. Since v0.107.6 it prints like it: no copy label, only Invoice No. and Dated filled on the right, no notes, "PureVibe Enterprises - 2026-27". Product names print as typed in Business details → Products (rename to e.g. `De-Ionised Water 1Ltr (1 Ltr x 12)` if you want Tally's names); bottles print as "Btl". Tell Claude anything that still differs. | Sales → Bills → a GST bill → Print / PDF | Checked only on a preview with the sample's numbers, not on a real bill |
+| F4 | **Fix the address in Business details.** Checked live 2026-12-16: Address = `Bijepur`, City = `Bijepur`, so the invoice prints only "Bijepur" under the name. Type **Address** = `Khata No. 171/466, Plot No. 53/1622,` and **City** = `Bijepur, Bargarh` (the invoice prints these two lines; no PIN code, no phone, as in Tally). GSTIN 21NWSPS1732J1ZX and state Odisha are already right. | Platform → Business details | The seller block at the top comes from here; "- 2026-27" after the name is added by itself from the bill date |
+| F5 | **Check one invoice:** (no PE/26-27/… invoice made yet on 2026-12-16; the last is PV/26-27/001856 of 12 Dec) open a GST bill → Print / PDF → **Detailed** and compare with PE/26-27/183. Since v0.107.6 it prints like it: no copy label, only Invoice No. and Dated filled on the right, no notes, "PureVibe Enterprises - 2026-27". Product names print as typed in Business details → Products (rename to e.g. `De-Ionised Water 1Ltr (1 Ltr x 12)` if you want Tally's names); bottles print as "Btl". Tell Claude anything that still differs. | Sales → Bills → a GST bill → Print / PDF | Checked only on a preview with the sample's numbers, not on a real bill |
+| F6 | **Optional, small:** bank name is saved as "State Bank Of india"; Tally prints "State Bank of India (CA)". **Tell your CA** that GST invoices switch from the PV/26-27/0018xx series to PE/26-27/184 onwards (both are in the GSTR-1 documents-issued list). | Sales → Rates → GST invoices → Detailed | Matches the sample; the CA sees two series in December |
 
 ## Next (in this order)
 
@@ -171,6 +169,7 @@ Add new ideas here (one line each, with the date). They move up to "Next" or "La
 
 | Date | Work |
 |---|---|
+| 2026-12-16 | GST invoice settings (To do first F1–F3, checked live): series PE/ · next 184 · 3 digits · year in the number (= PE/26-27/184); default format Detailed; bank, declaration, jurisdiction Bijepur, footer, signature uploaded |
 | 2026-10-24 | Attendance "See as worker" slip preview for the owner (v0.31.1, tested by the owner on Ramu); salary type name removed from the worker's slip (v0.31.2). Overtime now counted to the minute (owner: "earlier not that precise, now precise") |
 | 2026-10-24 | WhatsApp Steps 3–4 live; reminder pilot on from 2026-10-25; `BOT_ORDERS=on` deployed; owner's test order O-0072 + consent |
 | 2026-10-23 | Attendance lunch break, short days, three salary types (v0.29.1–v0.29.3); WhatsApp Step 2 (v0.29.0) |
