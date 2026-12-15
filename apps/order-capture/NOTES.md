@@ -1420,3 +1420,8 @@ Owner 2026-12-15 ("how can I see this in a big map"). The map gets a **⛶ Full 
 dots and filters over the whole screen; tapping a dot shows the shop's card (Directions, Call, Open) at the bottom; **✕
 Close** or Esc goes back. On a PC (768 px and wider) the Shop map is 600 px high (phones unchanged, 380 px). Plan route's
 map gets the same button. `LeafletMap` props `pcHeight`, `overlay`. No migration; Sales only.
+
+## 2026-12-15 — v0.107.8: full-screen map showed only dots
+Owner saw only dots in full screen (v0.107.7). Cause: the map box's className changed with full screen, so React wiped
+the classes Leaflet adds (`leaflet-container` …) and the page's `img { max-width: 100% }` squeezed the tiles to nothing.
+Fix: the map box's classes never change; only the box around it changes size. No migration.

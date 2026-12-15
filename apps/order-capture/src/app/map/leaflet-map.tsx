@@ -103,12 +103,11 @@ export function LeafletMap({ dots, onPick, tiles, credit, line, start, height = 
   const sized = { "--map-h": `${height}px`, "--map-pc-h": `${pcHeight ?? height}px` } as CSSProperties;
   return (
     <div className={big ? "fixed inset-0 z-[2000] flex flex-col bg-white" : "relative"} style={big ? undefined : sized}>
-      <div
-        ref={box}
-        className={big ? "z-0 w-full flex-1 bg-slate-100" : "z-0 h-(--map-h) w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 md:h-(--map-pc-h)"}
-        role="application"
-        aria-label="Map of shops"
-      />
+      {/* The map box's own classes never change: React would wipe the classes Leaflet adds (leaflet-container, …) and
+          the tiles would vanish. Only the box around it changes size. */}
+      <div className={big ? "relative min-h-0 flex-1" : "h-(--map-h) overflow-hidden rounded-xl border border-slate-200 md:h-(--map-pc-h)"}>
+        <div ref={box} className="z-0 h-full w-full bg-slate-100" role="application" aria-label="Map of shops" />
+      </div>
       <button
         type="button"
         onClick={() => setBig((v) => !v)}
