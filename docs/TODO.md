@@ -13,10 +13,15 @@ Filled on 2026-10-24 from CLAUDE.md, every `apps/*/NOTES.md`, the plan docs ("No
 
 Short jobs the owner does on the live copy before anything else. Tick off by moving a row to "Done" with the date.
 
+**Status 2026-12-16 (GST invoice like Tally PE/26-27/183):** code live (v0.107.6, `production` = `65a6dec`). Settings
+checked live and done: series PE/ next 184 (= PE/26-27/184), default format Detailed, bank "State Bank of India (CA)",
+declaration, jurisdiction Bijepur, footer, signature, address + city. **Left (owner, later):** F5 and F6 below. Optional:
+a comma after "53/1622" in Business details → Address, as in Tally.
+
 | # | What to do | Where | Why |
 |---|---|---|---|
-| F5 | **Check one invoice:** (no PE/26-27/… invoice made yet on 2026-12-16; the last is PV/26-27/001856 of 12 Dec) open a GST bill → Print / PDF → **Detailed** and compare with PE/26-27/183. Since v0.107.6 it prints like it: no copy label, only Invoice No. and Dated filled on the right, no notes, "PureVibe Enterprises - 2026-27". Product names print as typed in Business details → Products (rename to e.g. `De-Ionised Water 1Ltr (1 Ltr x 12)` if you want Tally's names); bottles print as "Btl". Tell Claude anything that still differs. | Sales → Bills → a GST bill → Print / PDF | Checked only on a preview with the sample's numbers, not on a real bill |
-| F6 | **Tell your CA** that December's GST invoices are in two series: PV/26-27/001852–001856, then PE/26-27/184 onwards (both are in the GSTR-1 documents-issued list). | — | The CA sees two series in December |
+| F5 | **Check one invoice** (later, owner 2026-12-16; no PE invoice made yet, the last is PV/26-27/001856 of 12 Dec): make the next GST bill (PE/26-27/184), open a GST bill → Print / PDF → **Detailed** and compare with PE/26-27/183. Since v0.107.6 it prints like it: no copy label, only Invoice No. and Dated filled on the right, no notes, "PureVibe Enterprises - 2026-27". Product names print as typed in Business details → Products (rename to e.g. `De-Ionised Water 1Ltr (1 Ltr x 12)` if you want Tally's names); bottles print as "Btl". Tell Claude anything that still differs. | Sales → Bills → a GST bill → Print / PDF | Checked only on a preview with the sample's numbers, not on a real bill |
+| F6 | **Tell your CA** (later, owner 2026-12-16) that December's GST invoices are in two series: PV/26-27/001852–001856, then PE/26-27/184 onwards (both are in the GSTR-1 documents-issued list). | — | The CA sees two series in December |
 
 ## Next (in this order)
 
