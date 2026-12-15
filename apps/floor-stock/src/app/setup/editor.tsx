@@ -260,7 +260,11 @@ function ItemSummary({ item, products, finished, names, owner }: { item: SetupIt
   } else if (finished && owner) extra = "No recipe yet";
   else if (!finished) {
     const parts = [item.content ? contentText(item.unit, item.content) : ""];
-    if (item.recipe?.lines.length) parts.push(`1 pcs made from ${item.recipe.lines.map((l) => `${num(l.qty)} ${l.measure} ${names.get(l.material_item_id) ?? "?"}`).join(" + ")}`);
+    if (item.recipe?.lines.length) {
+      const from = item.recipe.lines.map((l) => `${num(l.qty)} ${l.measure} ${names.get(l.material_item_id) ?? "?"}`);
+      // several = alternatives: 1 piece is made from ONE of them (owner, 2026-12-15)
+      parts.push(from.length > 1 ? `1 pcs made from any of: ${from.join(" or ")}` : `1 pcs made from ${from[0]}`);
+    }
     extra = parts.filter(Boolean).join(" · ") || null;
   }
   return (
@@ -375,7 +379,7 @@ function RecipeForm({ item, materials, products, madeFrom, onClose }: { item: Se
     <FormBox title={madeFrom ? `What 1 piece of ${item.name} is made from` : `What makes 1 bottle of ${item.name}`} onSubmit={submit} busy={busy} error={error} onClose={onClose}>
       {madeFrom ? (
         <p className="text-sm text-slate-600">
-          E.g. 1 empty bottle = 18.5 g preform. &quot;Can make&quot; then adds the pieces these materials can still make to the {item.unit} counted. Only their own damage allowance is taken off.
+          E.g. 1 empty bottle = 18.5 g preform. Add every preform this item can be made from: each piece uses <b>one</b> of them, so &quot;Can make&quot; adds up what each can still make to the {item.unit} counted. Only their own damage allowance is taken off.
         </p>
       ) : product ? (
         <p className="text-sm text-slate-600">
@@ -390,7 +394,8 @@ function RecipeForm({ item, materials, products, madeFrom, onClose }: { item: Se
           const m = byId.get(l.material_item_id);
           return (
             <div key={i} className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-              <Select label={`Material ${i + 1}`} value={l.material_item_id} onChange={(v) => pick(i, v)}>
+              {madeFrom && i > 0 && <p className="text-xs font-bold tracking-widest text-slate-600">OR</p>}
+              <Select label={madeFrom ? `Made from ${i + 1}` : `Material ${i + 1}`} value={l.material_item_id} onChange={(v) => pick(i, v)}>
                 <option value="">Pick…</option>
                 {materials.map((x) => (
                   <option key={x.id} value={x.id} disabled={x.id !== l.material_item_id && lines.some((o) => o.material_item_id === x.id)}>
@@ -416,7 +421,7 @@ function RecipeForm({ item, materials, products, madeFrom, onClose }: { item: Se
         })}
       </div>
       <Button type="button" variant="secondary" onClick={() => setLines((ls) => [...ls, { material_item_id: "", qty: "", measure: "pcs" }])}>
-        + Add material
+        {madeFrom ? "+ Another material it can be made from" : "+ Add material"}
       </Button>
       <p className="text-sm text-slate-500">A material counted in packets of grams needs its Contents set first, so its amount here can be in g.</p>
     </FormBox>

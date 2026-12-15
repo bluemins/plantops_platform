@@ -122,7 +122,8 @@ export function runway(daysIn: RunwayDay[], products: RunwayProduct[], materials
         const sh = src ? stockNow(src) : null;
         return sh && sh.kind === kindOf(l.measure) ? Math.floor(sh.qty / (l.qty * TO_BASE[l.measure]) + 1e-9) : 0;
       });
-      qty += Math.max(0, Math.min(...can));
+      // alternatives (one piece is made from ONE of them): what each can make adds up
+      qty += can.reduce((x, y) => x + Math.max(0, y), 0);
     }
     const perDayBase = u.base / span;
     const perUnit = m.content ? m.content.qty * TO_BASE[m.content.measure] : 1;

@@ -5,6 +5,8 @@
 //   boxes            = floor(bottles ÷ bottles per box)
 // A material can be "made from" others, one step deep (an empty bottle is blown from a preform): its stock is the
 // pieces counted + the pieces its own materials can still make (only those materials' damage allowance counts).
+// Several "made from" materials are alternatives (owner, 2026-12-15: BM 1L is blown from Preform 16, 17 or 18.5):
+// each piece uses ONE of them, so what each can make is added up; one that runs out or isn't counted adds 0.
 // Products that share a material (directly or through what it is made from) form one "OR" group: each is worked out
 // as if all of it went to that product.
 
@@ -65,6 +67,8 @@ export interface MadeMaterial {
   ready: number;
   made: number;
   from: string[];
+  /** what each material it is made from can still make; counted false = not in this count (adds 0) */
+  sources: { material: string; made: number; counted: boolean }[];
 }
 
 export type ProductResult =
@@ -102,14 +106,18 @@ export function onHand(m: MaterialStock): { qty: number; kind: MeasureKind } {
 
 type Computed = { result: ProductResult; perMaterial: Map<string, number>; perSource: Map<string, number> };
 
-/** The pieces a "made from" material's own materials can still make, by material and in all (the smallest). */
-function makeable(m: MaterialStock, stock: Map<string, MaterialStock>): { pieces: number; bySource: Map<string, number> } | { problems: Problem[] } {
+/** The pieces a "made from" material's own materials can still make: each is an alternative (a piece is made from ONE
+ *  of them), so they add up. One not counted adds 0; none counted, or a measure that doesn't match, can't be worked out. */
+function makeable(m: MaterialStock, stock: Map<string, MaterialStock>): { pieces: number; bySource: Map<string, number>; sources: MadeMaterial["sources"] } | { problems: Problem[] } {
   const problems: Problem[] = [];
+  const notCounted: Problem[] = [];
   const bySource = new Map<string, number>();
+  const sources: MadeMaterial["sources"] = [];
   for (const l of m.made_from ?? []) {
     const src = stock.get(l.material_item_id);
     if (!src || !src.counted) {
-      problems.push({ kind: "not_counted", material: src?.name ?? "a material" });
+      notCounted.push({ kind: "not_counted", material: src?.name ?? "a material" });
+      sources.push({ material: src?.name ?? "a material", made: 0, counted: false });
       continue;
     }
     const have = onHand(src);
@@ -117,10 +125,13 @@ function makeable(m: MaterialStock, stock: Map<string, MaterialStock>): { pieces
       problems.push({ kind: "measure_mismatch", material: src.name });
       continue;
     }
-    bySource.set(l.material_item_id, Math.max(0, floorDiv(have.qty, l.qty * TO_BASE[l.measure])));
+    const n = Math.max(0, floorDiv(have.qty, l.qty * TO_BASE[l.measure]));
+    bySource.set(l.material_item_id, n);
+    sources.push({ material: src.name, made: n, counted: true });
   }
   if (problems.length) return { problems };
-  return { pieces: Math.min(...bySource.values()), bySource };
+  if (!bySource.size) return { problems: notCounted };
+  return { pieces: [...bySource.values()].reduce((a, b) => a + b, 0), bySource, sources };
 }
 
 function computeProduct(p: Product, stock: Map<string, MaterialStock>): Computed {
@@ -151,7 +162,7 @@ function computeProduct(p: Product, stock: Map<string, MaterialStock>): Computed
         continue;
       }
       qty = round6(qty + extra.pieces);
-      made.push({ material: m.name, ready: Math.max(0, floorDiv(have.qty, 1)), made: extra.pieces, from: [...extra.bySource.keys()].map((id) => stock.get(id)!.name) });
+      made.push({ material: m.name, ready: Math.max(0, floorDiv(have.qty, 1)), made: extra.pieces, from: extra.sources.map((x) => x.material), sources: extra.sources });
       for (const [id, pieces] of extra.bySource) perSource.set(id, Math.max(0, floorDiv(pieces, need)));
     }
     perMaterial.set(line.material_item_id, Math.max(0, floorDiv(qty, need)));

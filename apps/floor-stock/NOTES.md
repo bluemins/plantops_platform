@@ -101,6 +101,13 @@ page (the version shown). Worked out when the page opens (`src/lib/recipe.ts`), 
   - Products sharing a material through what it is made from join the same OR group (plant 001: all five bottled
     products are one group, through the shared preform and caps). Example with plant 001's count of 16 Oct in
     `test/recipe-math.test.ts`: BM 1L 66 box before → up to 1,333 box, the D Blue cap runs out first.
+  - **Several = any one of them** (v0.108.0, owner 2026-12-15: BM 1L is blown from Preform 16, 17 or 18.5; mock-up
+    https://claude.ai/artifact/7TDSQytBizRbUYTotVm1fx). Each piece uses ONE of its "made from" materials, so what each
+    can make is **added up** (was the smallest: "needs all of them"). One at 0 or not counted adds 0 and is listed
+    ("0, none left" / "0, not counted"); none counted → "Can't work out" as before; a measure that doesn't match still
+    stops it. "Can make" lists each preform under the empty bottle; Sections & items says "made from any of: … or …";
+    Recent changes joins them with "or"; days of stock adds them up too. No database change. Before the change the
+    live copy had only one-preform items (plant 001's five empty bottles, checked read-only), so nothing changed meaning.
 
 ## Rules that are easy to get wrong
 - **Who may do what** is checked in `src/server/setup.ts` / `counts.ts`, because the database login can't tell

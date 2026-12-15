@@ -60,4 +60,28 @@ describe("runway", () => {
     const idle = days(8).map((x) => ({ ...x, production: new Map<string, number>() }));
     expect(runway(idle, products, materials).materials.find((m) => m.item_id === CAP)!.why).toBe("not_used");
   });
+
+  // Owner 2026-12-15: an empty bottle made from any of two preforms: their pieces add up in its days left.
+  it("made from several materials: what each can make adds up", () => {
+    const B = "00000000-0000-4000-8000-000000000011";
+    const P1 = "00000000-0000-4000-8000-000000000012";
+    const P2 = "00000000-0000-4000-8000-000000000013";
+    const prods = [{ item_id: P, unit: "box", per_box: 12, lines: [{ material_item_id: B, qty: 1, measure: "pcs" as const }] }];
+    const mats = [
+      { item_id: B, unit: "pcs", content: null, made_from: [{ material_item_id: P1, qty: 1, measure: "pcs" as const }, { material_item_id: P2, qty: 1, measure: "pcs" as const }] },
+      { item_id: P1, unit: "pcs", content: null, made_from: null },
+      { item_id: P2, unit: "pcs", content: null, made_from: null },
+    ];
+    const d: RunwayDay[] = days(10).map((x) => ({
+      ...x,
+      closing: new Map([
+        [P, { qty: 50, second: null, unit: "box" }],
+        [B, { qty: 0, second: null, unit: "pcs" }],
+        [P1, { qty: 600, second: null, unit: "pcs" }],
+        [P2, { qty: 600, second: null, unit: "pcs" }],
+      ]),
+    }));
+    // 120 bottles a day; 0 counted + 600 + 600 from the two = 10 days
+    expect(runway(d, prods, mats).materials.find((m) => m.item_id === B)).toMatchObject({ per_day: 120, days_left: 10, why: "ok" });
+  });
 });

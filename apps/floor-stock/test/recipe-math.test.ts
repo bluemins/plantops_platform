@@ -191,6 +191,48 @@ describe("made from (one step: preform → empty bottle → product)", () => {
   });
 });
 
+// Owner 2026-12-15: BM 1L can be blown from Preform 16, 17 or 18.5. Several "made from" materials are alternatives:
+// what each can make is added up; one at 0 (or not counted) adds 0. The mock-up's example numbers.
+describe("made from several materials (any one of them per piece)", () => {
+  const pcs = (n: number): Content => ({ qty: n, measure: "pcs", second_is_pieces: false, damage_pct: 0.01 });
+  const bottle: MaterialStock = { ...mat("BM 1L Empty Bottle", 2, pcs(400)), made_from: [line("Preform 18.5", 18.5, "g"), line("Preform 16", 16, "g"), line("Preform 17", 17, "g")] };
+  const bm1l = product("BM 1L", 12, [line("BM 1L Empty Bottle", 1), line("Screw cap D Blue", 1)]);
+  const cap = mat("Screw cap D Blue", 5, pcs(8000));
+
+  it("adds them up: 799 ready + 4,687 (Preform 16) + 2,940 (Preform 17) + 0 (18.5 at 0) = 8,426 bottles = 702 box", () => {
+    const [g] = canMake([bm1l], [bottle, cap, mat("Preform 18.5", 0, preformPacket(0.01)), mat("Preform 16", 3, preformPacket(0.01)), mat("Preform 17", 2, preformPacket(0.01))]);
+    expect(g!.products[0]).toMatchObject({
+      status: "ok",
+      bottles: 8426,
+      boxes: 702,
+      limiting: ["BM 1L Empty Bottle"],
+      made: [
+        {
+          ready: 799,
+          made: 7627,
+          from: ["Preform 18.5", "Preform 16", "Preform 17"],
+          sources: [
+            { material: "Preform 18.5", made: 0, counted: true },
+            { material: "Preform 16", made: 4687, counted: true },
+            { material: "Preform 17", made: 2940, counted: true },
+          ],
+        },
+      ],
+    });
+  });
+
+  it("one not counted adds 0, the others still count", () => {
+    const [g] = canMake([bm1l], [bottle, cap, { ...mat("Preform 18.5", 0, preformPacket(0.01)), counted: false }, mat("Preform 16", 3, preformPacket(0.01)), mat("Preform 17", 2, preformPacket(0.01))]);
+    expect(g!.products[0]).toMatchObject({ status: "ok", bottles: 8426, made: [{ made: 7627, sources: [{ material: "Preform 18.5", made: 0, counted: false }, {}, {}] }] });
+  });
+
+  it("none of them counted: can't work it out, and names them", () => {
+    const off = (id: string) => ({ ...mat(id, 0, preformPacket(0.01)), counted: false });
+    const [g] = canMake([bm1l], [bottle, cap, off("Preform 18.5"), off("Preform 16"), off("Preform 17")]);
+    expect(g!.products[0]).toMatchObject({ status: "problem", problems: [{ material: "Preform 18.5" }, { material: "Preform 16" }, { material: "Preform 17" }] });
+  });
+});
+
 describe("summary text", () => {
   it("reads like the owner would say it", () => {
     expect(contentText("packet", preformPacket(0.01))).toBe("1 packet = 25,000 g · damage 0.01%");

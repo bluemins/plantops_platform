@@ -2781,3 +2781,12 @@ Privacy policy https://bluemins.life/connect-privacy.html (contact Rocky (Manage
 reviewer: `DROP_REVIEW_LOGIN` on `order-capture` lets one demo shop's number log in with a fixed code (no WhatsApp;
 `src/server/drop/review.ts`, `drop:review-code`); app 0.4.1 adds the in-app privacy link. No migration; platform and
 SSO token unchanged. Tests: Sales Drop 54 (+2). Plan `docs/CUSTOMER_APP_PHASE_PLAN.md` Phase 7. **Live 2026-12-12** (`09d0648`); review login checked live.
+
+### 2026-12-15 — Floor Stock: an empty bottle made from any of several preforms (v0.108.0) — built, not deployed
+Owner 2026-12-15 (BM 1L is blown from Preform 16 g, 17 g or 18.5 g; "if one runs out the rest still count"; mock-up
+https://claude.ai/artifact/7TDSQytBizRbUYTotVm1fx). Several "Made from" materials are now **alternatives**: "Can make"
+adds up what each preform can still make (was the smallest of them), lists each preform under the empty bottle, and a
+preform at 0 or not counted adds 0. Days of stock follows the same rule. Sections & items, its form and Recent changes say
+"any of … or …". No migration; platform and SSO token unchanged; plant 001's live setup had one preform per bottle, so
+nothing changed meaning. Notes: `apps/floor-stock/NOTES.md`. Tests: Floor Stock 229 (+4). **Owner next:** Sections &
+items → BM 1L Empty Bottle → Made from → add Preform 16 (16 g) and Preform 17 (17 g).

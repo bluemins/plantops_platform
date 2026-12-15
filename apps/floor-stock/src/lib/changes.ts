@@ -45,8 +45,9 @@ export function describeChange(action: string, target: string | null, details: R
       return `Contents of ${name}: ${text(details.from)} → ${text(details.to)}`;
     }
     case "recipe.set": {
-      const list = (v: unknown) => (Array.isArray(v) && v.length ? v.join(" + ") : "none");
-      if (details.made_from) return `${name} made from (1 pcs): ${list(details.from)} → ${list(details.to)}`;
+      const list = (v: unknown, sep = " + ") => (Array.isArray(v) && v.length ? v.join(sep) : "none");
+      // "made from" lines are alternatives (one of them per piece, owner 2026-12-15)
+      if (details.made_from) return `${name} made from (1 pcs): ${list(details.from, " or ")} → ${list(details.to, " or ")}`;
       return `Recipe of ${name} (1 bottle): ${list(details.from)} → ${list(details.to)}`;
     }
     case "setup.viewer_sections": {

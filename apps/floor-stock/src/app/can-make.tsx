@@ -59,7 +59,13 @@ function ProductLine({ p, upTo }: { p: ProductResult; upTo?: boolean }) {
             runs out first: {p.limiting.join(", ")}
             {p.made.map((m) => (
               <span key={m.material} className="block">
-                {m.material}: {num(m.ready)} ready + {num(m.made)} from {m.from.join(", ")}
+                {m.material}: {num(m.ready)} ready + {num(m.made)} from {m.sources.length > 1 ? "these" : m.from.join(", ")}
+                {m.sources.length > 1 &&
+                  m.sources.map((x) => (
+                    <span key={x.material} className={`block pl-3 ${x.made === 0 ? "text-red-700" : ""}`}>
+                      {x.material}: {x.counted ? (x.made === 0 ? "0, none left" : num(x.made)) : "0, not counted"}
+                    </span>
+                  ))}
               </span>
             ))}
             {p.boxes === null ? " · box size not available right now" : ""}
