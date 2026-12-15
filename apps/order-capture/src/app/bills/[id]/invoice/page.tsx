@@ -66,9 +66,9 @@ export default async function InvoicePage({ params, searchParams }: { params: Pa
         <div className="flex flex-wrap gap-2" aria-label="Format">
           {INVOICE_FORMATS.map((f) => <a key={f} href={self(f, copy)} className={chip(f === x.format)}>{FORMAT_LABEL[f]}</a>)}
         </div>
-        <div className="flex flex-wrap gap-2" aria-label="Copy">
+        {x.format === "standard" && <div className="flex flex-wrap gap-2" aria-label="Copy">
           {(Object.keys(INVOICE_COPIES) as InvoiceCopy[]).map((c) => <a key={c} href={self(x.format, c)} className={chip(c === copy)}>{c[0]!.toUpperCase() + c.slice(1)}</a>)}
-        </div>
+        </div>}
         <PrintButton />
         <p className="text-xs text-slate-500">Print, or choose “Save as PDF” in the print window to send it.</p>
       </div>
