@@ -85,6 +85,16 @@ describe("Sales by Item / Customer on real bills", () => {
     ]);
   });
 
+  it("item filter: one product (Zoho's own name for it included); by customer = who bought it", async () => {
+    const r = await salesReport(a.owner, "item", thisMonth());
+    expect(r.choices.items.map((x) => x.key)).toContain(`s:${b500.id}`);
+    const half = await salesReport(a.owner, "customer", { ...thisMonth(), item: `s:${b500.id}` });
+    expect(half.groups[0]!.rows.map((x) => [x.label, Number(x.before) / 100])).toEqual([["Sri ram hotel", 280]]);
+    const one = await salesReport(a.owner, "item", { ...thisMonth(), item: `s:${b1l.id}` });
+    expect([one.groups[0]!.rows.length, Number(one.total.amount) / 100, one.total.bills]).toEqual([1, 2350, 3]);
+    expect((await salesReport(a.owner, "item", { ...thisMonth(), item: "s:not-a-product" })).groups).toEqual([]);
+  });
+
   it("owner only (support reads); Accounts, Order desk and staff are refused; plant B sees nothing", async () => {
     expect((await salesReport(a.support, "item", thisMonth())).total.bills).toBe(3);
     for (const who of [acct, a.desk, a.staff]) expect((await refused(() => salesReport(who, "item", thisMonth()))).status).toBe(403);

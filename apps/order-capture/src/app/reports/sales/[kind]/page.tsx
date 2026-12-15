@@ -30,6 +30,7 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
   const query = new URLSearchParams(Object.entries(p).filter(([, v]) => v !== "") as [string, string][]).toString();
   const broken = r.buckets.length > 1 || p.breakdown !== "none";
   const groups = GROUPS.filter((g) => !(kind === "customer" && g === "customer"));
+  const itemName = p.item ? (r.choices.items.find((x) => x.key === p.item)?.label ?? "not sold in this period") : "";
   const amountWord = p.amount === "with" ? "with GST" : "before GST";
 
   // the number cells of one line, the same for rows, group lines and the total; "Free" only when the period has free boxes
@@ -82,6 +83,14 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
             <option value="none">None</option><option value="month">Month</option><option value="quarter">Quarter</option>
           </select>
         </label>
+        <label className={label}>Item
+          <select name="item" defaultValue={p.item} className={`${field} max-w-64`}>
+            <option value="">All</option>
+            {/* an item chosen earlier but not sold in this period stays choosable */}
+            {p.item && !r.choices.items.some((x) => x.key === p.item) && <option value={p.item}>(not sold in this period)</option>}
+            {r.choices.items.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+          </select>
+        </label>
         <label className={label}>Salesperson
           <select name="salesperson" defaultValue={p.salesperson} className={field}>
             <option value="">All</option>
@@ -121,7 +130,7 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
           <p className="text-lg font-bold">{TITLE[kind]}{broken ? ` · by ${p.breakdown}` : ""}</p>
           <p className="text-sm text-slate-500">
             From {day(p.from)} to {day(p.to)} · {r.total.bills} bills · amounts {amountWord}
-            {p.salesperson ? ` · salesperson: ${p.salesperson}` : ""}{p.place ? ` · place: ${p.place}` : ""}{p.vehicle ? ` · vehicle: ${p.vehicle}` : ""}
+            {itemName ? ` · item: ${itemName}` : ""}{p.salesperson ? ` · salesperson: ${p.salesperson}` : ""}{p.place ? ` · place: ${p.place}` : ""}{p.vehicle ? ` · vehicle: ${p.vehicle}` : ""}
           </p>
         </div>
         <div className="overflow-x-auto">

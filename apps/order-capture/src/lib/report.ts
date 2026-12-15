@@ -130,6 +130,8 @@ export type ReportOptions = {
   salesperson?: string;
   place?: string;
   vehicle?: string;
+  /** one product: its `item_key` ("s:<sku id>", or "n:<Zoho name>" for lines without a PlantOps product) */
+  item?: string;
 };
 
 /** `qty` = sold (paid) quantity; `free_qty` = free boxes given (scheme) */
@@ -164,7 +166,14 @@ export function filterChoices(lines: SalesLine[]) {
     for (const x of xs) if (x?.trim() && !seen.has(x.trim().toLowerCase())) seen.set(x.trim().toLowerCase(), x.trim());
     return [...seen.values()].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
   };
-  return { salespeople: uniq(lines.map((l) => l.salesperson)), places: uniq(lines.map((l) => l.place)), vehicles: uniq(lines.map((l) => l.vehicle)) };
+  const items = new Map<string, string>();
+  for (const l of lines) if (!items.has(l.item_key)) items.set(l.item_key, l.item_name);
+  return {
+    salespeople: uniq(lines.map((l) => l.salesperson)),
+    places: uniq(lines.map((l) => l.place)),
+    vehicles: uniq(lines.map((l) => l.vehicle)),
+    items: [...items.entries()].map(([key, label]) => ({ key, label })).sort((a, b) => a.label.localeCompare(b.label, "en", { sensitivity: "base" })),
+  };
 }
 
 const same = (a: string | null, b: string) => (b === NOT_MENTIONED ? !a?.trim() : (a ?? "").trim().toLowerCase() === b.trim().toLowerCase());
@@ -179,7 +188,8 @@ export function buildReport(lines: SalesLine[], o: ReportOptions) {
       l.bill_date <= o.to &&
       (!o.salesperson || same(l.salesperson, o.salesperson)) &&
       (!o.place || same(l.place, o.place)) &&
-      (!o.vehicle || same(l.vehicle, o.vehicle)),
+      (!o.vehicle || same(l.vehicle, o.vehicle)) &&
+      (!o.item || l.item_key === o.item),
   );
   const group = o.kind === "customer" && o.group === "customer" ? "none" : o.group;
   type Acc = Cell & { billIds: Set<string> };

@@ -64,6 +64,8 @@ export type ReportParams = {
   salesperson: string;
   place: string;
   vehicle: string;
+  /** one product's item key, "" = all */
+  item: string;
 };
 
 const pick = <T extends string>(list: readonly T[], v: string | undefined, fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
@@ -82,6 +84,7 @@ export function readParams(q: Record<string, string | undefined>, today = istTod
     salesperson: (q.salesperson ?? "").slice(0, 100),
     place: (q.place ?? "").slice(0, 200),
     vehicle: (q.vehicle ?? "").slice(0, 30),
+    item: (q.item ?? "").slice(0, 210),
   };
 }
 
@@ -145,6 +148,7 @@ export async function salesReport(user: OcUser, kind: ReportKind, p: ReportParam
     salesperson: p.salesperson || undefined,
     place: p.place || undefined,
     vehicle: p.vehicle || undefined,
+    item: p.item || undefined,
   });
 }
 

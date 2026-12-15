@@ -1401,3 +1401,10 @@ https://claude.ai/artifact/XW4m4E29pubMsjb2pQYuLa; owner 2026-12-10 "just go and
 - Make order from a "Hi" chat fills the name with the WhatsApp name; note "WhatsApp chat L-…".
 - Tests: `test/leads.test.ts` 16 (+4). SSO token and platform unchanged. **Deploy:** migration `0036`, Sales, then bot
   3.7.0 (`BOT_UNFINISHED` defaults to on).
+
+## 2026-12-15 — v0.107.4: Item filter on Sales by Item / Sales by Customer
+Asked by the owner 2026-12-15. Reports → Sales by Item and Sales by Customer get an **Item** drop-down (All, or one
+product sold in the period) next to Salesperson / Place / Vehicle; works with every other filter, Group by, CSV and print
+(`?item=` in the address). One product = its PlantOps product (Zoho's own names for it count as the same item); lines
+without a PlantOps product by their Zoho name. On Sales by Customer it answers "who bought this product". The heading
+says "item: …". No migration; SSO token and platform unchanged. Tests: `test/reports.test.ts` (+1).
