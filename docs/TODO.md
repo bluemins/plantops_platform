@@ -9,6 +9,18 @@ with priority). WhatsApp step details: `docs/WHATSAPP_BUILD_PLAN.md`.
 Filled on 2026-10-24 from CLAUDE.md, every `apps/*/NOTES.md`, the plan docs ("Not in this version" sections),
 `docs/deployments/shared.md`, `docs/STABILITY_PLAN.md` and Claude's notes.
 
+## To do first (owner)
+
+Short jobs the owner does on the live copy before anything else. Tick off by moving a row to "Done" with the date.
+
+| # | What to do | Where | Why |
+|---|---|---|---|
+| F1 | **Pick the invoice number series.** Now: continues Zoho (INV- / 6 digits). For numbers like Tally's **PE/26-27/183**: prefix `PE/`, tick "year in the number", digits `1` (gives PE/26-27/184), next number = the one after your last Tally invoice. The next number can only go up, never down. | Sales → Rates → GST invoices → Number series | v0.107.3 (2026-12-15) prints the Detailed invoice like PE/26-27/183; the number comes from this setting |
+| F2 | **Make Detailed the default format.** | Sales → Rates → GST invoices → Default format | So every GST invoice prints the Tally layout without picking it each time |
+| F3 | **Fill in the Detailed settings:** bank (A/c holder *PureVibe Enterprises*, State Bank of India (CA), 43974138501, Bijepur & SBIN0003679), declaration (pre-filled), jurisdiction `Bijepur`, footer `This is a Computer Generated Invoice`, signature image. | Sales → Rates → GST invoices → Detailed | These print at the bottom of the invoice; an empty box prints nothing |
+| F4 | **Check Business details:** address (Khata No. 171/466, Plot No. 53/1622, Bijepur, Bargarh), GSTIN 21NWSPS1732J1ZX, state Odisha. Leave the phone empty if it should not print (the Tally invoice has none). | Platform → Business details | The seller block at the top comes from here |
+| F5 | **Check one invoice:** open a GST bill → Print / PDF → **Detailed**, compare with PE/26-27/183: Consignee (Ship to) + Buyer (Bill to), "100 Box", sub-total, "OutPut Cgst / Sgst", "Less : Round Off (-)0.01", 2.50% in the HSN table, "… paise Only". Tell Claude what still differs (e.g. hide the "ORIGINAL FOR RECIPIENT" label, empty the Delivery Note / Dispatched through / Destination boxes, the "- 2026-27" after the plant name). | Sales → Bills → a GST bill → Print / PDF | Not yet seen printed; the code was built from the PDF only |
+
 ## Next (in this order)
 
 **Owner, 2026-11-28:** after Morning report Phases 4 and 5 (`docs/MORNING_REPORT_PHASE_PLAN.md`), the **Break-even
