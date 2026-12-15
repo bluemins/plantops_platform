@@ -2782,7 +2782,7 @@ reviewer: `DROP_REVIEW_LOGIN` on `order-capture` lets one demo shop's number log
 `src/server/drop/review.ts`, `drop:review-code`); app 0.4.1 adds the in-app privacy link. No migration; platform and
 SSO token unchanged. Tests: Sales Drop 54 (+2). Plan `docs/CUSTOMER_APP_PHASE_PLAN.md` Phase 7. **Live 2026-12-12** (`09d0648`); review login checked live.
 
-### 2026-12-15 — Floor Stock: an empty bottle made from any of several preforms (v0.108.0) — built, not deployed
+### 2026-12-15 — Floor Stock: an empty bottle made from any of several preforms (v0.108.0) — live 2026-12-15 (`661e585`)
 Owner 2026-12-15 (BM 1L is blown from Preform 16 g, 17 g or 18.5 g; "if one runs out the rest still count"; mock-up
 https://claude.ai/artifact/7TDSQytBizRbUYTotVm1fx). Several "Made from" materials are now **alternatives**: "Can make"
 adds up what each preform can still make (was the smallest of them), lists each preform under the empty bottle, and a
