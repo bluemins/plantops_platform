@@ -1,6 +1,12 @@
 // Detailed format (G5): laid out like the Tally-style Mina Minerals invoice the owner sent.
 import { Fragment } from "react";
-import { amt, plantLines, qty, tallyDay, type InvoiceProps } from "./types";
+import { amt, plantLines, tallyDay, type InvoiceProps } from "./types";
+
+/** Tally prints "100 Box", "2,400 Btl": no decimals for whole numbers, unit with a capital first letter. */
+const tQty = (q: string) => Number(q).toLocaleString("en-IN", { maximumFractionDigits: 3 });
+const tUnit = (u: string) => (u ? u[0]!.toUpperCase() + u.slice(1).toLowerCase() : "");
+/** 2.5 → "2.50%", 9 → "9%" (as in the sample's HSN table) */
+const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(2)}%`;
 
 const c = "border border-black px-1.5 py-1 align-top";
 
@@ -15,7 +21,10 @@ function Box({ label, value }: { label: string; value?: string | null }) {
 
 export function DetailedInvoice({ inv, t, lines, plant, settings, signature, words, taxWords, copy, intra, delivered, destination }: InvoiceProps & { taxWords: string; delivered: string | null; destination: string | null }) {
   const units = new Set(t.rows.map((r) => r.unit));
-  const totalQty = units.size === 1 ? `${qty(String(t.rows.reduce((a, r) => a + Number(r.quantity), 0)))} ${[...units][0]?.toUpperCase() ?? ""}` : "";
+  const totalQty = units.size === 1 ? `${tQty(String(t.rows.reduce((a, r) => a + Number(r.quantity), 0)))} ${tUnit([...units][0] ?? "")}` : "";
+  // One "OutPut" row per tax, all rates together (the sample: OutPut Cgst 828.03 = 196.50 @ 2.5% + 631.53 @ 9%).
+  const taxRows: [string, string][] = intra ? [["OutPut Cgst", t.cgst], ["OutPut Sgst", t.sgst]] : [["OutPut Igst", t.igst]];
+  const adj = Number(inv.adjustment);
   const taxNames = intra ? (["CGST", "SGST"] as const) : (["IGST"] as const);
   return (
     <div className="text-[11px] leading-snug" style={{ fontFamily: "Arial, Helvetica, sans-serif" }}>
@@ -32,6 +41,13 @@ export function DetailedInvoice({ inv, t, lines, plant, settings, signature, wor
             {plant.phone && <p>Phone: {plant.phone}</p>}
             {plant.gstin && <p>GSTIN/UIN: {plant.gstin}</p>}
             {plant.state_name && <p>State Name : {plant.state_name}, Code : {plant.state_code}</p>}
+          </div>
+          <div className="border-b border-black px-1.5 py-1">
+            <p>Consignee (Ship to)</p>
+            <p className="text-[12px] font-bold">{inv.bill_to}</p>
+            {inv.bill_to_address && <p>{inv.bill_to_address}</p>}
+            {inv.gstin && <p>GSTIN/UIN : {inv.gstin}</p>}
+            {inv.place_name && <p>State Name : {inv.place_name}, Code : {inv.place_code}</p>}
           </div>
           <div className="px-1.5 py-1">
             <p>Buyer (Bill to)</p>
@@ -70,23 +86,26 @@ export function DetailedInvoice({ inv, t, lines, plant, settings, signature, wor
               <td className={`${c} border-b-0 text-right`}>{i + 1}</td>
               <td className={`${c} border-b-0`}><b>{r.item}</b>{(r.description || lines[i]?.free) && <i className="block pl-4">{r.description ?? "Free"}</i>}</td>
               <td className={`${c} border-b-0`}>{r.hsn}</td>
-              <td className={`${c} border-b-0 font-bold`}>{qty(r.quantity)} {r.unit.toUpperCase()}</td>
+              <td className={`${c} border-b-0 text-right font-bold`}>{tQty(r.quantity)} {tUnit(r.unit)}</td>
               <td className={`${c} border-b-0 text-right`}>{amt(r.rate)}</td>
-              <td className={`${c} border-b-0`}>{r.unit.toUpperCase()}</td>
+              <td className={`${c} border-b-0`}>{tUnit(r.unit)}</td>
               <td className={`${c} border-b-0 text-right`}>{r.discount_pct ? `${r.discount_pct} %` : ""}</td>
               <td className={`${c} border-b-0 text-right font-bold`}>{amt(r.taxable)}</td>
             </tr>
           ))}
           <tr>
             <td className={`${c} border-t-0`} />
-            <td className={`${c} border-t-0 pt-6 text-right font-bold italic`}>
-              {t.taxes.map((x) => <p key={x.label}>{x.label.split(" ")[0]!.replace(/[\d.]+$/, "")} OUT PUT @ {x.label.match(/\(([^)]+)\)/)?.[1]}</p>)}
-              {inv.adjustment !== "0.00" && <p>Rounding</p>}
+            <td className={`${c} border-t-0 pt-7 text-right font-bold italic`}>
+              {taxRows.map(([label]) => <p key={label}>{label}</p>)}
+              {adj !== 0 && <p className="flex justify-between">{adj < 0 ? <span className="font-normal">Less :</span> : <span />}<span>Round Off</span></p>}
             </td>
             <td className={`${c} border-t-0`} /><td className={`${c} border-t-0`} /><td className={`${c} border-t-0`} /><td className={`${c} border-t-0`} /><td className={`${c} border-t-0`} />
-            <td className={`${c} border-t-0 pt-6 text-right font-bold`}>
-              {t.taxes.map((x) => <p key={x.label}>{amt(x.amount)}</p>)}
-              {inv.adjustment !== "0.00" && <p>{amt(inv.adjustment)}</p>}
+            <td className={`${c} border-t-0 text-right`}>
+              <p className="border-t border-black pt-0.5">{amt(t.taxable)}</p>
+              <div className="font-bold">
+                {taxRows.map(([label, v]) => <p key={label}>{amt(v)}</p>)}
+                {adj !== 0 && <p>{adj < 0 ? `(-)${amt(String(-adj))}` : amt(inv.adjustment)}</p>}
+              </div>
             </td>
           </tr>
           <tr>
@@ -114,11 +133,11 @@ export function DetailedInvoice({ inv, t, lines, plant, settings, signature, wor
               <td className={c}>{amt(h.taxable)}</td>
               {intra ? (
                 <>
-                  <td className={c}>{Number(h.pct) / 2}%</td><td className={c}>{amt(h.cgst)}</td>
-                  <td className={c}>{Number(h.pct) / 2}%</td><td className={c}>{amt(h.sgst)}</td>
+                  <td className={c}>{pct(Number(h.pct) / 2)}</td><td className={c}>{amt(h.cgst)}</td>
+                  <td className={c}>{pct(Number(h.pct) / 2)}</td><td className={c}>{amt(h.sgst)}</td>
                 </>
               ) : (
-                <><td className={c}>{h.pct}%</td><td className={c}>{amt(h.igst)}</td></>
+                <><td className={c}>{pct(Number(h.pct))}</td><td className={c}>{amt(h.igst)}</td></>
               )}
               <td className={c}>{amt(h.tax)}</td>
             </tr>

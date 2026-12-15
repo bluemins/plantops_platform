@@ -71,7 +71,7 @@ export function rupeesInWords(amount: string, style: InvoiceFormat): string {
   const paise = Number(p.padEnd(2, "0").slice(0, 2));
   const hyphen = style === "standard";
   const head = style === "standard" ? "Indian Rupee" : "INR";
-  return `${head} ${numberInWords(rupees, hyphen)}${paise ? ` and ${below100(paise, hyphen)} Paise` : ""} Only`;
+  return `${head} ${numberInWords(rupees, hyphen)}${paise ? ` and ${below100(paise, hyphen)} ${style === "standard" ? "Paise" : "paise"}` : ""} Only`;
 }
 
 /** The Tally sample's declaration, offered as the Detailed format's default. */

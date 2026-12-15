@@ -28,6 +28,9 @@ describe("amount in words", () => {
   it("Detailed prints like the Mina Minerals invoice", () => {
     expect(rupeesInWords("24544.00", "detailed")).toBe("INR Twenty Four Thousand Five Hundred Forty Four Only");
     expect(rupeesInWords("3744.00", "detailed")).toBe("INR Three Thousand Seven Hundred Forty Four Only");
+    // PE/26-27/183
+    expect(rupeesInWords("16533.00", "detailed")).toBe("INR Sixteen Thousand Five Hundred Thirty Three Only");
+    expect(rupeesInWords("1656.06", "detailed")).toBe("INR One Thousand Six Hundred Fifty Six and Six paise Only");
   });
   it("lakh, crore and paise", () => {
     expect(numberInWords(2454400)).toBe("Twenty-Four Lakh Fifty-Four Thousand Four Hundred");
