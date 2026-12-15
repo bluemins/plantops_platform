@@ -15,11 +15,16 @@ const KIND_TEXT = { finished: "Today production + closing stock", stock: "Closin
 const done = () => window.location.reload();
 const fmt = (n: number) => String(Number(n.toFixed(2)));
 
-/** Moves one id up or down in a list; null when it is already at that end. */
-function moved(ids: string[], id: string, by: -1 | 1) {
+/**
+ * Moves one id up or down past the next id the person can see (`shown`); hidden (switched-off) ids keep their
+ * places. Null when it is already at that end. Swapping with a hidden neighbour looked like the button did nothing.
+ */
+function moved(ids: string[], id: string, by: -1 | 1, shown: (id: string) => boolean = () => true) {
   const i = ids.indexOf(id);
-  const j = i + by;
-  if (i < 0 || j < 0 || j >= ids.length) return null;
+  if (i < 0) return null;
+  let j = i + by;
+  while (j >= 0 && j < ids.length && !shown(ids[j]!)) j += by;
+  if (j < 0 || j >= ids.length) return null;
   const next = [...ids];
   [next[i], next[j]] = [next[j]!, next[i]!];
   return next;
@@ -45,11 +50,13 @@ export function SetupEditor({ sections, products, template, can }: { sections: S
     done();
   }
   const moveSection = (id: string, by: -1 | 1) => {
-    const ids = moved(sections.map((s) => s.id), id, by);
+    const shown = new Set(visible.map((s) => s.id));
+    const ids = moved(sections.map((s) => s.id), id, by, (x) => shown.has(x));
     if (ids) void call("/api/sections/order", { ids });
   };
   const moveItem = (section: SectionView, id: string, by: -1 | 1) => {
-    const ids = moved(section.items.map((i) => i.id), id, by);
+    const shown = new Set(section.items.filter((i) => showOff || i.status === "active").map((i) => i.id));
+    const ids = moved(section.items.map((i) => i.id), id, by, (x) => shown.has(x));
     if (ids) void call("/api/items/order", { section_id: section.id, ids });
   };
 
