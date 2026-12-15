@@ -1,6 +1,6 @@
 "use client";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { LayerGroup, Map as LMap } from "leaflet";
 
 export interface MapDot {
@@ -18,9 +18,12 @@ export interface MapDot {
 /**
  * A Leaflet map with round dots (no marker images to load). Leaflet is loaded in the browser only (it needs `window`).
  * Tiles from `tiles` with the `credit` line (OpenStreetMap by default: D1). `line` draws the route between points.
+ * "⛶ Full screen" (owner, 2026-12-15) opens the same map over the whole screen; `overlay` (e.g. the picked shop's card)
+ * is drawn at its bottom there. ✕ or Esc closes it. `pcHeight` = a taller map on a PC (768 px and wider).
  */
-export function LeafletMap({ dots, onPick, tiles, credit, line, start, height = 380 }: { dots: MapDot[]; onPick?: (id: string) => void; tiles: string; credit: string; line?: [number, number][]; start?: [number, number] | null; height?: number }) {
+export function LeafletMap({ dots, onPick, tiles, credit, line, start, height = 380, pcHeight, overlay }: { dots: MapDot[]; onPick?: (id: string) => void; tiles: string; credit: string; line?: [number, number][]; start?: [number, number] | null; height?: number; pcHeight?: number; overlay?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
+  const [big, setBig] = useState(false);
   const map = useRef<LMap | null>(null);
   const layer = useRef<LayerGroup | null>(null);
   const L = useRef<typeof import("leaflet") | null>(null);
@@ -74,6 +77,21 @@ export function LeafletMap({ dots, onPick, tiles, credit, line, start, height = 
     };
   }, [dots, line, start, tiles, credit]);
 
+  // full screen: tell Leaflet its size changed, close on Esc, stop the page behind from scrolling
+  useEffect(() => {
+    const t = setTimeout(() => map.current?.invalidateSize(), 50);
+    if (!big) return () => clearTimeout(t);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setBig(false);
+    const was = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", esc);
+    return () => {
+      clearTimeout(t);
+      document.body.style.overflow = was;
+      window.removeEventListener("keydown", esc);
+    };
+  }, [big]);
+
   useEffect(
     () => () => {
       map.current?.remove();
@@ -82,5 +100,24 @@ export function LeafletMap({ dots, onPick, tiles, credit, line, start, height = 
     [],
   );
 
-  return <div ref={box} style={{ height }} className="z-0 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100" role="application" aria-label="Map of shops" />;
+  const sized = { "--map-h": `${height}px`, "--map-pc-h": `${pcHeight ?? height}px` } as CSSProperties;
+  return (
+    <div className={big ? "fixed inset-0 z-[2000] flex flex-col bg-white" : "relative"} style={big ? undefined : sized}>
+      <div
+        ref={box}
+        className={big ? "z-0 w-full flex-1 bg-slate-100" : "z-0 h-(--map-h) w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 md:h-(--map-pc-h)"}
+        role="application"
+        aria-label="Map of shops"
+      />
+      <button
+        type="button"
+        onClick={() => setBig((v) => !v)}
+        className="absolute top-2.5 right-2.5 z-[1000] flex min-h-10 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 shadow"
+        aria-label={big ? "Close full screen" : "Full screen"}
+      >
+        {big ? "✕ Close" : "⛶ Full screen"}
+      </button>
+      {big && overlay && <div className="max-h-[45%] shrink-0 overflow-y-auto border-t border-slate-200 p-3">{overlay}</div>}
+    </div>
+  );
 }

@@ -40,6 +40,28 @@ export function ShopMapView({ pins, brands, palette, readsOrders, canCall, open,
   const on = `${chip} bg-(--brand) text-(--brand-contrast)`;
   const off = `${chip} border border-slate-200 bg-white text-slate-700`;
 
+  const shopCard = sel ? (
+    <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <b className="break-words">{sel.name}</b>
+        {sel.brands.map((b) => (
+          <BrandTag key={b} brand={b} palette={palette} />
+        ))}
+      </div>
+      <p className="text-sm text-slate-600">
+        {sel.place} · {sel.last ? `last order ${dayText(sel.last)}` : "never ordered"}
+        {sel.pending.length > 0 && <> · <b>{sel.pending.join(", ")} pending</b></>}
+      </p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <a href={directions(sel)} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl bg-(--brand) px-4 font-semibold text-(--brand-contrast)">Directions</a>
+        {canCall && <PhoneLink phone={sel.phone} />}
+        <a href={open === "account" ? `/customers/${sel.id}` : `/shops/${sel.id}`} className="inline-flex min-h-11 items-center font-semibold text-(--brand)">Open ›</a>
+      </div>
+    </div>
+  ) : (
+    <p className="text-sm text-slate-500">Tap a dot to see the shop.</p>
+  );
+
   if (!pins.length)
     return (
       <div className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600">
@@ -91,28 +113,8 @@ export function ShopMapView({ pins, brands, palette, readsOrders, canCall, open,
           );
         })}
       </div>
-      <LeafletMap dots={dots} onPick={setPicked} tiles={tiles} credit={credit} />
-      {sel ? (
-        <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <b className="break-words">{sel.name}</b>
-            {sel.brands.map((b) => (
-              <BrandTag key={b} brand={b} palette={palette} />
-            ))}
-          </div>
-          <p className="text-sm text-slate-600">
-            {sel.place} · {sel.last ? `last order ${dayText(sel.last)}` : "never ordered"}
-            {sel.pending.length > 0 && <> · <b>{sel.pending.join(", ")} pending</b></>}
-          </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <a href={directions(sel)} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl bg-(--brand) px-4 font-semibold text-(--brand-contrast)">Directions</a>
-            {canCall && <PhoneLink phone={sel.phone} />}
-            <a href={open === "account" ? `/customers/${sel.id}` : `/shops/${sel.id}`} className="inline-flex min-h-11 items-center font-semibold text-(--brand)">Open ›</a>
-          </div>
-        </div>
-      ) : (
-        <p className="text-sm text-slate-500">Tap a dot to see the shop.</p>
-      )}
+      <LeafletMap dots={dots} onPick={setPicked} tiles={tiles} credit={credit} pcHeight={600} overlay={shopCard} />
+      {shopCard}
     </div>
   );
 }

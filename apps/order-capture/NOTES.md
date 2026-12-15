@@ -1414,3 +1414,9 @@ Owner 2026-12-15 ("select multiple items, maybe check box"). The Item drop-down 
 (none ticked = all items; the box shows the item's name, or "3 items"); the address carries `?item=…&item=…` (a single
 `?item=` from v0.107.4 still works), and the CSV link carries the same ticks. A ticked item not sold in the new dates stays
 ticked, shown as "(not sold in this period)". Heading lists the ticked items. No migration.
+
+## 2026-12-15 — v0.107.7: shop map full screen
+Owner 2026-12-15 ("how can I see this in a big map"). The map gets a **⛶ Full screen** button (top right): the same map,
+dots and filters over the whole screen; tapping a dot shows the shop's card (Directions, Call, Open) at the bottom; **✕
+Close** or Esc goes back. On a PC (768 px and wider) the Shop map is 600 px high (phones unchanged, 380 px). Plan route's
+map gets the same button. `LeafletMap` props `pcHeight`, `overlay`. No migration; Sales only.
