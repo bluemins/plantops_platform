@@ -2813,7 +2813,7 @@ plant user's name from the platform ("PlantOps (automatic)" for daily jobs). No 
 `docs/ACTIVITY_LOG_PHASE_PLAN.md` section 2b. Tests (all pass): platform 471, Lab Records 129, Document Store 112,
 Complaint Box 195, Job applications 139. **Deploy:** the four modules, then the platform.
 
-### 2026-12-16 — Public documents on bluemins.life, P1–P3 (v0.111.0) — built, not deployed
+### 2026-12-16 — Public documents on bluemins.life, P1–P3 (v0.111.0) — live 2026-12-16 (`bc1ad35`)
 Owner 2026-12-16 ("a better way to share test reports and FSSAI certificates publicly"; mock-up
 https://claude.ai/artifact/Pevt1FSy2mvdp6nXhTQCo9; plan `docs/PUBLIC_DOCUMENTS_PHASE_PLAN.md`, D1–D13). Document Store:
 **"Show on public website"** tick on a document's page (owner; support reads) and a 🌐 Public website order page; public

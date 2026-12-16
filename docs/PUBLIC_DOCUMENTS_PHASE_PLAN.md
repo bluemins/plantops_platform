@@ -10,8 +10,8 @@ heading (D13).
 | Phase | What | Status |
 |---|---|---|
 | P0 | Decisions, mock-up, this plan | **done 2026-12-16**; owner answered every open question the same day |
-| P1 | Document Store: "Show on public website" tick + public read API | **built 2026-12-16** (v0.111.0, migration `0003` approved), not deployed |
-| P2 | bluemins.life: new certificates page that reads the live list, PDF opens on the page | **built 2026-12-16** (website repo, committed locally, not pushed) |
+| P1 | Document Store: "Show on public website" tick + public read API | **live 2026-12-16** (v0.111.0, `bc1ad35`) |
+| P2 | bluemins.life: new certificates page that reads the live list, PDF opens on the page | **live 2026-12-16** (website `841b7a7`) |
 | P3 | Switch-over: old `certifications_*.html` addresses (bottle QR) open the new page; home page section; the 2 documents ticked | pages built; waits for the deploy, then the owner ticks the 2 documents and points the dynamic QR at https://bluemins.life/certificates.html |
 | P4 | Sharing: QR poster, WhatsApp bot "certificates" reply, Bluemins Connect link | later, when the owner asks |
 | P5 | Batch test report by QR on the bottle (Lab Records) | later, own plan |
