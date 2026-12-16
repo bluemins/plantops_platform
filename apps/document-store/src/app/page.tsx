@@ -47,6 +47,11 @@ export default async function DocumentsPage({ searchParams }: Props) {
             </LinkButton>
           )}
           {user.isOwner && (
+            <LinkButton href="/public-website" variant="secondary">
+              🌐 {t("publicWebsite")}
+            </LinkButton>
+          )}
+          {user.isOwner && (
             <LinkButton href="/support-access" variant="secondary">
               {t("supportAccess")}
             </LinkButton>

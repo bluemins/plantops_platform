@@ -17,6 +17,7 @@ import { asOwner, call, makePlant, makeStaff, type Handler } from "./helpers";
 
 const JOBS_SECRET = "jobs-module-test-secret";
 const STOCK_SECRET = "stock-module-test-secret";
+const DOCS_SECRET = "docs-module-test-secret";
 
 let A: Awaited<ReturnType<typeof makePlant>>;
 let hr: Awaited<ReturnType<typeof makeStaff>>;
@@ -129,5 +130,14 @@ describe("GET /api/m/plants/by-code/:code (the public page's plant lookup)", () 
     expect(await lookup(A.code, basic("job_applications", "wrong-secret"))).toMatchObject(refused);
     expect(await lookup(A.code, basic("floor_stock", STOCK_SECRET))).toMatchObject(refused);
     expect(await lookup(A.code, "Bearer something")).toMatchObject(refused);
+  });
+
+  it("Document Store may look up too (public documents), only for plants with Document Store on", async () => {
+    await asOwner("update platform.modules set base_url = 'https://docs.example.test', client_secret_hash = $1, status = 'active' where id = 'document_store'", [sha256(DOCS_SECRET)]);
+    const docsAuth = basic("document_store", DOCS_SECRET);
+    expect(await lookup(A.code, docsAuth)).toMatchObject(refused); // plant A has no Document Store
+    const D = await makePlant({ modules: ["document_store"] });
+    expect(await lookup(D.code, docsAuth)).toMatchObject({ status: 200, body: { tenant_id: D.tenantId } });
+    expect(await lookup(D.code)).toMatchObject(refused); // Job applications is off there
   });
 });

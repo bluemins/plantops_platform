@@ -10,14 +10,20 @@ heading (D13).
 | Phase | What | Status |
 |---|---|---|
 | P0 | Decisions, mock-up, this plan | **done 2026-12-16**; owner answered every open question the same day |
-| P1 | Document Store: "Show on public website" tick + public read API | not started (migration to show the owner first) |
-| P2 | bluemins.life: new certificates page that reads the live list, PDF opens on the page | not started |
-| P3 | Switch-over: old `certifications_*.html` addresses (bottle QR) open the new page; home page section; the 2 documents ticked | not started |
+| P1 | Document Store: "Show on public website" tick + public read API | **built 2026-12-16** (v0.111.0, migration `0003` approved), not deployed |
+| P2 | bluemins.life: new certificates page that reads the live list, PDF opens on the page | **built 2026-12-16** (website repo, committed locally, not pushed) |
+| P3 | Switch-over: old `certifications_*.html` addresses (bottle QR) open the new page; home page section; the 2 documents ticked | pages built; waits for the deploy, then the owner ticks the 2 documents and points the dynamic QR at https://bluemins.life/certificates.html |
 | P4 | Sharing: QR poster, WhatsApp bot "certificates" reply, Bluemins Connect link | later, when the owner asks |
 | P5 | Batch test report by QR on the bottle (Lab Records) | later, own plan |
 
-**Next step:** P1. Migration `0003` (section 3, P1) shown to the owner 2026-12-16, waiting for approval; no code
-before that.
+**Next step (after the owner's yes to deploy):** migration `0003` → `document-store` (with `PUBLIC_SITE_ORIGINS=https://bluemins.life`,
+`PUBLIC_SITE_PAGE=https://bluemins.life/certificates.html`) → `platform` (plant lookup for Document Store) → push the website repo.
+Then the owner: Document Store → FSSAI licence and the product water report → "Show on public website" (upload current
+PDFs first if missing); change the dynamic QR on the three bottles to https://bluemins.life/certificates.html; scan one.
+Built: tick box on a document's page (owner; support reads), 🌐 Public website page (order), `GET /public/<code>/documents.json`
+and `/public/<code>/files/<public id>` outside the login (CORS for listed origins, 120 a minute per address, one 404 for
+every refusal, expired = "Renewal in progress" with no file), views per day, Activity log wording. Tests: Document Store
+125, platform 472.
 
 ## 1. Where things are today (checked 2026-12-16)
 
@@ -107,7 +113,7 @@ grant update (views) on document_store.public_views to doc_app;      -- the day'
 **Public API (outside the login proxy; added to the matcher's exclusions like `api/plantops/`):**
 - `GET /public/<code>/documents.json` → `{ plant, checked_at, documents: [{ id, name, line, kind, certificate_no,
   authority, issued_on, expires_on, status: "valid" | "renewal" | "no_expiry", file_url | null, pages? }] }`.
-- `GET /public/<code>/documents/<id>/file` → the latest version's file, `Content-Disposition: inline`, only if ticked,
+- `GET /public/<code>/files/<public id>` (`?download=1` = download) → the latest version's file, `Content-Disposition: inline`, only if ticked,
   not archived, not expired; counts a view.
 - One **404 for every refusal** (unknown code, nothing ticked, not ticked, archived, expired file), like the job page,
   so nobody can probe which plants or documents exist.

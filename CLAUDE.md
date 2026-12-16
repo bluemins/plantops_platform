@@ -2812,3 +2812,17 @@ applications sent from the job page, status changes, notes, plant-added, removal
 plant user's name from the platform ("PlantOps (automatic)" for daily jobs). No migration; SSO token unchanged. Plan
 `docs/ACTIVITY_LOG_PHASE_PLAN.md` section 2b. Tests (all pass): platform 471, Lab Records 129, Document Store 112,
 Complaint Box 195, Job applications 139. **Deploy:** the four modules, then the platform.
+
+### 2026-12-16 — Public documents on bluemins.life, P1–P3 (v0.111.0) — built, not deployed
+Owner 2026-12-16 ("a better way to share test reports and FSSAI certificates publicly"; mock-up
+https://claude.ai/artifact/Pevt1FSy2mvdp6nXhTQCo9; plan `docs/PUBLIC_DOCUMENTS_PHASE_PLAN.md`, D1–D13). Document Store:
+**"Show on public website"** tick on a document's page (owner; support reads) and a 🌐 Public website order page; public
+read API `/public/<code>/documents.json` + `/public/<code>/files/<id>` outside the login (CORS for `PUBLIC_SITE_ORIGINS`,
+120 a minute per address, one 404 for every refusal, latest version only, expired = "Renewal in progress" without a
+file). Document Store migration `0003_public_documents.sql` (approved: `public_listings`, `public_views`; FORCE RLS, no
+DELETE). Platform: the plant-by-code lookup also serves Document Store (only plants with it switched on). Website repo
+`bluemins/bluemins.github.io`: new `certificates.html` (live cards, PDF opens on the page with PDF.js), old
+`certifications_*.html` forward to it, home page section links it. SSO token unchanged. Tests: Document Store 125,
+platform 472. **Deploy:** migration `0003`, `document-store` (+ two variables), `platform`, then push the website.
+**Owner next:** tick the FSSAI licence and the product water report; point the bottles' dynamic QR at
+https://bluemins.life/certificates.html.

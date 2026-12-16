@@ -1,5 +1,5 @@
 // Drizzle table definitions mirroring db/migrations/*.sql (the SQL files are the source of truth).
-import { bigint, date, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, integer, jsonb, pgSchema, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 export const docs = pgSchema("document_store");
 const ts = (name: string) => timestamp(name, { withTimezone: true });
@@ -85,6 +85,32 @@ export const auditLog = docs.table("audit_log", {
   target: text("target"),
   details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
   at: ts("at").notNull().defaultNow(),
+});
+
+export type PublicKind = "licence" | "report" | "certificate";
+
+/** What the owner ticked for the public website (append-only; newest row per document wins). Migration 0003. */
+export const publicListings = docs.table("public_listings", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  documentId: uuid("document_id").notNull(),
+  publicId: text("public_id").notNull(),
+  shown: boolean("shown").notNull(),
+  publicName: text("public_name").notNull(),
+  publicLine: text("public_line"),
+  kind: text("kind").$type<PublicKind>().notNull().default("certificate"),
+  sort: integer("sort").notNull().default(0),
+  byUserId: uuid("by_user_id").notNull(),
+  byName: text("by_name").notNull(),
+  at: ts("at").notNull().defaultNow(),
+});
+
+/** Public file opens per document per India day (no address or device). Migration 0003. */
+export const publicViews = docs.table("public_views", {
+  tenantId: uuid("tenant_id").notNull(),
+  documentId: uuid("document_id").notNull(),
+  day: date("day").notNull(),
+  views: integer("views").notNull().default(1),
 });
 
 /** App notifications that couldn't reach the platform, waiting to be sent again (N4; no DELETE grant). */

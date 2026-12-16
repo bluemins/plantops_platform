@@ -417,8 +417,9 @@ export const TenantBranding = z.object({
 export type TenantBranding = z.infer<typeof TenantBranding>;
 
 /**
- * GET /api/m/plants/by-code/:code (Job applications only): which plant a public job page belongs to. Only an active
- * plant with Job applications switched on; nothing else about it.
+ * GET /api/m/plants/by-code/:code (Job applications and Document Store only): which plant a public page belongs to (the
+ * job page; the public documents for the plant's website). Only an active plant with the asking module switched on;
+ * nothing else about it.
  */
 export const PublicPlant = z.object({ tenant_id: z.uuid(), name: z.string() });
 export type PublicPlant = z.infer<typeof PublicPlant>;

@@ -9,6 +9,7 @@ export function proxy(req: NextRequest) {
 
 export const config = {
   // Not for: Next's own files, the login/support callbacks, the platform's tile-number call (own signed ticket),
-  // the health check and the scheduled-job endpoint (own secret).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sso/|api/plantops/|api/cron/|.well-known/|health).*)"],
+  // the health check, the scheduled-job endpoint (own secret) and the public documents for the plant's website
+  // (no login by design: only what the owner ticked, docs/PUBLIC_DOCUMENTS_PHASE_PLAN.md).
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sso/|api/plantops/|api/cron/|.well-known/|health|public/).*)"],
 };

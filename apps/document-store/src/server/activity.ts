@@ -28,6 +28,14 @@ export function documentWords(action: string, d: Record<string, unknown>, name: 
       return `Downloaded the documents CSV (${show(d.documents)} documents)`;
     case "export.documents_bundle":
       return `Downloaded all documents as a ZIP (${show(d.documents)} documents, ${show(d.files)} files)`;
+    case "public.show":
+      return `Put ${name} on the public website${d.name && d.name !== name ? ` (as "${show(d.name)}")` : ""}`;
+    case "public.hide":
+      return `Took ${name} off the public website`;
+    case "public.edit":
+      return `Changed how ${name} shows on the public website`;
+    case "public.order":
+      return "Changed the order of the documents on the public website";
     default:
       return action;
   }
@@ -36,7 +44,8 @@ export function documentWords(action: string, d: Record<string, unknown>, name: 
 export function documentActivity(tenantId: string, start: Date, end: Date): Promise<ActivityEntry[]> {
   return withTenant(tenantId, async (tx) => {
     const rows = await tx.select().from(auditLog).where(and(eq(auditLog.tenantId, tenantId), gte(auditLog.at, start), lt(auditLog.at, end)));
-    const ids = [...new Set(rows.filter((r) => r.action.startsWith("document.") && r.target).map((r) => r.target!))];
+    const isDocAction = (a: string) => a.startsWith("document.") || (a.startsWith("public.") && a !== "public.order");
+    const ids = [...new Set(rows.filter((r) => isDocAction(r.action) && r.target).map((r) => r.target!))];
     const names = new Map<string, string>();
     if (ids.length)
       for (const v of await tx.select({ id: documentVersions.documentId, name: documentVersions.name }).from(documentVersions).where(and(eq(documentVersions.tenantId, tenantId), inArray(documentVersions.documentId, ids))).orderBy(desc(documentVersions.version)))
@@ -44,7 +53,7 @@ export function documentActivity(tenantId: string, start: Date, end: Date): Prom
     return rows.map((r) => {
       const d = (r.details ?? {}) as Record<string, unknown>;
       const name = (r.target && names.get(r.target)) || show(d.name);
-      const isDoc = r.action.startsWith("document.") && !!r.target;
+      const isDoc = isDocAction(r.action) && !!r.target;
       return {
         at: r.at.toISOString(),
         by: "Someone",

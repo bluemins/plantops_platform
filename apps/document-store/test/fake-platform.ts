@@ -33,6 +33,10 @@ export interface FakePlatform {
   notifications: { tenantId: string; body: Record<string, unknown> }[];
   /** HTTP status for notifications (201 = taken) */
   notifyStatus: number;
+  /** plant code (upper case) -> tenant id, for GET /api/m/plants/by-code (public documents) */
+  plantCodes: Record<string, string>;
+  /** the plant lookup answers 503 */
+  lookupDown: boolean;
   sign(claims: Record<string, unknown>, aud?: ModuleId, ttl?: string): Promise<string>;
   loginToken(roles?: RoleId[]): Promise<string>;
   summaryToken(aud?: ModuleId): Promise<string>;
@@ -56,6 +60,8 @@ export async function startFakePlatform(): Promise<FakePlatform> {
     storageMb: {} as Record<string, number>,
     notifications: [] as { tenantId: string; body: Record<string, unknown> }[],
     notifyStatus: 201,
+    plantCodes: {} as Record<string, string>,
+    lookupDown: false,
   };
   const send = (res: import("node:http").ServerResponse, code: number, body: unknown) => {
     res.writeHead(code, { "content-type": "application/json" });
@@ -89,6 +95,12 @@ export async function startFakePlatform(): Promise<FakePlatform> {
         limits: { platform: {}, modules: mb ? { document_store: { storage_mb: mb } } : {} },
         renews_on: null,
       });
+    }
+    const byCode = /^\/api\/m\/plants\/by-code\/([^/]+)$/.exec(url);
+    if (byCode) {
+      if (fake.lookupDown) return send(res, 503, { error: "down" });
+      const hit = fake.plantCodes[decodeURIComponent(byCode[1]!).toUpperCase()];
+      return hit ? send(res, 200, { tenant_id: hit, name: "Sample Aqua" }) : send(res, 404, { error: "This page is not available" });
     }
     if (/^\/api\/m\/tenants\/[^/]+\/branding$/.test(url)) {
       return send(res, 200, { tenant_id: TENANT, name: "Sample Aqua", brand_color: "#0e7490", logo_url: null });

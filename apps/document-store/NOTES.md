@@ -121,3 +121,13 @@ owner-only, and `responsibleChoices` keeps `roleWorksIn`, so a viewer is never r
 (`viewOnly` in English / Hindi / Odia). `reminders.ts`: a responsible person counts as active only while owner /
 document keeper (the contacts list now includes viewers). Ticked viewers get Document Store alerts like ticked
 keepers. No schema change. Tests: Document Store 109 (+2). **Not yet checked:** on screen.
+
+### 2026-12-16 — Public documents on bluemins.life (v0.111.0)
+Plan: `docs/PUBLIC_DOCUMENTS_PHASE_PLAN.md`. Migration `0003_public_documents.sql` (approved): `public_listings` (one row
+per change, newest wins; random `public_id` kept for good so links and the page's `#id` stay the same) and `public_views`
+(one row per document per day). Code `src/server/public.ts`. The owner ticks a document on its page; the public routes
+`/public/<code>/documents.json` and `/public/<code>/files/<public id>` sit outside the login proxy, find the plant through
+the platform's by-code lookup (one 404 for every refusal), serve only the latest version of an active, ticked document,
+and give no file for an expired one ("Renewal in progress"). CORS only for `PUBLIC_SITE_ORIGINS`; 120 requests a minute
+per address; cached 5 minutes. Audit `public.show` / `public.hide` / `public.edit` / `public.order` (Activity log
+wording). Tests: `test/public.test.ts`; Document Store 125.

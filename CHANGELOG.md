@@ -4,6 +4,20 @@ One entry per release. Every hosted copy (`docs/deployments/`) runs one of these
 lists the new database migrations: run `./scripts/railway-migrate.sh <copy>` for each copy **before**
 deploying a release that has any (docs/DEPLOY.md, "Releasing an update").
 
+## v0.111.0 — 2026-12-16 — Document Store: licences and lab reports on bluemins.life
+
+Owner, 2026-12-16 (docs/PUBLIC_DOCUMENTS_PHASE_PLAN.md P1–P3; mock-up https://claude.ai/artifact/Pevt1FSy2mvdp6nXhTQCo9).
+**Migration:** Document Store `0003_public_documents.sql` (`public_listings`, `public_views`; FORCE RLS; SELECT + INSERT,
+UPDATE on `public_views.views` only). **New variables on `document-store`:** `PUBLIC_SITE_ORIGINS=https://bluemins.life`,
+`PUBLIC_SITE_PAGE=https://bluemins.life/certificates.html`. Platform: the plant-by-code lookup also answers Document Store.
+SSO token unchanged. **Deploy:** migration, `document-store`, `platform`, then push the website repo.
+- **"Show on public website"** on a document's page (owner only; support reads): public name, line, kind; opened count.
+- **🌐 Public website** page: the order of the shown documents.
+- Public read API `GET /public/<code>/documents.json` and `/public/<code>/files/<id>` (no login, rate-limited, latest
+  version only, expired documents shown as "Renewal in progress" without a file).
+- bluemins.life `certificates.html` reads the live list and opens the PDF on the page; old `certifications_*.html`
+  addresses forward to it.
+
 ## v0.103.0 — 2026-12-06 — Attendance: share the Month plan with chosen people
 
 Owner, 2026-12-06 (docs/MONTH_PLAN_PHASE_PLAN.md section 5b, MP9–MP12; mock-up https://claude.ai/artifact/2K2gB5Lv3DxAt8nQv6BHWv).

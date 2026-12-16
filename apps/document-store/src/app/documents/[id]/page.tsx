@@ -8,6 +8,9 @@ import { localizedDate, localizedDateTime, localizedExpiry, localizedReminderSta
 import { ExpiryChip, fileSize, SectionTitle } from "@/lib/ui";
 import { Header } from "../../header";
 import { DocumentActions } from "./actions";
+import { PublicBox } from "./public-box";
+import { publicBox } from "@/server/public";
+import { env } from "@/server/env";
 import { getLocale } from "@/server/locale";
 
 type Props = { params: Promise<{ id: string }> };
@@ -59,6 +62,8 @@ export default async function DocumentPage({ params }: Props) {
   const { id } = await params;
   const user = await requirePageUser(`/documents/${id}`);
   const [plant, doc, people, locale] = await Promise.all([kit.branding(user.tenantId), orNotFound(getDocument(user, uuidParam(id))), user.canManage ? responsibleChoices(user) : Promise.resolve([]), getLocale()]);
+  // the Public website box: the owner (and PlantOps support, read-only); keepers and viewers never see it
+  const box = user.isOwner || user.isSupport ? await publicBox(user, doc.id) : null;
   const t = (key: Parameters<typeof translate>[1], values?: Record<string, string | number>) => translate(locale, key, values);
   const v = doc.current;
   const older = [...doc.versions].reverse().slice(1);
@@ -91,6 +96,8 @@ export default async function DocumentPage({ params }: Props) {
       </Card>
 
       {user.canManage && <DocumentActions id={doc.id} current={v} archived={doc.status === "archived"} people={people} responsible={doc.responsible_user_id} />}
+
+      {box && <PublicBox id={doc.id} box={box} defaultName={v.name} readOnly={!user.isOwner || user.isSupport} archived={doc.status === "archived"} expired={doc.expiry.kind === "expired"} pageUrl={env.publicSitePage} />}
 
       <SectionTitle>{t("reminders")}</SectionTitle>
       {doc.reminders.length === 0 ? (

@@ -44,6 +44,18 @@ export const env = {
   get storageSecretKey() {
     return process.env.STORAGE_SECRET_ACCESS_KEY ?? "";
   },
+  /**
+   * Websites allowed to read the public documents list and files from a browser (comma-separated origins, e.g.
+   * https://bluemins.life). Empty = the public address still answers, but no other site may fetch it (CORS).
+   */
+  get publicSiteOrigins() {
+    return (process.env.PUBLIC_SITE_ORIGINS ?? "").split(",").map((s) => s.trim().replace(/\/$/, "")).filter(Boolean);
+  },
+  /** The plant website's certificates page, for the owner's "Open the page" / "Copy link" (optional). */
+  get publicSitePage() {
+    const v = process.env.PUBLIC_SITE_PAGE ?? "";
+    return /^https?:\/\//.test(v) ? v : "";
+  },
   /** shared secret the scheduler sends to POST /api/cron/daily; the endpoint is off without it */
   get cronSecret() {
     return process.env.CRON_SECRET ?? "";
