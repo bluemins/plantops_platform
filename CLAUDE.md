@@ -2791,7 +2791,7 @@ preform at 0 or not counted adds 0. Days of stock follows the same rule. Section
 nothing changed meaning. Notes: `apps/floor-stock/NOTES.md`. Tests: Floor Stock 229 (+4). **Owner next:** Sections &
 items → BM 1L Empty Bottle → Made from → add Preform 16 (16 g) and Preform 17 (17 g).
 
-### 2026-12-16 — Activity log: every module's changes on one page (v0.109.0) — built, not deployed
+### 2026-12-16 — Activity log: every module's changes on one page (v0.109.0) — live 2026-12-16 (`6f8def2`)
 Owner 2026-12-16 ("see all activity from different modules in a single page"; mock-up
 https://claude.ai/artifact/HweQcJnrYT68AK3PqkxRMj, "build as recommended"). Dashboard → **Activity log** (`/admin/activity`,
 owners only; PlantOps support reads from the plant page, each look logged for the owner): what everyone did, by date, read
