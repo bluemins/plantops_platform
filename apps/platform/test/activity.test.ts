@@ -8,6 +8,7 @@ import { verifySummaryRequest } from "@plantops/auth";
 import type { SummaryRequestPayload } from "@plantops/types";
 import * as adminActivity from "@/app/api/admin/activity/route";
 import * as superActivity from "@/app/api/super/tenants/[id]/activity/route";
+import { mergeActivity } from "@/server/activity";
 import { publicJwks } from "@/server/sso";
 import { asOwner, makePlant, makeStaff, makeSuperAdmin, type Handler } from "./helpers";
 
@@ -124,5 +125,15 @@ describe("who sees it", () => {
     const owner = await get(adminActivity.GET as Handler, a.adminCookie, range);
     expect(owner.body.lines.find((l) => l.text === "PlantOps support viewed the Activity log (read-only)")).toMatchObject({ by: "PlantOps support", source: "platform" });
     expect((await get(superActivity.GET as Handler, a.adminCookie, range, { id: a.tenantId })).status).toBe(401);
+  });
+});
+
+describe("names", () => {
+  it("a module line with no name gets the plant user's name; no name and no user = PlantOps (automatic)", () => {
+    const at = new Date().toISOString();
+    const line = (by: string, user_id: string | null) => ({ at, by, user_id, text: "x", flag: false, reason: null, link: null });
+    const id = "00000000-0000-4000-8000-000000000001";
+    const out = mergeActivity([], new Map([["lab_records", { more: false, entries: [line("Someone", id), line("Someone", null), line("Dillip", id)] }]]), new Map([[id, "Dillip Sahu"]]));
+    expect(out.lines.map((l) => l.by)).toEqual(["Dillip Sahu", "PlantOps (automatic)", "Dillip"]);
   });
 });

@@ -302,7 +302,7 @@ export const MODULE_SETUP_PATH = "/api/plantops/setup";
 
 /**
  * One change as a module tells it to the platform's Activity log: when, who (the name the module saved with it, and the
- * PlantOps user id when the module knows it), what in plain words, and whether it is a cancel / correction / removal
+ * PlantOps user id when the module knows it; "Someone" + a user id = the platform fills in the name), what in plain words, and whether it is a cancel / correction / removal
  * (`flag`: shown in red). `link` = a path inside the module. Read live from the module's own append-only records; the
  * platform never stores a copy.
  */
@@ -323,8 +323,8 @@ export type ModuleActivity = z.infer<typeof ModuleActivity>;
 export const MODULE_ACTIVITY_PATH = "/api/plantops/activity";
 export const ACTIVITY_MAX_DAYS = 31;
 export const ACTIVITY_MAX_ENTRIES = 2000;
-/** Modules that answer the Activity log, in the order of the page's module chips (release 1; owner 2026-12-16). */
-export const ACTIVITY_MODULES: ModuleId[] = ["order_capture", "attendance_salary", "floor_stock"];
+/** Modules that answer the Activity log, in the order of the page's module chips (release 1 + 2; owner 2026-12-16). */
+export const ACTIVITY_MODULES: ModuleId[] = ["order_capture", "attendance_salary", "floor_stock", "lab_records", "document_store", "complaint_box", "job_applications"];
 const ACTIVITY_DAY = /^\d{4}-\d{2}-\d{2}$/;
 const realDay = (d: string) => ACTIVITY_DAY.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
 

@@ -42,6 +42,29 @@ Mock-up approved the same day: https://claude.ai/artifact/HweQcJnrYT68AK3PqkxRMj
   each endpoint, dates checked, plain words, red + reason, links, a module down / junk named as missing, owners only,
   support logged, plant B never sees A.
 
+## 2b. What release 2 built (v0.110.0, 2026-12-16)
+
+Owner 2026-12-16: "build release 2 for the other modules". Same endpoint and helper in each; no migration, no grant change,
+SSO token unchanged. Each module reads its own append-only records (its Recent changes covers only part of them):
+
+- **Lab Records** (`src/server/activity.ts`): batches (added, ON HOLD, hold released with the note, approved, **rejected**
+  with the reason), test entries (Entered … PASS / FAIL; a **correction** = a new version, red, with its reason),
+  verifications, corrective-action notes, daily-check changes (**a changed limit is red**: it can turn a FAIL into a PASS)
+  and CSV exports. Batch decisions and verifications are read from their own tables, not the audit log, so nothing
+  shows twice.
+- **Document Store**: its audit log (added, renewed with the new expiry, **corrected** with the reason, responsible person,
+  **archived** / restored, CSV and ZIP exports); each document named by its latest version.
+- **Complaint Box**: complaints logged, In progress, resolved with how, **reopened** (red, with why), notes, item-list
+  changes and CSV.
+- **Job applications**: applications from the public job page ("Ravi (job page)"), status changes and notes ("seen" marks
+  left out), and the audit log (added by the plant, resumes, openings, Remove now, CSV, the 12-month removal).
+- **Platform:** `ACTIVITY_MODULES` gains the four. Lab Records and Document Store save no name with their audit rows:
+  a line with "Someone" and a user id gets the plant user's name from the platform; no user id = "PlantOps (automatic)"
+  (the daily jobs).
+- **Tests:** 3 per module (ticket, words + red + reason + links, plant B never sees A) and 1 platform name test. All suites
+  pass: platform 471, Lab Records 129, Document Store 112, Complaint Box 195, Job applications 139; `next build` OK for all
+  five.
+
 ## 3. Deploy order
 
 Sales, Attendance and Floor Stock first (they answer the new endpoint), then the platform (it asks). Each service also
@@ -51,4 +74,4 @@ until it's live.
 ## 4. Next
 
 - Owner: open Dashboard → Activity log, try "Only cancels, corrections and removals" for the last 7 days.
-- Release 2 (Lab Records, Document Store, Complaint Box, Job applications), when the owner says.
+- Release 2 built (2b above). Deploy: the four modules, then the platform.

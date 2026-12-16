@@ -87,7 +87,9 @@ export async function fetchModuleActivity(moduleId: ModuleId, tenantId: string, 
 }
 
 /** Puts the lists together, newest first. A module's link becomes a /sso/start link, so tapping it logs into the module. */
-export function mergeActivity(own: ActivityLine[], answers: Map<ModuleId, ModuleActivity | null>): Pick<ActivityAnswer, "lines" | "missing" | "more"> {
+/** Lab Records and Document Store save no name with their audit rows: "Someone" + a user id gets the plant user's name;
+ * "Someone" with no user id is an automatic job (e.g. the 12-month removal of applications). */
+export function mergeActivity(own: ActivityLine[], answers: Map<ModuleId, ModuleActivity | null>, names: Map<string, string> = new Map()): Pick<ActivityAnswer, "lines" | "missing" | "more"> {
   const lines = [...own];
   const missing: ModuleId[] = [];
   const more: ModuleId[] = [];
@@ -97,7 +99,7 @@ export function mergeActivity(own: ActivityLine[], answers: Map<ModuleId, Module
       continue;
     }
     if (a.more) more.push(m);
-    for (const e of a.entries) lines.push({ ...e, link: e.link ? `/sso/start?module=${m}&next=${encodeURIComponent(e.link)}` : null, source: m, login: false });
+    for (const e of a.entries) lines.push({ ...e, by: e.by === "Someone" ? (e.user_id ? (names.get(e.user_id) ?? "Someone") : "PlantOps (automatic)") : e.by, link: e.link ? `/sso/start?module=${m}&next=${encodeURIComponent(e.link)}` : null, source: m, login: false });
   }
   lines.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
   return { lines, missing, more };
@@ -116,7 +118,7 @@ async function activityFor(tenantId: string, from: string, to: string, run: <T>(
   const answers = new Map<ModuleId, ModuleActivity | null>();
   const got = await Promise.all(modules.map((m) => fetchModuleActivity(m, tenantId, from, to)));
   modules.forEach((m, i) => answers.set(m, got[i]!));
-  return { from, to, ...mergeActivity(own, answers), sources: [...modules, "platform"], people };
+  return { from, to, ...mergeActivity(own, answers, new Map(people.map((p) => [p.id, p.name]))), sources: [...modules, "platform"], people };
 }
 
 /** GET /api/admin/activity: the owner's own plant. */

@@ -2802,3 +2802,13 @@ token view `"activity"` at `GET /api/plantops/activity` (approved; `activityRout
 changes now words bills, payments, Zoho and 20 L lines (they showed as raw codes). No migration; SSO token unchanged. Plan
 `docs/ACTIVITY_LOG_PHASE_PLAN.md`. Tests (all pass): platform 470, Sales 1,893, Attendance 559, Floor Stock 231 (13 new). **Deploy:** Sales,
 Attendance, Floor Stock, then the platform. Next: release 2 (Lab Records, Documents, Complaints, Jobs).
+
+### 2026-12-16 — Activity log release 2: Lab Records, Documents, Complaints, Jobs (v0.110.0) — built, not deployed
+Owner 2026-12-16. The four modules answer `GET /api/plantops/activity` too (same ticket and helper), each from its own
+append-only records: Lab Records batches (hold, release, approve, reject with reason), test entries and corrections (red,
+reason), verifications, corrective actions, limit changes (red); Document Store added / renewed / corrected (red) /
+responsible / archived (red) / exports; Complaint Box logged / in progress / resolved / reopened (red) / notes; Job
+applications sent from the job page, status changes, notes, plant-added, removals. Lines with no saved name get the
+plant user's name from the platform ("PlantOps (automatic)" for daily jobs). No migration; SSO token unchanged. Plan
+`docs/ACTIVITY_LOG_PHASE_PLAN.md` section 2b. Tests (all pass): platform 471, Lab Records 129, Document Store 112,
+Complaint Box 195, Job applications 139. **Deploy:** the four modules, then the platform.
