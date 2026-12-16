@@ -12,7 +12,7 @@ heading (D13).
 | P0 | Decisions, mock-up, this plan | **done 2026-12-16**; owner answered every open question the same day |
 | P1 | Document Store: "Show on public website" tick + public read API | **live 2026-12-16** (v0.111.0, `bc1ad35`) |
 | P2 | bluemins.life: new certificates page that reads the live list, PDF opens on the page | **live 2026-12-16** (website `841b7a7`) |
-| P3 | Switch-over: old `certifications_*.html` addresses (bottle QR) open the new page; home page section; the 2 documents ticked | pages built; waits for the deploy, then the owner ticks the 2 documents and points the dynamic QR at https://bluemins.life/certificates.html |
+| P3 | Switch-over: old `certifications_*.html` addresses (bottle QR) open the new page; home page section; the 2 documents ticked | **done 2026-12-16**: 3 documents ticked by the owner (water test report, FSSAI licence, ISO 9001:2015), dynamic QR on all three bottles points to https://bluemins.life/certificates.html; a bottle scan still to be checked by the owner |
 | P4 | Sharing: QR poster, WhatsApp bot "certificates" reply, Bluemins Connect link | later, when the owner asks |
 | P5 | Batch test report by QR on the bottle (Lab Records) | later, own plan |
 
