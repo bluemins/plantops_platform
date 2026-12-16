@@ -2,21 +2,22 @@
 
 Asked by the owner 2026-12-16: "a better way to share test reports and FSSAI certificates publicly", "think from the
 bluemins.life perspective as well". Mock-up (4 screens: computer page, phone list, phone viewer, owner's tick in
-Document Store): https://claude.ai/artifact/Pevt1FSy2mvdp6nXhTQCo9 — waiting for the owner's OK.
+Document Store): https://claude.ai/artifact/Pevt1FSy2mvdp6nXhTQCo9 — OK'd by the owner 2026-12-16 with the plainer
+heading (D13).
 
 ## 0. Status and handover
 
 | Phase | What | Status |
 |---|---|---|
-| P0 | Decisions, mock-up, this plan | **done 2026-12-16**, mock-up waiting for the owner's OK |
+| P0 | Decisions, mock-up, this plan | **done 2026-12-16**; owner answered every open question the same day |
 | P1 | Document Store: "Show on public website" tick + public read API | not started (migration to show the owner first) |
 | P2 | bluemins.life: new certificates page that reads the live list, PDF opens on the page | not started |
 | P3 | Switch-over: old `certifications_*.html` addresses (bottle QR) open the new page; home page section; the 2 documents ticked | not started |
 | P4 | Sharing: QR poster, WhatsApp bot "certificates" reply, Bluemins Connect link | later, when the owner asks |
 | P5 | Batch test report by QR on the bottle (Lab Records) | later, own plan |
 
-**Next step:** the owner OKs the mock-up (and names the two documents, D2), then P1 in plan mode: show migration `0003`
-before code.
+**Next step:** P1. Migration `0003` (section 3, P1) shown to the owner 2026-12-16, waiting for approval; no code
+before that.
 
 ## 1. Where things are today (checked 2026-12-16)
 
@@ -36,7 +37,7 @@ before code.
 | # | Decision | Why |
 |---|---|---|
 | D1 | **bluemins.life shows the page; Document Store is the source.** The page on bluemins.life reads a small live list from PlantOps each time it opens (owner, 2026-12-16, "as recommended") | Customers stay on the brand's own address (found on Google, printed on the labels); a renewal in Document Store reaches the website by itself, no re-uploading to GitHub or Drive |
-| D2 | **Two documents for now, more later** (owner). Assumed: the **FSSAI licence** and the latest **product water report** from the NABL lab; the owner confirms which two | The owner's choice; the page is built for any number, a third ticked document just adds a card |
+| D2 | **Two documents for now, more later:** the **FSSAI licence** and the latest **product water report** from the NABL lab (owner, 2026-12-16) | The owner's choice; the page is built for any number, a third ticked document just adds a card |
 | D3 | **Show the PDF** (owner), opened inside the page, plus Download | A licence is meant to be seen. Opening it on the page works on phones too (Android Chrome otherwise downloads a PDF instead of showing it) |
 | D4 | **Nothing is public until the owner ticks it**, one tick per document, owner only, audited | First time PlantOps shows plant data without a login: it must be a deliberate choice per document |
 | D5 | **The public answer is a short fixed list of fields:** public name, one line for customers, certificate no., authority, issued on, expires on / tested on, status, and the latest version's file. Never the responsible person, remarks, support contact, reminders, older versions or who uploaded | Least data needed; the rest is internal |
@@ -44,9 +45,10 @@ before code.
 | D7 | **Built generic** (no Bluemins code in PlantOps): the API is per plant code (`/public/<code>/…`), any plant can tick documents. The Bluemins look lives only on bluemins.life | Project rule "no customer-specific code" |
 | D8 | **No new Railway service.** Document Store (`docs.bluemins.life`) answers the public requests | Railway cost rule (STABILITY_PLAN section 9) |
 | D9 | **If PlantOps can't be reached, the page still works:** the two documents are also written into the page as plain text (name + "call us for a copy"), and the live list replaces that when it arrives | A broken or empty licences page looks worse than a slightly older one; also lets Google read the page |
-| D10 | **The old addresses keep working** (`certifications_1/250/500.html`): they become the new page (same content), not a 404 | Printed QR codes on bottles can't be changed |
-| D11 | **The other 8 documents on today's page** (ISO, ground water, raw water report, NAC, GST, CTO, CTE, trade licence): proposed to leave the page until each is in Document Store and ticked. **Owner to confirm** | Only what's ticked shows, so nothing stale stays online; the owner can tick more later (D2) |
+| D10 | **The bottle QR points to the new page; the old addresses redirect.** The owner (2026-12-16): the bottle labels use a **dynamic QR**, so its target can be changed to `bluemins.life/certificates.html` without reprinting. `certifications_1/250/500.html` become one-line redirects to it | The dynamic QR removes the need to keep three copies; the redirects cost nothing and catch old links shared on WhatsApp or saved by shops |
+| D11 | **The other 8 documents on today's page** (ISO, ground water, raw water report, NAC, GST, CTO, CTE, trade licence) leave the page until each is in Document Store and ticked (owner OK, 2026-12-16) | Only what's ticked shows, so nothing stale stays online; the owner can tick more later (D2) |
 | D12 | **View counts per document per day, no IP or device kept**; the owner sees "Opened 34 times this month" | Lets the owner see it's used, without tracking people |
+| D13 | **Plain words on this page:** heading "Licences & lab reports", sticker "Checked", no slang (owner OK, 2026-12-16; the home page keeps "no cap" / "We've got the receipts") | Inspectors, tender officers and older customers read this page; the owner asked what the slang meant |
 
 ## 3. Phases
 
@@ -58,8 +60,41 @@ before code.
   `doc_app` SELECT + INSERT only. (Same "newest row wins" pattern as Attendance's `staff_orders`.)
 - `public_views`: `tenant_id`, `document_id`, `day`, `views` — one row per document per India day, `doc_app` INSERT +
   UPDATE on `views` only (`insert … on conflict do update`). No IP.
-- `public_tenants()` security definer: plant id for a plant code only if it has a ticked document (or use the platform
-  lookup below; decide in P1's plan).
+- No security-definer function: the plant comes from its code through the platform's `plantByCode` (below), then
+  everything runs inside `withTenant` with RLS as usual.
+
+Draft (shown to the owner 2026-12-16, **not applied, waiting for approval**):
+
+```sql
+-- Public documents P1: the owner ticks which documents bluemins.life (or any plant's site) may show.
+create table document_store.public_listings (
+  id          uuid primary key default gen_random_uuid(),
+  tenant_id   uuid not null,
+  document_id uuid not null,
+  public_id   text not null check (public_id ~ '^[A-Za-z0-9_-]{16,32}$'),  -- random, never the document's uuid
+  shown       boolean not null,
+  public_name text not null check (length(trim(public_name)) between 1 and 80),
+  public_line text check (length(public_line) <= 160),
+  sort        integer not null default 0,
+  by_user_id  uuid not null,
+  by_name     text not null,
+  at          timestamptz not null default now(),
+  foreign key (tenant_id, document_id) references document_store.documents (tenant_id, id)
+);
+create index public_listings_latest on document_store.public_listings (tenant_id, document_id, at desc);
+
+create table document_store.public_views (
+  tenant_id   uuid not null,
+  document_id uuid not null,
+  day         date not null,          -- India date
+  views       integer not null default 1 check (views >= 1),
+  primary key (tenant_id, document_id, day)
+);
+-- both: enable + force row level security, tenant_isolation policy (as every table)
+grant select, insert on document_store.public_listings to doc_app;   -- no UPDATE, no DELETE: newest row wins
+grant select, insert on document_store.public_views to doc_app;
+grant update (views) on document_store.public_views to doc_app;      -- the day's counter only
+```
 
 **Owner screens (mock-up screen 4):**
 - On a document's page, a **Public website** box: tick "Show on bluemins.life", name for customers, one line, Save,
@@ -108,12 +143,13 @@ In `~/projects/bluemins.github.io` (mock-up screens 1–3):
 
 ### P3 — switch-over
 
-- `certifications_1.html`, `_250.html`, `_500.html` become the new page (same file content, or a one-line redirect to
-  `certificates.html`; decide in P2 by testing a QR scan on a phone).
+- `certifications_1.html`, `_250.html`, `_500.html` become one-line redirects to `certificates.html` (D10).
+- The owner changes the **dynamic QR's target** to `https://bluemins.life/certificates.html` in the QR service, then
+  scans a bottle to check.
 - Home page "We've got the receipts" list shows the same ticked documents (or links only) and its button goes to the
   new page.
 - The owner ticks the two documents in Document Store (uploads the current PDFs first if they aren't there), checks
-  the page on a phone by scanning a bottle QR.
+  the page on a phone.
 - The Google Drive links stop being used (the owner may keep the Drive files privately).
 - Record in `docs/deployments/shared.md`.
 
@@ -131,9 +167,4 @@ API, what is printed on the label, how long batches stay visible).
 
 ## 4. Open questions for the owner
 
-1. Which two documents? (Assumed: FSSAI licence + product water report.)
-2. The other 8 on today's page: leave until ticked (recommended, D11), or keep them as plain text without files?
-3. The mock-up's look and wording: OK, or changes? The owner asked (2026-12-16) what "no cap" and "The receipts" mean
-   (slang from the home page: "no lie" and "the proof"). Recommended for this page: plainer words, heading
-   "Licences & lab reports" and sticker "Checked ✓", same look, because inspectors, tenders and older customers read
-   it too.
+None (all answered 2026-12-16: D2, D10, D11, D13). Waiting only for the migration's approval (P1).
