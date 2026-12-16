@@ -157,6 +157,12 @@ export default function TenantPage() {
 
       <SetupChecklist url={`/api/super/tenants/${id}/setup`} links={false} />
 
+      <Card>
+        <h2 className="text-lg font-semibold">Activity log</h2>
+        <p className="mt-1 text-sm text-slate-600">What everyone at this plant did, by date (read-only). Each look is shown to the owner on their log.</p>
+        <Link href={`/super/tenants/${id}/activity`} className="mt-2 inline-block font-medium text-(--brand)">Open the Activity log</Link>
+      </Card>
+
       <BusinessSections
         businessUrl={`/api/super/tenants/${id}/business`}
         skusUrl={`/api/super/tenants/${id}/skus`}

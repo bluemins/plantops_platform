@@ -257,7 +257,9 @@ export const SUMMARY_TOKEN_SECONDS = 60;
  * (Sales) is asked for them. "marketing" (v0.46.0): a Marketing staff tile in Sales (customer numbers, no plant money) */
 /** "setup" (v0.93.0): Business details → Setup checklist asks a module which setup steps are done, at MODULE_SETUP_PATH
  * only (docs/SETUP_CHECKLIST_PHASE_PLAN.md); a summary endpoint never gets it. */
-export const SummaryView = z.enum(["owner", "staff", "desk", "viewer", "reports", "customers", "marketing", "purchases", "accounts_desk", "setup"]);
+/** "activity" (v0.109.0): the owner's Activity log asks a module for its change records, at MODULE_ACTIVITY_PATH only
+ * (docs/ACTIVITY_LOG_PHASE_PLAN.md); a summary endpoint never gets it. */
+export const SummaryView = z.enum(["owner", "staff", "desk", "viewer", "reports", "customers", "marketing", "purchases", "accounts_desk", "setup", "activity"]);
 export type SummaryView = z.infer<typeof SummaryView>;
 export const SummaryRequestPayload = z.object({
   iss: z.literal(TOKEN_ISSUER),
@@ -295,6 +297,57 @@ export const ModuleSetup = z.object({
 });
 export type ModuleSetup = z.infer<typeof ModuleSetup>;
 export const MODULE_SETUP_PATH = "/api/plantops/setup";
+
+// ---------- Activity log (docs/ACTIVITY_LOG_PHASE_PLAN.md, owner 2026-12-16) ----------
+
+/**
+ * One change as a module tells it to the platform's Activity log: when, who (the name the module saved with it, and the
+ * PlantOps user id when the module knows it), what in plain words, and whether it is a cancel / correction / removal
+ * (`flag`: shown in red). `link` = a path inside the module. Read live from the module's own append-only records; the
+ * platform never stores a copy.
+ */
+export const ActivityEntry = z.object({
+  at: z.iso.datetime({ offset: true }),
+  by: z.string().trim().min(1).max(120),
+  user_id: z.uuid().nullable(),
+  text: z.string().trim().min(1).max(1000),
+  flag: z.boolean(),
+  reason: z.string().trim().max(500).nullable(),
+  link: z.string().startsWith("/").max(300).nullable(),
+});
+export type ActivityEntry = z.infer<typeof ActivityEntry>;
+/** What a module answers at GET <base_url>/api/plantops/activity?from=YYYY-MM-DD&to=YYYY-MM-DD (summary request token,
+ * view "activity"); India dates, both included. `more` = there were more than ACTIVITY_MAX_ENTRIES; the newest are sent. */
+export const ModuleActivity = z.object({ entries: z.array(ActivityEntry).max(2000), more: z.boolean() });
+export type ModuleActivity = z.infer<typeof ModuleActivity>;
+export const MODULE_ACTIVITY_PATH = "/api/plantops/activity";
+export const ACTIVITY_MAX_DAYS = 31;
+export const ACTIVITY_MAX_ENTRIES = 2000;
+/** Modules that answer the Activity log, in the order of the page's module chips (release 1; owner 2026-12-16). */
+export const ACTIVITY_MODULES: ModuleId[] = ["order_capture", "attendance_salary", "floor_stock"];
+const ACTIVITY_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const realDay = (d: string) => ACTIVITY_DAY.test(d) && new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+
+/** The India dates `from`..`to` (both included) as a time range: from 00:00 IST on `from` to before 00:00 IST the day after `to`. */
+export function activityRange(from: string, to: string): { start: Date; end: Date } {
+  const start = new Date(`${from}T00:00:00+05:30`);
+  const end = new Date(new Date(`${to}T00:00:00+05:30`).getTime() + 24 * 3600 * 1000);
+  return { start, end };
+}
+
+/** Checks the dates: real days, from ≤ to, at most ACTIVITY_MAX_DAYS days. Null when they are fine, else the message. */
+export function activityBadRange(from: string, to: string): string | null {
+  if (!realDay(from) || !realDay(to)) return "from and to must be dates (YYYY-MM-DD)";
+  if (from > to) return "from must be on or before to";
+  const days = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1;
+  if (days > ACTIVITY_MAX_DAYS) return `at most ${ACTIVITY_MAX_DAYS} days at a time`;
+  return null;
+}
+
+/** A cancel, correction, removal, undo or write-off: the lines worth checking (red on the page). */
+export function isCorrectionAction(action: string): boolean {
+  return /(^|[._])(cancel|correct|correction|fix|remove|undo|undelivered|unpaid|unlink|unmatch|edit|write_off|turn_down|withdrawn|reset|cancelled)([._]|$)/.test(action);
+}
 
 /** A feature card on the checklist; module null = checked by the platform itself. */
 export type SetupFeature = { id: string; title: string; module: ModuleId | null };

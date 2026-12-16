@@ -19,7 +19,8 @@
     "./phone": "./src/phone.ts",
     "./photo": "./src/photo.ts",
     "./errors": "./src/errors.ts",
-    "./day-report": "./src/day-report.ts"
+    "./day-report": "./src/day-report.ts",
+    "./activity": "./src/activity.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

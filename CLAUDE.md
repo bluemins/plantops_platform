@@ -2790,3 +2790,15 @@ preform at 0 or not counted adds 0. Days of stock follows the same rule. Section
 "any of … or …". No migration; platform and SSO token unchanged; plant 001's live setup had one preform per bottle, so
 nothing changed meaning. Notes: `apps/floor-stock/NOTES.md`. Tests: Floor Stock 229 (+4). **Owner next:** Sections &
 items → BM 1L Empty Bottle → Made from → add Preform 16 (16 g) and Preform 17 (17 g).
+
+### 2026-12-16 — Activity log: every module's changes on one page (v0.109.0) — built, not deployed
+Owner 2026-12-16 ("see all activity from different modules in a single page"; mock-up
+https://claude.ai/artifact/HweQcJnrYT68AK3PqkxRMj, "build as recommended"). Dashboard → **Activity log** (`/admin/activity`,
+owners only; PlantOps support reads from the plant page, each look logged for the owner): what everyone did, by date, read
+live from each module's append-only audit log (never copied); filters dates (≤ 31 days), who ("Everyone except me"),
+module, search, "Only cancels, corrections and removals" (red, with the reason), "Show logins"; CSV. Release 1 = Sales
+(audit + order history), Attendance, Floor Stock, Users & roles; a module that doesn't answer is named. Summary request
+token view `"activity"` at `GET /api/plantops/activity` (approved; `activityRoute` in `packages/module-kit`). Sales' Recent
+changes now words bills, payments, Zoho and 20 L lines (they showed as raw codes). No migration; SSO token unchanged. Plan
+`docs/ACTIVITY_LOG_PHASE_PLAN.md`. Tests (all pass): platform 470, Sales 1,893, Attendance 559, Floor Stock 231 (13 new). **Deploy:** Sales,
+Attendance, Floor Stock, then the platform. Next: release 2 (Lab Records, Documents, Complaints, Jobs).

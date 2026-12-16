@@ -113,6 +113,36 @@ export function describeChange(action: string, details: Record<string, unknown>)
       return `Uploaded customers${details.file ? ` from ${show(details.file)}` : ""}: ${show(details.added)} new, ${show(details.updated)} updated, ${show(details.unchanged)} unchanged, ${plural(details.rejected, "row")} rejected`;
     case "bot.order":
       return `WhatsApp order ${show(details.ref)}: ${show(details.customer)}, ${show(details.place)} (${plural(details.lines, "product")})`;
+    // sales ledger lines that had no wording until the Activity log (v0.109.0)
+    case "bill.make":
+      return `Made bill ${show(details.number)}${details.invoice_no ? ` (GST invoice ${show(details.invoice_no)})` : ""} ₹${show(details.total)} for ${show(details.customer)} (order ${show(details.order)})`;
+    case "bill.cancel":
+      return `Cancelled bill ${show(details.number)} ₹${show(details.total)} for ${show(details.customer)}`;
+    case "bill.gst_invoice":
+      return `Bill ${show(details.number)}: Zoho GST invoice no. ${show(details.from)} → ${show(details.to)}`;
+    case "bill.settings":
+      return "Changed the bill settings";
+    case "payment.receive": {
+      const bills = Array.isArray(details.bills) && details.bills.length ? ` for ${details.bills.join(", ")}` : "";
+      const advance = details.advance && details.advance !== "0.00" ? ` (₹${show(details.advance)} kept as advance)` : "";
+      return `Received payment ${show(details.number)} ₹${show(details.amount)} from ${show(details.customer)} (${show(details.mode)})${bills}${advance}`;
+    }
+    case "payment.cancel":
+      return `Cancelled payment ${show(details.number)} ₹${show(details.amount)} from ${show(details.customer)}`;
+    case "customer.person":
+      return details.active === undefined
+        ? `Added contact person ${show(details.person)}${details.phone ? ` (${phone(details.phone)})` : ""}`
+        : `Contact person ${show(details.person)} ${details.active ? "switched on" : "switched off"}`;
+    case "jar.month":
+      return `20 L month update ${show(details.month)}: ${plural(details.billed, "bill")} (₹${show(details.billed_total)})`;
+    case "jar.month_undo":
+      return `Undid the 20 L month update ${show(details.month)}: ${plural(details.bills, "bill")} cancelled (₹${show(details.total)})`;
+    case "zoho.import":
+      return `Imported Zoho contacts, invoices and payments (export of ${show(details.export_date)})`;
+    case "zoho.match":
+      return `Linked Zoho contact ${show(details.contact)} to customer ${show(details.customer)}${details.new_customer ? " (new customer)" : ""}`;
+    case "zoho.unmatch":
+      return `Unlinked Zoho contact ${show(details.contact)}`;
     case "bill.edit": {
       const c = (details.changes ?? {}) as Record<string, { from: string | null; to: string | null }>;
       const label: Record<string, string> = { salesperson: "salesperson", vehicle: "vehicle", reference_no: "reference no.", terms: "terms", due_date: "due date", notes: "notes", private_note: "private note" };

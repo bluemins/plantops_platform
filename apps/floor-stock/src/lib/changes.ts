@@ -73,6 +73,10 @@ export function describeChange(action: string, target: string | null, details: R
       return `Machine log: cancelled ${name} of ${details.done_on ? fmtDate(String(details.done_on)) : "—"}: ${show(details.reason)}`;
     case "machine.photo":
       return `Machine log: photo added to ${name} of ${details.done_on ? fmtDate(String(details.done_on)) : "—"}`;
+    case "count.submit":
+      return `Saved the stock count of ${target ? fmtDate(target) : "—"}`;
+    case "export.csv":
+      return "Downloaded the stock CSV";
     case "count.correct":
       return `Corrected the count of ${target ? fmtDate(target) : "—"} (version ${show(details.version)}): ${show(details.reason)}`;
     default:
