@@ -53,7 +53,7 @@ const P = (s: string | null) => (s === null ? 0n : paise(s));
 
 export type Party = { kind: "customer"; id: string } | { kind: "contact"; id: string };
 
-async function partyScope(tx: OcTx, tenantId: string, party: Party) {
+export async function partyScope(tx: OcTx, tenantId: string, party: Party) {
   if (party.kind === "customer") {
     const [c] = await tx.select().from(customers).where(and(eq(customers.tenantId, tenantId), eq(customers.id, party.id)));
     if (!c) throw notFound("Customer not found");

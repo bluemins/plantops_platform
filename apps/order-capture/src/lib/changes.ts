@@ -60,6 +60,10 @@ export function describeChange(action: string, details: Record<string, unknown>)
       const list = (details.brands ?? []) as string[];
       return `Customer app brands for ${show(details.name)}: ${list.length ? list.join(", ") : `${show(details.main)} only`}`;
     }
+    case "drop.tier":
+      return details.tier === "elite"
+        ? `Customer app: ${show(details.name)} is now Elite (every delivery and payment in the app, no points)`
+        : `Customer app: ${show(details.name)} is now Standard (points)`;
     case "drop.phone_add":
       return `Customer app: extra phone ${phone(details.phone)} added for ${show(details.name)}`;
     case "drop.phone_remove":

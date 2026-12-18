@@ -6,6 +6,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { schema, withTenant } from "../db";
 import { appOf, DropError } from "./api";
 import type { DropApp } from "./config";
+import type { Tier } from "../schema";
 import { tokenHash, TOKEN_RE } from "./login";
 import { removeSessionDevices } from "./push";
 import { dropAccess, sessionProblem } from "./shops";
@@ -23,6 +24,8 @@ export interface AppSession {
   phone: string;
   /** the brands this shop sees: the plant's main brand first, then the ticked ones */
   brands: string[];
+  /** Bluemins Connect C3: Elite shops get the deliveries, payments and statement */
+  tier: Tier;
 }
 
 function tokenOf(req: Request) {
@@ -47,7 +50,7 @@ export async function appSession(req: Request, now = new Date()): Promise<AppSes
     }
     const [c] = await tx.select({ name: customers.name }).from(customers).where(and(eq(customers.tenantId, app.tenantId), eq(customers.id, s.customerId)));
     const access = await dropAccess(tx, app.tenantId, s.customerId);
-    return { sessionId: s.id, customerId: s.customerId, name: c!.name, phone: s.phone, brands: [app.brand, ...access.brands] };
+    return { sessionId: s.id, customerId: s.customerId, name: c!.name, phone: s.phone, brands: [app.brand, ...access.brands], tier: access.tier };
   });
   if (!out) throw ENDED;
   return { app, ...out };

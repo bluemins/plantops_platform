@@ -22,6 +22,7 @@ export function DropCard({ customerId, view }: { customerId: string; view: DropC
   const [mode, setMode] = useState<{ kind: "none" } | { kind: "add" } | { kind: "main"; phone: string }>({ kind: "none" });
   const [phone, setPhone] = useState("");
   const [reason, setReason] = useState("");
+  const [askTier, setAskTier] = useState<"standard" | "elite" | null>(null);
 
   async function send(path: string, body: unknown) {
     setError(undefined);
@@ -32,6 +33,7 @@ export function DropCard({ customerId, view }: { customerId: string; view: DropC
     setMode({ kind: "none" });
     setPhone("");
     setReason("");
+    setAskTier(null);
     router.refresh();
   }
   const base = `/api/customers/${customerId}/drop`;
@@ -78,6 +80,59 @@ export function DropCard({ customerId, view }: { customerId: string; view: DropC
             </label>
           ))}
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-sm font-semibold">Customer type</p>
+        {view.can.manage ? (
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Customer type">
+            {(["standard", "elite"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={view.tier === t}
+                disabled={busy || !view.enabled || view.tier === t}
+                onClick={() => setAskTier(t)}
+                className={`min-h-14 rounded-lg border px-3 py-2 text-left text-sm disabled:cursor-default ${view.tier === t ? "border-(--brand) bg-(--brand-soft)" : "border-slate-300 bg-white hover:bg-slate-50"} ${!view.enabled && view.tier !== t ? "opacity-50" : ""}`}
+              >
+                <span className="block font-semibold">{t === "elite" ? "★ Elite" : "Standard"}</span>
+                <span className="block text-xs text-slate-600">{t === "elite" ? "Every delivery and payment, no points" : "Current order, dues, points"}</span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm">{view.tier === "elite" ? "★ Elite: every delivery and payment, no points" : "Standard: current order, dues, points"}</p>
+        )}
+        {view.can.manage && !view.enabled && <p className="text-xs text-slate-500">Switch the shop on first to change its type.</p>}
+        {view.tier_since && (
+          <p className="text-xs text-slate-500">
+            {view.tier === "elite" ? "Elite" : "Standard"} since {when(view.tier_since.at)} by {view.tier_since.by}
+          </p>
+        )}
+        {askTier && (
+          <div role="dialog" aria-modal="true" aria-labelledby="tier-title" className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+            <p id="tier-title" className="font-semibold">{askTier === "elite" ? `Make ${view.name} Elite?` : `Make ${view.name} Standard?`}</p>
+            {askTier === "elite" ? (
+              <ul className="list-disc space-y-1 pl-5 text-slate-700">
+                <li>The shop sees every delivery, bill and payment with amounts, and its statement, in {view.app_name}.</li>
+                <li>Each payment you save sends a push with the amount and what they still owe.</li>
+                <li>No new points while Elite{view.points && view.points.balance > 0 ? `; the ${view.points.balance.toLocaleString("en-IN")} points left stay usable until they end` : ""}.</li>
+              </ul>
+            ) : (
+              <ul className="list-disc space-y-1 pl-5 text-slate-700">
+                <li>The shop sees only its current order and dues again, no amounts history.</li>
+                <li>Points are earned again from today.</li>
+              </ul>
+            )}
+            <div className="flex gap-2">
+              <button type="button" className={small} onClick={() => setAskTier(null)}>Cancel</button>
+              <button type="button" className={primary} disabled={busy} onClick={() => send(base, { enabled: view.enabled, brands: view.brands, tier: askTier })}>
+                {askTier === "elite" ? "Make Elite" : "Make Standard"}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {view.points && (

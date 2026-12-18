@@ -191,13 +191,15 @@ export async function appPolls(s: AppSession, now = new Date()) {
   return withTenant(t, async (tx) => {
     const settings = await settingsRows(tx, t);
     const start = startDateOf(settings);
-    const pointsEach = start && today >= start ? (settingOn(settings, today)?.poll_points ?? 0) : 0;
+    // Elite shops collect no points (owner, 2026-12-18): their polls show 0 and say why
+    const pointsEach = s.tier !== "elite" && start && today >= start ? (settingOn(settings, today)?.poll_points ?? 0) : 0;
     const open = (await tx.select().from(polls).where(and(eq(polls.tenantId, t), sql`${polls.opensAt} <= ${now}`, sql`${polls.closesAt} > ${now}`, sql`${polls.closedEarlyAt} is null`)).orderBy(desc(polls.opensAt))).filter((p) => sees(p, s.brands));
     const mine = await tx.select().from(pollAnswers).where(and(eq(pollAnswers.tenantId, t), eq(pollAnswers.customerId, s.customerId)));
     const answered = new Set(mine.map((a) => a.pollId));
     const monday = istMidnight(weekStartOf(today));
     return {
       points_each: pointsEach,
+      elite: s.tier === "elite",
       this_week: { counted: mine.some((a) => a.pointsReason === "counted" && a.createdAt >= monday) },
       polls: open.filter((p) => !answered.has(p.id)).map((p) => ({ id: p.id, question: p.question, choices: p.choices, other_allowed: p.otherAllowed, closes_at: p.closesAt.toISOString() })),
       answered: { count: mine.length, points: mine.reduce((sum, a) => sum + a.points, 0) },
@@ -241,6 +243,7 @@ export async function answerPoll(s: AppSession, pollId: string, input: z.infer<t
       today,
       countedOn: counted.map((c) => istDate(c.at)),
       lastDeliveredOn: lastAt ? istDate(lastAt) : null,
+      elite: s.tier === "elite",
     });
     await tx.insert(pollAnswers).values({
       tenantId: t,

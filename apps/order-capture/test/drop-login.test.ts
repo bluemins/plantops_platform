@@ -172,7 +172,7 @@ describe("checking the code", () => {
     expect(ok.body.token).toMatch(/^dpt_[A-Za-z0-9_-]{43}$/);
     expect(ok.body.shop).toEqual({ name: "Shree Stores" });
     expect(new Date(ok.body.expires_at).getTime() - Date.now()).toBeGreaterThan(89 * 24 * 60 * 60_000);
-    expect(await session(p.app, ok.body.token)).toEqual({ status: 200, body: { shop: { name: "Shree Stores" }, phone: "9861000001", brands: ["Bluemins", "Mr.Charge"] } });
+    expect(await session(p.app, ok.body.token)).toEqual({ status: 200, body: { shop: { name: "Shree Stores" }, phone: "9861000001", brands: ["Bluemins", "Mr.Charge"], tier: "standard" } });
     expect((await verify(p.app, "9861000001", code)).body).toEqual({ error: { code: "wrong_code", message: "That code is wrong or has expired. Ask for a new one." } });
     const { rows } = await asOwner<{ token_sha256: string }>("select token_sha256 from order_capture.app_sessions where tenant_id = $1 and customer_id = $2", [p.tenantId, p.shop.id]);
     expect(rows[0]!.token_sha256).not.toContain(ok.body.token.slice(4, 20));

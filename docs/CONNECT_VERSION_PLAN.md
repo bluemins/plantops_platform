@@ -25,7 +25,9 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
 | C1 | **Publish** Production 0.4.1 | **done** (owner, 2026-12-18; Play page public, India) |
 | C1 | Polls written, 10–20 pilot shops switched on and installed from Play, real-order push check | **next (owner)** |
 | C2 | Staff rename (done above); update prompt, one-tap code, "Send app link", HANDBOOK | after 2–3 weeks of pilot |
-| C3 | Elite: mock-up https://claude.ai/artifact/UNeh2Tm9B8rWBhWU7ReAH3 (Home, Deliveries, Payments, Statement, payment push, Polls without points, Sales Standard / Elite card + confirm, Connect shops filter) | **waiting for the owner's OK** (2026-12-18) |
+| C3 | Elite: mock-up https://claude.ai/artifact/UNeh2Tm9B8rWBhWU7ReAH3 (Home, Deliveries, Payments, Statement, payment push, Polls without points, Sales Standard / Elite card + confirm, Connect shops filter) | mock-up **OK'd by the owner** 2026-12-18 ("keep the due in the push") |
+| C3 | **Sales side** (v0.112.0): migration `0037_elite.sql`, Standard / Elite on the Connect card, Connect shops tag + filter, no points while Elite, Elite API (deliveries, payments, statement, Home tiles), payment push with the due | **built, not deployed** (2026-12-18); applied to the dev database only |
+| C3 | **App 0.6** (Deliveries, Payments, Statement screens; Points tab only while points are left) | next, after Sales is live; then privacy page + Play listing, owner's phone test, owner publishes |
 | C4–C9 | New customers, content, help, Odia, ordering, 20 L | not started |
 
 **Next session:** C2 once the pilot list is in (2–3 weeks of pilot shops using it).
@@ -155,7 +157,25 @@ about orders and what shops asked for → final list for C2.
   request is honoured; the Points tab is hidden once the balance is 0; marked back to Standard = earning starts again
   from that day. The points rules (`src/lib/points.ts`) learn the Elite periods from the `tier` history; tests cover a
   customer moved Standard → Elite → Standard mid-month.
-- **Push "Payment received ₹5,000 (P-0123). Thank you."** for Elite only *(rec.)*: the only push with an amount.
+- **Push "Payment received ₹2,865 (P-0287). Thank you. You now owe ₹1,250."** for Elite only: the only push with an
+  amount. ✅ The due stays in the push (owner, 2026-12-18, on the mock-up). *Why:* the Elite shop sees at once where its
+  account stands after paying. With nothing due it says "Nothing is due now."; with an advance "You have ₹500 paid in
+  advance." Sent for Receive payment and for a cash-book collection posted as a payment.
+
+**Made while building (Sales v0.112.0, 2026-12-18; the owner may change any):**
+- The type changes **only while the shop is switched on**; switching a shop off (or changing its brands) keeps its type.
+  *Why:* an Elite shop switched off for a while comes back Elite.
+- **Deliveries show every line of the order, all brands** (Home and the order push still show only the shop's Connect
+  brands). *Why:* the bill amount covers the whole order; lines of one brand with the whole bill's amount would not add
+  up.
+- **No payment reference** (UPI / cheque no.) in the app, only the P-number, mode and the bills it paid. *Why:* the
+  reference can hold bank details the shop didn't type.
+- The statement opens on the **last 12 months** unless a range is given; same rows and running balance as Sales'
+  Statement tab (a test checks they are equal).
+- Elite Home: "You owe" in all (the statement's closing), last delivery, last payment; Home's points line is hidden for
+  Elite. The Points tab stays while points are left or a free-box request is open (the app hides it otherwise).
+- Migration `0037` also lets the push table take the new kind `payment_received` and the tab `payments` (needed for the
+  push the owner approved).
 
 **Rules:** read live from the existing ledger and statement code, nothing copied or stored; Elite checked on the server
 at every request (switching back to Standard hides it at once); extra phones see the same as the main phone. Data

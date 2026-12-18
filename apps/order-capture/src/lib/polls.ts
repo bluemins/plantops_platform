@@ -6,7 +6,7 @@
 //   * buying size from main-brand boxes in the 3 months before the poll opened: small < 10, medium 10–49, large 50+
 import { addDays } from "./customer-insights";
 
-export type PollReason = "counted" | "week_used" | "no_recent_order" | "points_off";
+export type PollReason = "counted" | "week_used" | "no_recent_order" | "points_off" | "elite";
 export type PollState = "scheduled" | "open" | "closed";
 
 export function pollState(p: { opens_at: Date; closes_at: Date; closed_early_at: Date | null }, now: Date): PollState {
@@ -30,7 +30,10 @@ export function answerPoints(input: {
   countedOn: string[];
   /** India date of the shop's latest delivered order; null = none */
   lastDeliveredOn: string | null;
+  /** the shop is Elite today: Elite shops collect no points (owner, 2026-12-18) */
+  elite?: boolean;
 }): { points: number; reason: PollReason } {
+  if (input.elite) return { points: 0, reason: "elite" };
   if (!input.pointsOn || input.pollPoints <= 0) return { points: 0, reason: "points_off" };
   const monday = weekStart(input.today);
   if (input.countedOn.some((d) => d >= monday && d <= input.today)) return { points: 0, reason: "week_used" };
@@ -43,6 +46,7 @@ export const REASON_TEXT: Record<PollReason, (points: number) => string> = {
   week_used: () => "Thank you! You already got this week's poll points.",
   no_recent_order: () => "Thank you! Poll points need an order delivered in the last 30 days.",
   points_off: () => "Thank you for answering!",
+  elite: () => "Thank you for answering! Elite customers don't collect points.",
 };
 
 export type BuyingSize = "small" | "medium" | "large";

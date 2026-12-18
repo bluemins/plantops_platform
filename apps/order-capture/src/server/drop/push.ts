@@ -7,7 +7,8 @@
 //   * rows are sent after the action's answer and by the push job (every 5 minutes): 200 per plant per run, a growing
 //     wait after a failure, given up after 3 days; Firebase saying the phone is gone removes the phone
 //   * Firebase refusing the key for an hour → owners get "Drop: pushes … are failing" (bell, once a day)
-// Never amounts, bills, payments or staff names in a push.
+// Never amounts, bills, payments or staff names in a push, except one: Elite shops (Bluemins Connect C3, owner
+// 2026-12-18) get "Payment received ₹2,865 (P-0287). Thank you. You now owe ₹1,250." for each payment staff save.
 import { and, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { brandKey, sizeLabel } from "@/lib/brand";
@@ -20,6 +21,9 @@ import { settingsRows, shopPoints } from "./points";
 import { productMatcher } from "./products";
 import type { AppSession } from "./session";
 import { dropAccess } from "./shops";
+import { ledgerTotals } from "@/lib/ledger";
+import { money } from "@/lib/money";
+import { partyFacts, partyScope } from "../ledger";
 import type { PushKind, PushTab } from "../schema";
 
 const { appDevices, appPushOutbox, appSessions, orders, orderLines, pointsRedemptions, polls, pollAnswers } = schema;
@@ -81,6 +85,41 @@ async function shopBrands(tx: OcTx, tenantId: string, customerId: string) {
 }
 
 // ---------- events ----------
+
+/** What the shop owes after a payment, in words: the account's balance, like the statement's closing. */
+export function owesText(balance: bigint) {
+  if (balance > 0n) return `You now owe ${money(balance)}.`;
+  if (balance < 0n) return `You have ${money(-balance)} paid in advance.`;
+  return "Nothing is due now.";
+}
+
+/** Payment received, to an Elite shop only (after the save's answer; never throws). */
+export async function pushPayment(tenantId: string, paymentId: string) {
+  try {
+    if (!dropAppOfPlant(tenantId)) return 0;
+    const queued = await withTenant(tenantId, async (tx) => {
+      const [p] = await tx.select().from(schema.payments).where(and(eq(schema.payments.tenantId, tenantId), eq(schema.payments.id, paymentId)));
+      if (!p || !p.customerId || p.cancelledAt) return 0;
+      const access = await dropAccess(tx, tenantId, p.customerId);
+      if (!access.enabled || access.tier !== "elite") return 0;
+      const scope = await partyScope(tx, tenantId, { kind: "customer", id: p.customerId });
+      const { L } = await partyFacts(tx, tenantId, p.customerId, scope.contactIds);
+      const t = ledgerTotals(L.bills, L.payments, L.allocations, L.adjustments);
+      return queueToShop(tx, tenantId, p.customerId, {
+        kind: "payment_received",
+        dedupe: `payment:${p.id}`,
+        title: "Payment received",
+        body: `Payment received ${money(p.amount)} (${p.number}). Thank you. ${owesText(t.balance)}`,
+        tab: "payments",
+      });
+    });
+    if (queued) await sendWaiting(tenantId);
+    return queued;
+  } catch (err) {
+    console.error("[order-capture] Drop push (payment) failed:", (err as Error).message);
+    return 0;
+  }
+}
 
 /** "1L × 20 box + 2 free, 500ml × 10 box": the order's current lines of the shop's brands. */
 export function linesText(lines: { size: string; unit: string; qty: number; free: number }[]) {

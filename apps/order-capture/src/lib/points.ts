@@ -97,8 +97,36 @@ export type PointsBill = {
 export type PointsPayment = { id: string; payment_date: string; cancelled: boolean };
 export type PointsAllocation = { payment_id: string; bill_id: string; amount: bigint; allocated_on: string };
 
-/** Points earned per allocation, in hundredths of a point. */
-export function purchasePoints(bills: PointsBill[], payments: PointsPayment[], allocations: PointsAllocation[], settings: PointsSetting[]) {
+/** A time the shop was Elite: India dates, `from` included, `to` not (null = still Elite). */
+export type ElitePeriod = { from: string; to: string | null };
+
+/**
+ * Elite periods from the shop's tier history (oldest first, each row's India date and tier). Several changes on one
+ * day: the last one of the day counts for that day.
+ */
+export function elitePeriods(rows: { on: string; tier: "standard" | "elite" }[]): ElitePeriod[] {
+  const byDay = new Map<string, "standard" | "elite">();
+  for (const r of rows) byDay.set(r.on, r.tier);
+  const out: ElitePeriod[] = [];
+  let open: string | null = null;
+  for (const [on, tier] of byDay) {
+    if (tier === "elite" && open === null) open = on;
+    else if (tier === "standard" && open !== null) {
+      if (open !== on) out.push({ from: open, to: on });
+      open = null;
+    }
+  }
+  if (open !== null) out.push({ from: open, to: null });
+  return out;
+}
+
+export const isEliteOn = (periods: ElitePeriod[], day: string) => periods.some((p) => p.from <= day && (p.to === null || day < p.to));
+
+/**
+ * Points earned per allocation, in hundredths of a point. An allocation made while the shop was Elite earns nothing
+ * (owner, 2026-12-18: Elite customers collect no points); back to Standard earns again from that day.
+ */
+export function purchasePoints(bills: PointsBill[], payments: PointsPayment[], allocations: PointsAllocation[], settings: PointsSetting[], elite: ElitePeriod[] = []) {
   const start = startDateOf(settings);
   if (!start) return [];
   const billOf = new Map(bills.map((b) => [b.id, b]));
@@ -109,6 +137,7 @@ export function purchasePoints(bills: PointsBill[], payments: PointsPayment[], a
     const p = payOf.get(a.payment_id);
     if (!b || !p || b.cancelled || p.cancelled || b.source !== "plantops") continue;
     if (b.bill_date < start || a.allocated_on < start || b.total <= 0n || b.main_value <= 0n) continue;
+    if (isEliteOn(elite, a.allocated_on)) continue;
     const s = settingOn(settings, a.allocated_on);
     if (!s) continue;
     const onTime = p.payment_date <= addDays(b.delivered_on ?? b.bill_date, s.late_days);

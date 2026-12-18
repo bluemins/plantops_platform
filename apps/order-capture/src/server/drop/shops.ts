@@ -2,8 +2,10 @@
 // histories (app_access_changes, app_phone_changes): the newest row wins, nothing is changed or deleted. The main phone
 // is the customer's mobile (customers.phone); extra phones log in to the same shop and see the same. A phone belongs to
 // one shop only (checked here, and by a database trigger as the backstop).
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { elitePeriods } from "@/lib/points";
 import { schema, type OcTx } from "../db";
+import type { Tier } from "../schema";
 
 const { appAccessChanges, customers } = schema;
 
@@ -11,11 +13,13 @@ export interface DropAccess {
   enabled: boolean;
   /** brands shown besides the plant's main brand */
   brands: string[];
+  /** Bluemins Connect C3: Standard (points) or Elite (every delivery and payment, no points) */
+  tier: Tier;
   changedByName: string | null;
   changedAt: Date | null;
 }
 
-const OFF: DropAccess = { enabled: false, brands: [], changedByName: null, changedAt: null };
+const OFF: DropAccess = { enabled: false, brands: [], tier: "standard", changedByName: null, changedAt: null };
 
 /** The shop's current Drop setting (no row = off). */
 export async function dropAccess(tx: OcTx, tenantId: string, customerId: string): Promise<DropAccess> {
@@ -25,7 +29,24 @@ export async function dropAccess(tx: OcTx, tenantId: string, customerId: string)
     .where(and(eq(appAccessChanges.tenantId, tenantId), eq(appAccessChanges.customerId, customerId)))
     .orderBy(desc(appAccessChanges.createdAt), desc(appAccessChanges.id))
     .limit(1);
-  return r ? { enabled: r.enabled, brands: r.brands, changedByName: r.changedByName, changedAt: r.createdAt } : OFF;
+  return r ? { enabled: r.enabled, brands: r.brands, tier: r.tier, changedByName: r.changedByName, changedAt: r.createdAt } : OFF;
+}
+
+const istDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
+
+/**
+ * The shop's tier history: every row where the tier changed (oldest first), and since when / by whom the current tier
+ * holds. For "Elite since … by …" and the Elite periods that earn no points.
+ */
+export async function tierHistory(tx: OcTx, tenantId: string, customerId: string) {
+  const rows = await tx
+    .select({ tier: appAccessChanges.tier, at: appAccessChanges.createdAt, by: appAccessChanges.changedByName })
+    .from(appAccessChanges)
+    .where(and(eq(appAccessChanges.tenantId, tenantId), eq(appAccessChanges.customerId, customerId)))
+    .orderBy(asc(appAccessChanges.createdAt), asc(appAccessChanges.id));
+  const changes: { tier: Tier; at: Date; by: string }[] = [];
+  for (const r of rows) if ((changes.at(-1)?.tier ?? "standard") !== r.tier) changes.push(r);
+  return { changes, periods: elitePeriods(changes.map((c) => ({ on: istDate(c.at), tier: c.tier }))), since: changes.at(-1) ?? null };
 }
 
 export interface ExtraPhone {

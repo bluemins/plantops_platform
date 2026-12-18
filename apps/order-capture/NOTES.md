@@ -1433,3 +1433,26 @@ change). `appNameOf(tenantId)` in `src/server/drop/config.ts`; the Drop card vie
 front-page / Customers links, the customer's card, Select say the name; texts shared by every plant (notification kinds in
 `packages/types`, Recent changes lines, refusal messages, reward notes, "App phones") say "customer app". Code names,
 routes, tables and access rows unchanged. No migration; SSO token unchanged. Tests: Sales 1,893 (wording updated).
+
+### 2026-12-18 — Bluemins Connect C3: Elite customers, Sales side (v0.112.0)
+Owner 2026-12-18 (`docs/CONNECT_VERSION_PLAN.md` C3; mock-up https://claude.ai/artifact/UNeh2Tm9B8rWBhWU7ReAH3 OK'd, "keep
+the due in the push").
+- **Migration `0037_elite.sql`** (shown to the owner): `app_access_changes.tier` ('standard' default / 'elite', in the same
+  history as the switch and brands, newest row wins); `poll_answers.points_reason` + 'elite'; `app_push_outbox` kind +
+  'payment_received', tab + 'payments'. Grants unchanged.
+- **Staff:** the Connect card's **Customer type** (Standard / ★ Elite, owner only, confirm box, "Elite since … by …"; only
+  while the shop is switched on; switching off or changing brands keeps the type); audit `drop.tier` in Recent changes /
+  Activity log. Connect shops: ★ Elite tag, Elite count, All types / Standard / Elite chips (`?tier=`).
+- **Points:** no purchase points for allocations made while Elite (`elitePeriods` / `isEliteOn` in `src/lib/points.ts`,
+  from `tierHistory` in `src/server/drop/shops.ts`); poll answers while Elite = 0, reason 'elite', "Elite customers don't
+  collect points"; polls list `points_each` 0 for Elite; Home's points line hidden; `AppPoints.elite` for the app.
+- **Customer API, Elite only** (403 `not_allowed` for Standard, checked every request; `src/server/drop/elite.ts`):
+  `GET /api/app/v1/deliveries` (12 months, every line, bill no. / total / due / paid state), `/payments` (12 months,
+  P-number, amount, mode, bills paid; never the reference), `/statement?from&to` (= Sales' Statement rows). `session` and
+  `home` carry `tier`; Home's `elite` = balance, last delivery, last payment.
+- **Push** `payment_received` to Elite shops after Receive payment and a posted cash-book collection (`pushPayment` in
+  `src/server/drop/push.ts`): "Payment received ₹1,250 (P-0012). Thank you. You now owe ₹3,750." (or "Nothing is due
+  now." / "You have ₹500 paid in advance.").
+- Platform and SSO token unchanged. Tests: `test/drop-elite.test.ts` (10); three older Connect tests now also expect
+  `tier` / `elite`.
+- **Deploy:** migration `0037` first, then `order-capture`. App 0.6 (the Elite screens) after this is live.

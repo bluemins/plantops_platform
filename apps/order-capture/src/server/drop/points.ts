@@ -38,6 +38,7 @@ import type { OcUser } from "../session";
 import { DropError } from "./api";
 import { dropAppOfPlant } from "./config";
 import { productMatcher } from "./products";
+import { tierHistory } from "./shops";
 import type { AppSession } from "./session";
 
 const { billLines, bills, customers, orders, paymentAllocations, payments, pointsRedemptions, pointsSettings } = schema;
@@ -172,15 +173,17 @@ async function shopFacts(tx: OcTx, tenantId: string, customerId: string, skus: T
     order_id: r.orderId,
     state: requestState({ cancelled: !!r.cancelledAt, order_status: orderStatus }),
   }));
+  const tiers = await tierHistory(tx, tenantId, customerId);
+  const elite = tiers.since?.tier === "elite";
   const start = startDateOf(settings);
-  if (!start) return { settings, requests, earned: [] as { on: string; hundredths: bigint }[] };
+  if (!start) return { settings, requests, elite, earned: [] as { on: string; hundredths: bigint }[] };
 
   // PlantOps bills of this shop from the start date (Zoho bills never earn), their lines, payments and orders
   const bs = await tx
     .select()
     .from(bills)
     .where(and(eq(bills.tenantId, tenantId), eq(bills.customerId, customerId), eq(bills.source, "plantops"), sql`${bills.billDate} >= ${start}::date`));
-  if (!bs.length) return { settings, requests, earned: [] };
+  if (!bs.length) return { settings, requests, elite, earned: [] };
   const ids = bs.map((b) => b.id);
   const ls = await tx.select().from(billLines).where(and(eq(billLines.tenantId, tenantId), inArray(billLines.billId, ids)));
   const al = await tx.select().from(paymentAllocations).where(and(eq(paymentAllocations.tenantId, tenantId), inArray(paymentAllocations.billId, ids)));
@@ -208,11 +211,18 @@ async function shopFacts(tx: OcTx, tenantId: string, customerId: string, skus: T
     ps.map((p) => ({ id: p.id, payment_date: p.paymentDate, cancelled: !!p.cancelledAt })),
     al.map((a) => ({ payment_id: a.paymentId, bill_id: a.billId, amount: P(a.amount), allocated_on: a.allocatedOn })),
     settings,
+    tiers.periods,
   );
-  return { settings, requests, earned };
+  return { settings, requests, elite, earned };
 }
 
-export type ShopPoints = { summary: PointsSummary; setting: PointsSetting | null; requests: Awaited<ReturnType<typeof shopFacts>>["requests"] };
+export type ShopPoints = {
+  summary: PointsSummary;
+  setting: PointsSetting | null;
+  requests: Awaited<ReturnType<typeof shopFacts>>["requests"];
+  /** the shop is Elite now: it earns nothing new; leftover points stay usable until they end */
+  elite: boolean;
+};
 
 export async function shopPoints(tx: OcTx, tenantId: string, customerId: string, skus: TenantSku[], today = istToday()): Promise<ShopPoints> {
   const f = await shopFacts(tx, tenantId, customerId, skus);
@@ -223,7 +233,7 @@ export async function shopPoints(tx: OcTx, tenantId: string, customerId: string,
     .where(and(eq(schema.pollAnswers.tenantId, tenantId), eq(schema.pollAnswers.customerId, customerId), sql`${schema.pollAnswers.points} > 0`));
   const polls = answers.map((a) => ({ on: istDate(a.at), points: a.points }));
   const summary = pointsSummary({ earned: f.earned, polls, requests: f.requests, settings: f.settings, today });
-  return { summary, setting: settingOn(f.settings, today), requests: f.requests };
+  return { summary, setting: settingOn(f.settings, today), requests: f.requests, elite: f.elite };
 }
 
 /** Staff: a shop's balance for its Drop card (owner + Order desk; support reads). */
@@ -247,6 +257,8 @@ export type AppPoints = {
   rewards: { id: string; label: string; size: string; points: number; can_use: boolean; why_not: string | null }[];
   open_request: { label: string; state: string } | null;
   record: PointsSummary["record"];
+  /** Elite: earns nothing new; the app shows Points only while there are points left or a request is open */
+  elite: boolean;
 };
 
 function appView(p: ShopPoints, skus: TenantSku[], today: string): AppPoints {
@@ -264,6 +276,7 @@ function appView(p: ShopPoints, skus: TenantSku[], today: string): AppPoints {
     }),
     open_request: p.summary.open_request ? { label: p.summary.open_request.label, state: p.summary.open_request.state } : null,
     record: p.summary.record,
+    elite: p.elite,
   };
 }
 
@@ -276,7 +289,7 @@ export async function appPoints(s: AppSession, now = new Date()): Promise<AppPoi
 /** Home's line: the balance and how far to the cheapest free box (null while points are off). */
 export async function homePoints(tx: OcTx, s: AppSession, skus: TenantSku[], today: string) {
   const p = await shopPoints(tx, s.app.tenantId, s.customerId, skus, today);
-  if (!p.summary.on) return null;
+  if (!p.summary.on || p.elite) return null;
   return { balance: Math.max(0, p.summary.balance), next: nextReward(p.summary, p.setting?.rewards ?? []) };
 }
 

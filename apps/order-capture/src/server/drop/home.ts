@@ -11,12 +11,13 @@ import { and, eq, gte, inArray, or, sql } from "drizzle-orm";
 import { boxTotals, type BoxLine } from "@/lib/box-totals";
 import { brandDues } from "@/lib/brand-due";
 import { brandKey, sizeLabel, type BrandProduct } from "@/lib/brand";
-import { billDue, isOpeningBill, paise } from "@/lib/ledger";
+import { billDue, isOpeningBill, ledgerTotals, paise } from "@/lib/ledger";
 import { schema, withTenant } from "../db";
 import { kit } from "../kit";
 import { partyFacts } from "../ledger";
 import { zohoUntil } from "./boxes";
 import { homePoints } from "./points";
+import { linesText } from "./push";
 import { productMatcher } from "./products";
 import type { AppSession } from "./session";
 
@@ -36,6 +37,14 @@ export type Home = {
   support: { phone: string; hours: string | null } | null;
   points: Awaited<ReturnType<typeof homePoints>>;
   news: null;
+  /** Bluemins Connect C3 */
+  tier: "standard" | "elite";
+  /** Elite only (null for Standard): what they owe in all (the statement's closing; < 0 = advance), last delivery, last payment */
+  elite: {
+    balance: number;
+    last_delivery: { date: string; text: string } | null;
+    last_payment: { date: string; number: string; amount: number } | null;
+  } | null;
 };
 
 export async function home(s: AppSession, now = new Date()): Promise<Home> {
@@ -63,7 +72,7 @@ export async function home(s: AppSession, now = new Date()): Promise<Home> {
     // by then with no bill here was invoiced in Zoho (often not linked to it) and must not count twice
     const zUntil = await zohoUntil(tx, t);
     const points = await homePoints(tx, s, skus, today);
-    return { matcher, rows, dueOf, os, ol, bl, zohoUntil: zUntil, points };
+    return { matcher, rows, L, dueOf, os, ol, bl, zohoUntil: zUntil, points };
   });
 
   const productOf = data.matcher.of;
@@ -133,6 +142,32 @@ export async function home(s: AppSession, now = new Date()): Promise<Home> {
     support: branding?.support_phone ? { phone: branding.support_phone, hours: branding.support_hours ?? null } : null,
     points: data.points,
     news: null,
+    tier: s.tier,
+    elite: s.tier === "elite" ? eliteHome(data, productOf) : null,
+  };
+}
+
+/** Elite's Home tiles, from the rows Home already read. */
+function eliteHome(
+  data: { rows: Awaited<ReturnType<typeof partyFacts>>["rows"]; os: (typeof orders.$inferSelect)[]; ol: (typeof orderLines.$inferSelect)[]; L: Awaited<ReturnType<typeof partyFacts>>["L"] },
+  productOf: (l: { sku_id: string | null; name: string }) => BrandProduct | null,
+) {
+  const t = ledgerTotals(data.L.bills, data.L.payments, data.L.allocations, data.L.adjustments);
+  const last = data.os.filter((o) => o.status === "delivered").sort((a, b) => (b.deliveredAt ?? b.statusChangedAt).getTime() - (a.deliveredAt ?? a.statusChangedAt).getTime())[0];
+  const lines = last
+    ? data.ol
+        .filter((l) => l.orderId === last.id && l.version === last.version)
+        .sort((a, b) => a.lineNo - b.lineNo)
+        .map((l) => {
+          const p = productOf({ sku_id: l.skuId, name: l.productName });
+          return { size: p ? sizeLabel(p.volume_ml) : l.productName, unit: l.unit, qty: l.free ? 0 : l.quantity, free: l.free ? l.quantity : 0 };
+        })
+    : [];
+  const pay = data.rows.payments.filter((p) => !p.cancelledAt).sort((a, b) => b.paymentDate.localeCompare(a.paymentDate) || b.createdAt.getTime() - a.createdAt.getTime())[0];
+  return {
+    balance: Number(t.balance),
+    last_delivery: last ? { date: istDate(last.deliveredAt ?? last.statusChangedAt), text: linesText(lines) } : null,
+    last_payment: pay ? { date: pay.paymentDate, number: pay.number, amount: Number(paise(pay.amount)) } : null,
   };
 }
 

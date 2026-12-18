@@ -18,13 +18,18 @@ import { STATE_LABEL } from "@/lib/points";
 import { kit } from "../kit";
 import { dropAppOfPlant } from "./config";
 import { shopPoints } from "./points";
-import { customerOfPhone, dropAccess, extraPhoneOwner, extraPhones } from "./shops";
+import { customerOfPhone, dropAccess, extraPhoneOwner, extraPhones, tierHistory } from "./shops";
 import type { SessionEndReason } from "../schema";
 
 const { appAccessChanges, appPhoneChanges, appSessions, customers } = schema;
 
 export const SetDropInput = z
-  .object({ enabled: z.boolean(), brands: z.array(z.string().trim().min(1).max(40)).max(10).default([]) })
+  .object({
+    enabled: z.boolean(),
+    brands: z.array(z.string().trim().min(1).max(40)).max(10).default([]),
+    /** Bluemins Connect C3: left out = unchanged */
+    tier: z.enum(["standard", "elite"]).optional(),
+  })
   .strict();
 export const PhoneInput = z.object({ phone: z.string().trim().min(1, "Please enter the mobile number").max(30) }).strict();
 export const MakeMainInput = z.object({ phone: z.string().trim().max(30), reason: z.string().trim().max(200) }).strict();
@@ -73,6 +78,9 @@ export interface DropCardView {
   brand_choices: string[];
   changed_by: string | null;
   changed_at: string | null;
+  /** Bluemins Connect C3: Standard (points) or Elite (every delivery and payment, no points), since when and by whom */
+  tier: "standard" | "elite";
+  tier_since: { at: string; by: string } | null;
   customer_active: boolean;
   main: { phone: string; last_login: string | null };
   extras: { phone: string; added_by: string; added_at: string; last_login: string | null }[];
@@ -94,6 +102,7 @@ export async function dropCard(user: OcUser, customerId: string): Promise<DropCa
     const logins = await lastLogins(tx, user.tenantId, customerId);
     const choices = app ? await brandChoices(tx, user.tenantId, app.brand) : [];
     const pts = skus && app ? (await shopPoints(tx, user.tenantId, customerId, skus)).summary : null;
+    const tiers = await tierHistory(tx, user.tenantId, customerId);
     return {
       name: c.name,
       set_up: app !== null,
@@ -104,6 +113,8 @@ export async function dropCard(user: OcUser, customerId: string): Promise<DropCa
       brand_choices: [...new Set([...choices, ...access.brands])].sort((a, b) => a.localeCompare(b)),
       changed_by: access.changedByName,
       changed_at: access.changedAt?.toISOString() ?? null,
+      tier: access.tier,
+      tier_since: tiers.since ? { at: tiers.since.at.toISOString(), by: tiers.since.by } : null,
       customer_active: c.active,
       main: { phone: c.phone, last_login: logins.get(c.phone) ?? null },
       extras: extras.map((e) => ({ phone: e.phone, added_by: e.addedByName, added_at: e.addedAt.toISOString(), last_login: logins.get(e.phone) ?? null })),
@@ -134,10 +145,14 @@ export async function setDrop(user: OcUser, customerId: string, input: z.infer<t
     }
     brands.sort((a, b) => a.localeCompare(b));
     const brandsChanged = brands.join("|") !== [...now.brands].sort((a, b) => a.localeCompare(b)).join("|");
-    if (now.enabled === input.enabled && !brandsChanged) return { changed: false };
-    await tx.insert(appAccessChanges).values({ tenantId: user.tenantId, customerId, enabled: input.enabled, brands, changedBy: user.userId, changedByName: user.name });
+    const tier = input.tier ?? now.tier;
+    const tierChanged = tier !== now.tier;
+    if (tierChanged && !input.enabled) throw conflict("Switch the shop on for the app first, then make it Elite or Standard.");
+    if (now.enabled === input.enabled && !brandsChanged && !tierChanged) return { changed: false };
+    await tx.insert(appAccessChanges).values({ tenantId: user.tenantId, customerId, enabled: input.enabled, brands, tier, changedBy: user.userId, changedByName: user.name });
     if (now.enabled !== input.enabled) await audit(tx, user, "drop.switch", customerId, { name: c.name, enabled: input.enabled });
     if (brandsChanged) await audit(tx, user, "drop.brands", customerId, { name: c.name, brands, main: app.brand });
+    if (tierChanged) await audit(tx, user, "drop.tier", customerId, { name: c.name, tier });
     if (!input.enabled) await endSessions(tx, user.tenantId, customerId, "switched_off");
     return { changed: true };
   });
@@ -221,6 +236,7 @@ export interface DropShopView {
   place: string;
   phones: number;
   brands: string[];
+  tier: "standard" | "elite";
   last_login: string | null;
 }
 
@@ -229,9 +245,9 @@ export async function dropShops(user: OcUser) {
   requireAccess(user, "drop_shops");
   const app = dropAppOfPlant(user.tenantId);
   return withTenant(user.tenantId, async (tx) => {
-    const r = await tx.execute<{ id: string; name: string; place: string; brands: string[]; extras: number; last_login: Date | string | null; used_week: boolean }>(sql`
+    const r = await tx.execute<{ id: string; name: string; place: string; brands: string[]; tier: "standard" | "elite"; extras: number; last_login: Date | string | null; used_week: boolean }>(sql`
       with access as (
-        select distinct on (customer_id) customer_id, enabled, brands
+        select distinct on (customer_id) customer_id, enabled, brands, tier
           from order_capture.app_access_changes where tenant_id = ${user.tenantId}
          order by customer_id, created_at desc, id desc
       ), extras as (
@@ -243,7 +259,7 @@ export async function dropShops(user: OcUser) {
         select customer_id, max(created_at) as last_login, bool_or(last_seen_at > now() - interval '7 days') as used_week
           from order_capture.app_sessions where tenant_id = ${user.tenantId} group by customer_id
       )
-      select c.id, c.name, c.place, a.brands, coalesce(e.n, 0) as extras, l.last_login, coalesce(l.used_week, false) as used_week
+      select c.id, c.name, c.place, a.brands, a.tier, coalesce(e.n, 0) as extras, l.last_login, coalesce(l.used_week, false) as used_week
         from access a join order_capture.customers c on c.tenant_id = ${user.tenantId} and c.id = a.customer_id
         left join extras e on e.customer_id = c.id
         left join logins l on l.customer_id = c.id
@@ -255,12 +271,13 @@ export async function dropShops(user: OcUser) {
       place: x.place,
       phones: 1 + Number(x.extras),
       brands: [app?.brand ?? "", ...x.brands].filter(Boolean),
+      tier: x.tier,
       last_login: x.last_login ? new Date(x.last_login).toISOString() : null,
     }));
     return {
       set_up: app !== null,
       shops,
-      counts: { on: shops.length, logged_in: shops.filter((s) => s.last_login).length, used_week: r.rows.filter((x) => x.used_week).length },
+      counts: { on: shops.length, elite: shops.filter((s) => s.tier === "elite").length, logged_in: shops.filter((s) => s.last_login).length, used_week: r.rows.filter((x) => x.used_week).length },
     };
   });
 }

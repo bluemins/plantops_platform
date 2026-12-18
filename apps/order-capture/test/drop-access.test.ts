@@ -169,8 +169,8 @@ describe("Drop shops list", () => {
     await setDrop(p.owner, p.other.id, SetDropInput.parse({ enabled: true }));
     await setDrop(p.owner, p.other.id, SetDropInput.parse({ enabled: false }));
     const list = await dropShops(p.support);
-    expect(list.counts).toEqual({ on: 1, logged_in: 0, used_week: 0 });
-    expect(list.shops).toEqual([{ id: p.shop.id, name: "Shree Stores", place: "Bijepur", phones: 2, brands: ["Bluemins", "Mr.Charge"], last_login: null }]);
+    expect(list.counts).toEqual({ on: 1, elite: 0, logged_in: 0, used_week: 0 });
+    expect(list.shops).toEqual([{ id: p.shop.id, name: "Shree Stores", place: "Bijepur", phones: 2, brands: ["Bluemins", "Mr.Charge"], tier: "standard", last_login: null }]);
   });
 });
 

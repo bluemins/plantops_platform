@@ -487,6 +487,7 @@ export const customerBrandChanges = oc.table("customer_brand_changes", {
 });
 
 // ---------- Drop, the customer app (0012): switch + brands, extra phones, login codes, app sessions ----------
+export type Tier = "standard" | "elite";
 export type SessionEndReason = "logout" | "switched_off" | "phone_removed" | "customer_off";
 
 export const appAccessChanges = oc.table("app_access_changes", {
@@ -495,6 +496,8 @@ export const appAccessChanges = oc.table("app_access_changes", {
   customerId: uuid("customer_id").notNull(),
   enabled: boolean("enabled").notNull(),
   brands: text("brands").array().notNull().default([]),
+  /** Bluemins Connect C3 (0037): 'elite' shops see every delivery, payment and their statement, and earn no points */
+  tier: text("tier").$type<Tier>().notNull().default("standard"),
   changedBy: uuid("changed_by").notNull(),
   changedByName: text("changed_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
@@ -576,7 +579,7 @@ export const pointsRedemptions = oc.table("points_redemptions", {
 });
 
 // ---------- Drop polls (0014): the owner's polls, the shops' answers ----------
-export type PollReason = "counted" | "week_used" | "no_recent_order" | "points_off";
+export type PollReason = "counted" | "week_used" | "no_recent_order" | "points_off" | "elite";
 
 export const polls = oc.table("polls", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -610,8 +613,8 @@ export const pollAnswers = oc.table("poll_answers", {
 
 // ---------- Drop push (0015): shops' phones and the push outbox ----------
 export type DeviceRemoveReason = "logout" | "session_ended" | "unregistered" | "replaced";
-export type PushKind = "order_received" | "order_delivered" | "new_poll" | "free_box" | "points_ending";
-export type PushTab = "home" | "points" | "polls";
+export type PushKind = "order_received" | "order_delivered" | "new_poll" | "free_box" | "points_ending" | "payment_received";
+export type PushTab = "home" | "points" | "polls" | "payments";
 
 export const appDevices = oc.table("app_devices", {
   id: uuid("id").primaryKey().defaultRandom(),

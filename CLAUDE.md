@@ -2835,3 +2835,15 @@ ordering, C9 20 L). Website: home page says "Bluemins Connect app", new page `bl
 screens show the app's name from `DROP_APPS` (`name`, default "<brand> Connect"); shared texts say "customer app". No
 migration; SSO token unchanged. Points start date 1 Jan 2027 set by the owner.
 
+
+### 2026-12-18 — Bluemins Connect C3: Elite customers, Sales side (v0.112.0) — built, not deployed
+Owner 2026-12-18 (mock-up https://claude.ai/artifact/UNeh2Tm9B8rWBhWU7ReAH3 OK'd, "keep the due in the push"). Owner marks a
+Connect shop **Standard / ★ Elite** on its Connect card (only while switched on; audited `drop.tier`); Connect shops gets
+a tag, count and filter. Elite shops get, through new Elite-only customer API routes (403 for Standard, checked every
+request): every delivery (12 months, bill and what is due), every payment (bills paid, never the reference), the statement
+(= Sales' Statement), Home tiles (owes in all, last delivery, last payment), and a push for each payment with the amount
+and what they still owe. **No points while Elite** (purchase and poll points; leftover points stay until they end). Sales
+migration `0037_elite.sql` (shown to the owner: `app_access_changes.tier`, poll reason 'elite', push kind
+`payment_received` + tab `payments`; grants unchanged). Platform and SSO token unchanged. Tests: Sales 1,903 (+10
+`test/drop-elite.test.ts`). Notes: `apps/order-capture/NOTES.md`; plan `docs/CONNECT_VERSION_PLAN.md` C3. **Deploy:**
+migration `0037`, then `order-capture`; then app 0.6 (Elite screens), privacy page, Play listing.
