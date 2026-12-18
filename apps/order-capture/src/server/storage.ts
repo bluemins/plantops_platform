@@ -35,7 +35,9 @@ export async function storageUsedBytes(tx: OcTx, tenantId: string): Promise<numb
   const [q] = await tx.select({ n: sql<number>`coalesce(sum(${o.sizeBytes}), 0)::bigint` }).from(o).where(eq(o.tenantId, tenantId));
   const [w] = await tx.select({ n: sql<number>`coalesce(sum(${k.sizeBytes}), 0)::bigint` }).from(k).where(eq(k.tenantId, tenantId));
   const [v] = await tx.select({ n: sql<number>`coalesce(sum(${g.sizeBytes}), 0)::bigint` }).from(g).where(eq(g.tenantId, tenantId));
-  return Number(r?.n ?? 0) + Number(q?.n ?? 0) + Number(w?.n ?? 0) + Number(v?.n ?? 0);
+  const d = schema.returnRequestFiles;
+  const [x] = await tx.select({ n: sql<number>`coalesce(sum(${d.sizeBytes}), 0)::bigint` }).from(d).where(eq(d.tenantId, tenantId));
+  return Number(r?.n ?? 0) + Number(q?.n ?? 0) + Number(w?.n ?? 0) + Number(v?.n ?? 0) + Number(x?.n ?? 0);
 }
 
 /** One upload per plant at a time while the limit is checked. */

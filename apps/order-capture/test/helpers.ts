@@ -143,6 +143,16 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
   const session = await one(`insert into order_capture.app_sessions (tenant_id, customer_id, phone, token_sha256, expires_at) values ('${tenantId}', '${customer}', '${phone}', encode(sha256(gen_random_uuid()::text::bytea), 'hex'), now() + interval '90 days') returning id`);
   const device = await one(`insert into order_capture.app_devices (tenant_id, session_id, fcm_token) values ('${tenantId}', '${session}', 'fcm-' || encode(sha256(gen_random_uuid()::text::bytea), 'hex')) returning id`);
   const push = await one(`insert into order_capture.app_push_outbox (tenant_id, device_id, kind, dedupe_key, title, body, tab) values ('${tenantId}', '${device}', 'order_received', 'order:${order}:received', 'Order received', '1L × 20 box', 'home') returning id`);
+  // Connect 0.8 + 0.9 (0039): a damaged-box request with a photo, replaced on the order; a scheme; a sign-up, its profile and check
+  const ret = await one(`insert into order_capture.return_requests (tenant_id, ref_no, customer_id, order_id, sku_id, product_name, unit, boxes, reason, session_id)
+    values ('${tenantId}', ${refNo}, '${customer}', '${order}', '${sku1l}', '1L', 'box', 1, 'leaking', '${session}') returning id`);
+  await asApp(tenantId, `insert into order_capture.return_request_files (tenant_id, request_id, storage_key, content_type, size_bytes, sha256) values ('${tenantId}', '${ret}', 'rk/${randomUUID()}', 'image/jpeg', 100, repeat('b', 64))`);
+  await asApp(tenantId, `insert into order_capture.return_decisions (tenant_id, request_id, kind, boxes, by_user, by_name) values ('${tenantId}', '${ret}', 'replace', 1, '${who}', 'Sujata')`);
+  await asApp(tenantId, `insert into order_capture.return_replacements (tenant_id, request_id, order_id, version) values ('${tenantId}', '${ret}', '${order}', 1)`);
+  await asApp(tenantId, `insert into order_capture.schemes (tenant_id, sku_id, every_qty, free_qty, starts_on, ends_on, created_by, created_by_name) values ('${tenantId}', '${sku1l}', 12, 1, '2026-12-01', '2026-12-31', '${who}', 'Sujata')`);
+  await asApp(tenantId, `insert into order_capture.app_signups (tenant_id, customer_id) values ('${tenantId}', '${customer}')`);
+  await asApp(tenantId, `insert into order_capture.app_profiles (tenant_id, customer_id, session_id, business_type, shop_name, contact_name, place) values ('${tenantId}', '${customer}', '${session}', 'hotel', 'Hotel Sai', 'Ramesh', 'Barpali')`);
+  await asApp(tenantId, `insert into order_capture.app_signup_checks (tenant_id, customer_id, kind, by_user, by_name) values ('${tenantId}', '${customer}', 'accepted', '${who}', 'Sujata')`);
   // Drop points (0013): a settings row and a free box asked, on the order
   await asApp(tenantId, `insert into order_capture.points_settings (tenant_id, effective_from, start_date, rewards, changed_by, changed_by_name)
     values ('${tenantId}', '2026-11-01', '2026-11-01', '[{"sku_id": "${sku1l}", "label": "1ltr", "points": 800}]', '${who}', 'Sujata')`);
@@ -231,12 +241,12 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
 
 /** The tables in the order_capture schema (the guard tests compare against this list). */
 export const TABLES = [
-  "app_access_changes", "app_devices", "app_login_codes", "app_phone_changes", "app_push_outbox", "app_sessions",
+  "app_access_changes", "app_devices", "app_login_codes", "app_phone_changes", "app_profiles", "app_push_outbox", "app_sessions", "app_signup_checks", "app_signups",
   "attendance_sends", "audit_log", "bank_accounts", "bank_balance_files", "bank_balances", "bill_adjustments", "bill_edits", "bill_lines", "bill_settings", "bills", "books_settings", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
   "expense_categories", "gst_filed_months", "ignored_number_changes", "invoice_format_settings", "invoice_series", "invoice_signatures", "jar_customers", "jar_imports", "jar_month_lines", "lead_events", "morning_report_marks", "morning_reports", "notification_outbox", "opening_stock", "order_events", "order_lines", "orders", "other_expense_files", "other_expenses", "payment_allocations",
   "payment_promises", "payments", "places", "points_redemptions", "points_settings", "poll_answers", "polls", "product_rates",
   "purchase_bill_files", "purchase_bill_lines", "purchase_bills", "purchase_imports", "purchase_items",
-  "reminder_groups", "repeat_expenses", "staff_cash_spends", "stock_prices", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "whatsapp_leads", "zoho_contacts", "zoho_imports",
+  "reminder_groups", "repeat_expenses", "return_decisions", "return_replacements", "return_request_files", "return_requests", "schemes", "staff_cash_spends", "stock_prices", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "whatsapp_leads", "zoho_contacts", "zoho_imports",
 ];
 
 /**

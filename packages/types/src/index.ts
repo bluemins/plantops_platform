@@ -533,6 +533,8 @@ export const NOTIFICATION_KINDS: Record<
   "order_capture.feedback_low": { module: "order_capture", label: "Unhappy customer on WhatsApp" },
   "order_capture.handoff": { module: "order_capture", label: "WhatsApp customer asks for a person" },
   "order_capture.lead": { module: "order_capture", label: "WhatsApp lead (not an order yet)" },
+  "order_capture.return_request": { module: "order_capture", label: "Damaged boxes reported in the customer app" },
+  "order_capture.app_signup": { module: "order_capture", label: "New shop signed up in the customer app" },
   "order_capture.reminder_failed": { module: "order_capture", label: "WhatsApp reminders stopped (Twilio refused)" },
   "order_capture.call": { module: "order_capture", label: "Customer called", roles: ["delivery_staff"], noOwners: true },
   "order_capture.payment": { module: "order_capture", label: "Payment received", bellOnly: true },

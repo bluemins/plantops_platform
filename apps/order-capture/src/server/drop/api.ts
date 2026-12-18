@@ -8,6 +8,14 @@ import { dropApp, type DropApp } from "./config";
 
 export type DropCode =
   | "bad_request"
+  | "bad_input"
+  | "not_found"
+  | "too_late"
+  | "already_sent"
+  | "too_many"
+  | "storage_full"
+  | "new_shop_off"
+  | "already_customer"
   | "bad_phone"
   | "unknown_app"
   | "wrong_code"

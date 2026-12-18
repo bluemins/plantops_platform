@@ -2857,3 +2857,16 @@ time; saved by `saveOrder` like a staff order (one pending order per shop, same 
 Store's public documents through Sales, `documents_url` in `DROP_APPS`). Sales migration `0038_app_orders.sql` (three
 columns on orders). Platform and SSO token unchanged. Tests: Sales 1,916, app 32. Notes: `apps/order-capture/NOTES.md`.
 **Deploy:** migration `0038`, then `order-capture`, then the app bundle (internal testing → owner's phone → Production).
+
+### 2026-12-18 — Bluemins Connect 0.8 + 0.9: schemes, damaged boxes, new shops (v0.114.0, app 0.9.0) — built, not deployed
+Owner 2026-12-18 ("0.8 and 0.9 together, deploy all together, app and backend"; mock-up
+https://claude.ai/artifact/TbCyDxMN2PwiW8GuoTLr6R; plan `docs/CONNECT_VERSION_PLAN.md` "0.8 + 0.9" with each decision and
+why). **Schemes** (Rates → Schemes, owner): "every 12 boxes, 1 free" per product, added automatically on app orders of
+Standard shops (owner overruled "show only"). **Damaged boxes** (Elite): report from a delivery within 7 days with photos;
+Sales → Damaged boxes, one tap replaces them free on the pending or next order, or turn down with a reason. **New shops**
+(owner: one login screen, server checks new or existing; onboarding simplified into the Shop profile): a number that is no
+customer gets the same WhatsApp code and is a customer at once (Standard), fills its profile when it likes, and its
+first delivery waits for staff's "Accepted after call". Off until `new_shops` in `DROP_APPS`. Sales migration
+`0039_returns_schemes_signups.sql` (**ask the owner**). Two platform kinds; SSO token unchanged. Tests: Sales 1,967, app
+37. **Deploy (with 0.7):** migrations `0038` + `0039`, `order-capture`, platform, app 0.9.0; privacy page + Play Data
+safety first.

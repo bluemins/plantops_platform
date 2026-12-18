@@ -76,6 +76,7 @@ export function OrderCards({ orders, tickable, plainPhones, palette, route = fal
                       {o.customer}
                     </a>
                     {o.from_app && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800">Connect</span>}
+                    {o.new_shop && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">New shop: call first</span>}
                     {o.brands.map((b) => (
                       <BrandTag key={b} brand={b} palette={palette} />
                     ))}

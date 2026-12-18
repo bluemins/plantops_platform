@@ -11,7 +11,9 @@ import { applyBrand } from "./theme";
 import { t } from "./text/en";
 import { Login } from "./screens/Login";
 import { HomeScreen, type Leftover } from "./screens/Home";
-import { DeliveriesScreen } from "./screens/Deliveries";
+import { DeliveriesScreen, type Delivery } from "./screens/Deliveries";
+import { ProfileScreen } from "./screens/Profile";
+import { ReturnScreen } from "./screens/Return";
 import { PaymentsScreen } from "./screens/Payments";
 import { StatementScreen } from "./screens/Statement";
 import { PointsScreen } from "./screens/Points";
@@ -23,7 +25,7 @@ import { CertificatesScreen } from "./screens/Certificates";
  * Standard: Home, Points, Polls. Elite (C3, 0.7): Home, Deliveries, Ledger (id "payments"), Certificates, Polls; Statement
  * and leftover Points are opened from them. The Order screen (0.7, both) is opened from Home.
  */
-type Tab = "home" | "points" | "polls" | "deliveries" | "payments" | "statement" | "certificates" | "order";
+type Tab = "home" | "points" | "polls" | "deliveries" | "payments" | "statement" | "certificates" | "order" | "profile" | "return";
 
 export default function App() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
@@ -35,6 +37,7 @@ export default function App() {
   const [tier, setTier] = useState<Tier>("standard");
   const [leftover, setLeftover] = useState<Leftover>(null);
   const [again, setAgain] = useState(false);
+  const [reporting, setReporting] = useState<Delivery | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -100,9 +103,11 @@ export default function App() {
         <div className="h-full overflow-y-auto">
           <Login
             look={look}
-            onIn={async (tk) => {
+            onIn={async (tk, newShop) => {
               await saveToken(tk);
               setToken(tk);
+              // 0.9: a new shop is in at once; its profile is asked first (it can say Later)
+              setTab(newShop ? "profile" : "home");
             }}
           />
         </div>
@@ -124,7 +129,7 @@ export default function App() {
           { id: "polls", label: t.tabs.polls, Icon: MessageCircleQuestion },
         ];
   // a Standard shop never sees the Elite screens (the server refuses them too)
-  const shown: Tab = tier !== "elite" && (tab === "deliveries" || tab === "payments" || tab === "statement" || tab === "certificates") ? "home" : tab;
+  const shown: Tab = (tier !== "elite" && (tab === "deliveries" || tab === "payments" || tab === "statement" || tab === "certificates" || tab === "return")) || (tab === "return" && !reporting) ? "home" : tab;
   const nav = { deliveries: () => setTab("deliveries"), payments: () => setTab("payments"), statement: () => setTab("statement") };
   const goOrder = (a: boolean) => {
     setAgain(a);
@@ -152,10 +157,12 @@ export default function App() {
         </header>
 
         <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-          {shown === "home" && <HomeScreen key={`h${refresh}${tier}`} token={token} onEnded={ended} goPoints={() => setTab("points")} nav={nav} leftover={leftover} goOrder={goOrder} />}
+          {shown === "home" && <HomeScreen key={`h${refresh}${tier}`} token={token} onEnded={ended} goPoints={() => setTab("points")} nav={nav} leftover={leftover} goOrder={goOrder} goProfile={() => setTab("profile")} />}
           {shown === "points" && <PointsScreen key={`p${refresh}`} token={token} onEnded={ended} />}
           {shown === "polls" && <PollsScreen key={`q${refresh}`} token={token} onEnded={ended} />}
-          {shown === "deliveries" && <DeliveriesScreen key={`d${refresh}`} token={token} onEnded={ended} />}
+          {shown === "deliveries" && <DeliveriesScreen key={`d${refresh}`} token={token} onEnded={ended} report={(d) => (setReporting(d), setTab("return"))} />}
+          {shown === "return" && reporting && <ReturnScreen key={`r${refresh}`} token={token} onEnded={ended} delivery={reporting} back={() => (setReporting(null), setTab("deliveries"))} />}
+          {shown === "profile" && <ProfileScreen key={`f${refresh}`} token={token} onEnded={ended} back={() => setTab("home")} />}
           {shown === "payments" && <PaymentsScreen key={`y${refresh}`} token={token} onEnded={ended} goStatement={nav.statement} />}
           {shown === "certificates" && <CertificatesScreen key={`c${refresh}`} token={token} onEnded={ended} />}
           {shown === "order" && <OrderScreen key={`o${refresh}${again}`} token={token} onEnded={ended} back={() => setTab("home")} again={again} support={look?.support ?? null} />}

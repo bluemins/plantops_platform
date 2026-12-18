@@ -38,6 +38,10 @@ export type Home = {
   points: { balance: number; next: { label: string; missing: number } | null } | null;
   /** C3: "standard" | "elite" (missing from an older Sales = standard) */
   tier?: Tier;
+  /** 0.8: schemes running today on the shop's products (Standard; Elite: none) */
+  schemes?: AppScheme[];
+  /** 0.9: signed up in the app; staff will call before the first delivery */
+  new_shop?: boolean;
   /** Elite only: what the shop owes in all (< 0 = advance), the last delivery and payment */
   elite?: { balance: number; last_delivery: { date: string; text: string } | null; last_payment: { date: string; number: string; amount: number } | null } | null;
 };
@@ -46,7 +50,16 @@ export type Session = { shop: { name: string }; phone: string; brands: string[];
 export type PayState = "paid" | "part_paid" | "not_paid";
 export type Deliveries = {
   since: string;
-  deliveries: { date: string; time: string; lines: HomeLine[]; bill: { number: string; total: number; due: number; state: PayState; due_date: string | null } | null }[];
+  deliveries: {
+    /** 0.8: the order's number, can_report (within 7 days), what was reported */
+    ref?: string;
+    date: string;
+    time: string;
+    lines: (HomeLine & { sku_id?: string | null })[];
+    bill: { number: string; total: number; due: number; state: PayState; due_date: string | null } | null;
+    can_report?: boolean;
+    returns?: ShopReturn[];
+  }[];
 };
 export type Payments = {
   since: string;
@@ -84,7 +97,7 @@ export type Polls = {
 
 // ---------- 0.7: ordering from the app, Elite certificates ----------
 export type WantedHalf = "morning" | "afternoon" | "any";
-export type OrderLine = { product: string; size: string; unit: string; qty: number };
+export type OrderLine = { product: string; size: string; unit: string; qty: number; free?: number };
 export type OrderForm = {
   products: { sku_id: string; name: string; size: string; pack: string; unit: string; brand: string }[];
   /** "Order again": boxes per product (sku id) of the last delivered order */
@@ -94,6 +107,8 @@ export type OrderForm = {
   max_qty: number;
   cutoff: string;
   pending: { ref: string; wanted_date: string | null; wanted_half: WantedHalf | null; lines: OrderLine[] } | null;
+  /** 0.8 */
+  schemes?: AppScheme[];
 };
 export type OrderSent = { created: boolean; ref: string; wanted_date: string; wanted_half: WantedHalf; lines: OrderLine[] };
 export type Certificates = {
@@ -109,3 +124,26 @@ export type Certificates = {
     file: { url: string; type: "pdf" | "image" } | null;
   }[];
 };
+
+// ---------- 0.8 + 0.9: schemes, damaged boxes, Shop profile ----------
+export type AppScheme = { sku_id: string; product: string; every: number; free: number; ends_on: string };
+export type ReturnState = "waiting" | "to_replace" | "replaced" | "declined";
+export type ShopReturn = { ref: string; sku_id: string; product: string; boxes: number; state: ReturnState; text: string | null };
+export type ReturnReason = "leaking" | "broken" | "seal" | "dirty" | "other";
+export type ReturnSent = { id: string; ref: string; product: string; boxes: number; order: string };
+export const BUSINESS_TYPES = ["hotel", "restaurant", "banquet", "catering", "shop", "canteen", "other"] as const;
+export type BusinessType = (typeof BUSINESS_TYPES)[number];
+export type Profile = { business_type: BusinessType | null; shop_name: string; contact_name: string; place: string; landmark: string; saved: boolean };
+
+/** One photo as the raw body (already shrunk on the phone). */
+export async function uploadPhoto(path: string, token: string, blob: Blob): Promise<ApiResult<{ ok: true }>> {
+  let res: Response;
+  try {
+    res = await fetch(`${API}${path}`, { method: "POST", headers: { "x-drop-app": APP_ID, "content-type": blob.type || "image/jpeg", authorization: `Bearer ${token}` }, body: blob });
+  } catch {
+    return { ok: false, status: 0, code: "offline", message: "" };
+  }
+  const json = (await res.json().catch(() => null)) as { error?: { code: string; message: string } } | null;
+  if (res.ok) return { ok: true, data: { ok: true } };
+  return { ok: false, status: res.status, code: json?.error?.code ?? "unavailable", message: json?.error?.message ?? "" };
+}

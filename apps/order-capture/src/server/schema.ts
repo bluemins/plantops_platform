@@ -55,7 +55,7 @@ export const customers = oc.table("customers", {
 
 export const GST_TREATMENTS = ["registered", "unregistered", "consumer"] as const;
 export type GstTreatment = (typeof GST_TREATMENTS)[number];
-export const CUSTOMER_TYPES = ["shop", "household", "office", "institution", "individual"] as const;
+export const CUSTOMER_TYPES = ["shop", "household", "office", "institution", "individual", "hotel", "restaurant", "banquet", "catering", "canteen", "other"] as const;
 export type CustomerType = (typeof CUSTOMER_TYPES)[number];
 
 /** Comments on a customer (migration 0010): owner writes, never changed. */
@@ -525,7 +525,9 @@ export const appPhoneChanges = oc.table("app_phone_changes", {
 export const appLoginCodes = oc.table("app_login_codes", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: uuid("tenant_id").notNull(),
-  customerId: uuid("customer_id").notNull(),
+  /** null for a new shop's sign-up code (migration 0039, for_signup) */
+  customerId: uuid("customer_id"),
+  forSignup: boolean("for_signup").notNull().default(false),
   phone: text("phone").notNull(),
   codeHmac: text("code_hmac").notNull(),
   expiresAt: ts("expires_at").notNull(),
@@ -621,8 +623,8 @@ export const pollAnswers = oc.table("poll_answers", {
 
 // ---------- Drop push (0015): shops' phones and the push outbox ----------
 export type DeviceRemoveReason = "logout" | "session_ended" | "unregistered" | "replaced";
-export type PushKind = "order_received" | "order_delivered" | "new_poll" | "free_box" | "points_ending" | "payment_received";
-export type PushTab = "home" | "points" | "polls" | "payments";
+export type PushKind = "order_received" | "order_delivered" | "new_poll" | "free_box" | "points_ending" | "payment_received" | "return_decided";
+export type PushTab = "home" | "points" | "polls" | "payments" | "deliveries";
 
 export const appDevices = oc.table("app_devices", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -1284,6 +1286,108 @@ export const leadEvents = oc.table("lead_events", {
   orderId: uuid("order_id"),
   reason: text("reason").$type<LeadNotReason>(),
   text: text("text"),
+  byUser: uuid("by_user").notNull(),
+  byName: text("by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+// ---------- Bluemins Connect 0.8 + 0.9 (0039): damaged-box returns, schemes, new shops ----------
+export const RETURN_REASONS = ["leaking", "broken", "seal", "dirty", "other"] as const;
+export type ReturnReason = (typeof RETURN_REASONS)[number];
+
+export const returnRequests = oc.table("return_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  refNo: integer("ref_no").notNull(),
+  customerId: uuid("customer_id").notNull(),
+  orderId: uuid("order_id").notNull(),
+  skuId: uuid("sku_id").notNull(),
+  productName: text("product_name").notNull(),
+  unit: text("unit").notNull(),
+  boxes: integer("boxes").notNull(),
+  reason: text("reason").$type<ReturnReason>().notNull(),
+  note: text("note"),
+  sessionId: uuid("session_id").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const returnRequestFiles = oc.table("return_request_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  requestId: uuid("request_id").notNull(),
+  storageKey: text("storage_key").notNull(),
+  contentType: text("content_type").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  sha256: text("sha256").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const returnDecisions = oc.table("return_decisions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  requestId: uuid("request_id").notNull(),
+  kind: text("kind").$type<"replace" | "decline">().notNull(),
+  boxes: integer("boxes"),
+  reason: text("reason"),
+  byUser: uuid("by_user").notNull(),
+  byName: text("by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const returnReplacements = oc.table("return_replacements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  requestId: uuid("request_id").notNull(),
+  orderId: uuid("order_id").notNull(),
+  version: integer("version").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const schemes = oc.table("schemes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  skuId: uuid("sku_id").notNull(),
+  everyQty: integer("every_qty").notNull(),
+  freeQty: integer("free_qty").notNull(),
+  startsOn: date("starts_on").notNull(),
+  endsOn: date("ends_on").notNull(),
+  createdBy: uuid("created_by").notNull(),
+  createdByName: text("created_by_name").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+  endedAt: ts("ended_at"),
+  endedByName: text("ended_by_name"),
+});
+
+export const BUSINESS_TYPES = ["hotel", "restaurant", "banquet", "catering", "shop", "canteen", "other"] as const;
+export type BusinessType = (typeof BUSINESS_TYPES)[number];
+
+export const appSignups = oc.table("app_signups", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  customerId: uuid("customer_id").notNull(),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+/** The shop's own profile from the app; every save a row (0039). */
+export const appProfiles = oc.table("app_profiles", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  customerId: uuid("customer_id").notNull(),
+  sessionId: uuid("session_id").notNull(),
+  businessType: text("business_type").$type<BusinessType>().notNull(),
+  shopName: text("shop_name").notNull(),
+  contactName: text("contact_name").notNull(),
+  place: text("place").notNull(),
+  landmark: text("landmark"),
+  createdAt: ts("created_at").notNull().defaultNow(),
+});
+
+export const appSignupChecks = oc.table("app_signup_checks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  customerId: uuid("customer_id").notNull(),
+  kind: text("kind").$type<"accepted" | "rejected">().notNull(),
+  reason: text("reason"),
   byUser: uuid("by_user").notNull(),
   byName: text("by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),

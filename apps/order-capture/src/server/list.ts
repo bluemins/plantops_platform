@@ -6,6 +6,7 @@
 //   * search: "O-0042" / "42" = a reference, 3+ digits = part of the phone, otherwise name or place (any case)
 //   * brand tags: per product, the owner's (Rates) or guessed from the name; ?brand= shows orders with that brand
 //   * the CSV: one row per line of each order's CURRENT version; formulas neutralised; audited
+import { uncheckedSignups } from "./drop/signup";
 import { wantedText } from "@/lib/wanted";
 import { and, asc, desc, eq, ilike, inArray, like, or, sql, type SQL } from "drizzle-orm";
 import { csv, csvTime } from "@plantops/module-kit/csv";
@@ -67,6 +68,8 @@ export interface ListRow {
   batch_no?: string | null;
   /** sent from Bluemins Connect (migration 0038) */
   from_app: boolean;
+  /** 0.9: a new shop from the customer app whose call is still to make */
+  new_shop?: true;
   /** the day the shop asked for in the app, "Sat 19 Dec, morning"; null otherwise */
   wanted: string | null;
   /** pending only: "Today", "1 day", "3 days" and amber from 2 days */
@@ -145,6 +148,7 @@ export async function listOrders(user: OcUser, f: ListFilters = {}, now = Date.n
       : [];
     const rewards = await rewardsOnOrders(tx, user.tenantId, shown.map((o) => o.id));
     const shops = await latestLocations(tx, user.tenantId, shown.map((o) => o.customerId));
+    const newShops = await uncheckedSignups(tx, user.tenantId, [...new Set(shown.map((o) => o.customerId).filter((x): x is string => !!x))]);
     // delivered orders whose bill (not cancelled) is fully paid: "Closed"
     const closedIds = new Set<string>();
     if (amounts && tab === "delivered" && shown.length) {
@@ -179,6 +183,7 @@ export async function listOrders(user: OcUser, f: ListFilters = {}, now = Date.n
         age: o.status === "pending" ? ageOf(o.createdAt, now) : null,
         batch_no: o.batchNo,
         from_app: o.fromApp,
+        ...(o.customerId && newShops.has(o.customerId) ? { new_shop: true as const } : {}),
         wanted: wantedText(o.wantedDate, o.wantedHalf),
         ...(closedIds.has(o.id) ? { closed: true } : {}),
       };

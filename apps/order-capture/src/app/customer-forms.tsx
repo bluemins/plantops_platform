@@ -192,7 +192,7 @@ export interface EditValues {
 }
 type Key = keyof EditValues;
 
-const TYPES = [["", "—"], ["shop", "Shop"], ["household", "Household"], ["office", "Office"], ["institution", "Institution"], ["individual", "Individual"]] as const;
+const TYPES = [["", "—"], ["shop", "Shop"], ["household", "Household"], ["office", "Office"], ["institution", "Institution"], ["individual", "Individual"], ["hotel", "Hotel"], ["restaurant", "Restaurant"], ["banquet", "Banquet hall"], ["catering", "Catering"], ["canteen", "Canteen"], ["other", "Other"]] as const;
 const TREATMENTS = [["", "—"], ["registered", "Registered business (has GSTIN)"], ["unregistered", "Unregistered business"], ["consumer", "Consumer"]] as const;
 
 /** `gst` = may change the GST details and payment terms (the owner); Marketing staff edit the rest, the mobile included. */

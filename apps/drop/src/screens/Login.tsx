@@ -7,7 +7,8 @@ import { solid } from "../ui";
 import { t } from "../text/en";
 
 /** Phone → WhatsApp code → logged in (docs/CUSTOMER_APP_PHASE_PLAN.md "Login"). The same answer for every number. */
-export function Login({ look, onIn }: { look: Look | null; onIn: (token: string) => void }) {
+/** `newShop`: the number wasn't a customer and is one now (0.9); the app opens the Shop profile first. */
+export function Login({ look, onIn }: { look: Look | null; onIn: (token: string, newShop: boolean) => void }) {
   const [stage, setStage] = useState<"phone" | "code">("phone");
   const [typed, setTyped] = useState("");
   const [code, setCode] = useState("");
@@ -38,10 +39,10 @@ export function Login({ look, onIn }: { look: Look | null; onIn: (token: string)
     if (c.length !== 6) return setError(t.login.wrong);
     setBusy(true);
     setError(undefined);
-    const r = await call<{ token: string }>("/api/app/v1/login/verify", { body: { phone, code: c } });
+    const r = await call<{ token: string; new_shop?: boolean }>("/api/app/v1/login/verify", { body: { phone, code: c } });
     setBusy(false);
     if (!r.ok) return setError(r.code === "offline" ? t.common.offlineText : r.code === "wrong_code" ? t.login.wrong : r.message || t.common.error);
-    onIn(r.data.token);
+    onIn(r.data.token, r.data.new_shop === true);
   }
 
   const field = "flex h-14 items-center gap-2.5 rounded-2xl border-2 bg-white px-4";

@@ -33,7 +33,25 @@ export function describeChange(action: string, details: Record<string, unknown>)
       return `Rates changed. ${parts.join("; ")}`;
     }
     case "customer.add":
-      return `Added customer ${show(details.name)}, ${show(details.place)} (${phone(details.phone)})${details.from === "call" ? " from a phone call" : ""}`;
+      return `Added customer ${show(details.name)}, ${show(details.place)} (${phone(details.phone)})${details.from === "call" ? " from a phone call" : ""}${details.from_app ? ": signed up in the customer app" : ""}`;
+    case "customer.app_profile":
+      return `Shop profile from the customer app: ${show(details.name)}, ${show(details.business)}, ${show(details.place)} (contact ${show(details.contact)})${details.filled ? "; filled in the customer" : ""}`;
+    case "signup.accept":
+      return `New shop from the customer app accepted after a call: ${show(details.name)}, ${show(details.place)}`;
+    case "signup.reject": {
+      const c = (details.cancelled ?? []) as string[];
+      return `Not a real shop: ${show(details.name)}, ${show(details.place)} switched off (${show(details.reason)})${c.length ? `; cancelled ${c.join(", ")}` : ""}`;
+    }
+    case "return.request":
+      return `Damaged boxes reported in the customer app: ${show(details.ref)}, ${show(details.name)}, ${`${show(details.boxes)} ${details.boxes === 1 ? "box" : "boxes"}`} of ${show(details.product)} from ${show(details.order)}`;
+    case "return.replace":
+      return `Damaged boxes ${show(details.ref)} (${show(details.name)}): ${show(details.boxes)} free ${details.order ? `added to ${show(details.order)}` : "on their next order"}`;
+    case "return.decline":
+      return `Damaged boxes ${show(details.ref)} (${show(details.name)}) turned down: ${show(details.reason)}`;
+    case "scheme.add":
+      return `Scheme added: ${show(details.product)}, every ${show(details.every)} get ${show(details.free)} free, ${show(details.from)} to ${show(details.till)}`;
+    case "scheme.end":
+      return `Scheme ended now: ${show(details.product)} (every ${show(details.every)} get ${show(details.free)} free)`;
     case "lead.order":
       return `WhatsApp lead ${show(details.ref)}: order ${show(details.order)} made from it`;
     case "lead.note":

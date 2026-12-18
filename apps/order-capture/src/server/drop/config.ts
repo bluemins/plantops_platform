@@ -7,6 +7,9 @@
 //     ask for tomorrow), "no_delivery_days" weekday numbers 0 = Sunday … 6 = Saturday the app never offers (default
 //     [0]). Optional "documents_url": Document Store's address (e.g. "https://docs.bluemins.life") for the Elite
 //     Certificates tab; empty = the tab says "not set up".
+//     Optional, new shops (0.9): "new_shops": true lets people who are not customers sign up in the app with a WhatsApp
+//     code ("I'm new to Bluemins") and get the Standard app at once (off unless set); "new_shops_per_day" caps the
+//     sign-up codes a day for the plant (default 30).
 //   * DROP_CODE_SECRET (≥ 32 characters) signs the login codes (only an HMAC is stored).
 //   * The login-code template is the plant's "login_content_sid" in TWILIO_WHATSAPP_SENDERS (thanks.ts).
 // A broken value switches the customer API off (logged, and listed by /health), never half on.
@@ -22,6 +25,8 @@ const AppEntry = z
     order_cutoff: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional(),
     no_delivery_days: z.array(z.number().int().min(0).max(6)).max(6).optional(),
     documents_url: z.url({ protocol: /^https?$/ }).optional(),
+    new_shops: z.boolean().optional(),
+    new_shops_per_day: z.number().int().min(1).max(500).optional(),
   })
   .strict();
 const Apps = z.record(z.string().regex(/^[a-z0-9-]{1,30}$/), AppEntry);
@@ -39,6 +44,10 @@ export interface DropApp {
   noDeliveryDays: number[];
   /** Document Store's address for the Elite Certificates tab, or null */
   documentsUrl: string | null;
+  /** 0.9: people who are not customers may sign up in the app ("I'm new"); off unless set */
+  newShops: boolean;
+  /** at most this many new-shop sign-up codes a day for the plant (default 30) */
+  newShopsPerDay: number;
 }
 
 export const SECRET_MIN = 32;
@@ -63,6 +72,8 @@ function read() {
       orderCutoff: e.order_cutoff ?? "16:00",
       noDeliveryDays: e.no_delivery_days ?? [0],
       documentsUrl: e.documents_url ? e.documents_url.replace(/\/+$/, "") : null,
+      newShops: e.new_shops ?? false,
+      newShopsPerDay: e.new_shops_per_day ?? 30,
     }));
   } catch (err) {
     problem = 'DROP_APPS is not valid (it must look like {"drop": {"tenant_id": "…", "brand": "…"}}), so the Drop app is off';

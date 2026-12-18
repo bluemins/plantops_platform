@@ -217,8 +217,8 @@ describe("Elite on the database and the routes", () => {
     expect(d.status).toBe(200);
     expect(d.body.deliveries).toHaveLength(1);
     expect(d.body.deliveries[0].lines).toEqual([
-      { product: b1.name, size: "1L", unit: "box", qty: 20, free: 2 },
-      { product: m1.name, size: "1L", unit: "box", qty: 5, free: 0 },
+      { product: b1.name, size: "1L", unit: "box", qty: 20, free: 2, sku_id: b1.id },
+      { product: m1.name, size: "1L", unit: "box", qty: 5, free: 0, sku_id: m1.id },
     ]);
     // ₹2,900 bill: ₹1,000 paid on the oldest bill (B for the order) → part paid
     expect(d.body.deliveries[0].bill).toMatchObject({ number: b1Bill.number, total: 290000, due: 190000, state: "part_paid" });

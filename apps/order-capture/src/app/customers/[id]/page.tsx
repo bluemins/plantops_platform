@@ -1,3 +1,9 @@
+import Link from "next/link";
+import { fmtDateTime } from "@plantops/module-kit/format";
+import { appNameOf } from "@/server/drop/config";
+import { signupView } from "@/server/drop/signup";
+import { listReturns } from "@/server/returns";
+import { SignupCheck } from "../../signup-check";
 import { notFound, redirect } from "next/navigation";
 import { can } from "@/server/access";
 import { kit } from "@/server/kit";
@@ -25,6 +31,11 @@ export default async function CustomerAccountPage({ params, searchParams }: { pa
   const tab = pickTab(one(sp.tab));
   const range = { from: one(sp.from) || undefined, to: one(sp.to) || undefined };
   const fy = /^\d{4}$/.test(one(sp.fy)) ? Number(one(sp.fy)) : undefined;
+  const overview = tab === "overview";
+  const [signup, returns] = await Promise.all([
+    overview && can(user, "drop_view") ? signupView(user, id).catch(() => null) : null,
+    overview && can(user, "returns_view") ? listReturns(user, { customerId: id }).catch(() => []) : [],
+  ]);
   const [plant, a, drop, brands] = await Promise.all([
     kit.branding(user.tenantId),
     orNotFound(account(user, { kind: "customer", id }, { ...range, fy })),
@@ -35,6 +46,33 @@ export default async function CustomerAccountPage({ params, searchParams }: { pa
     <div className="space-y-4 pb-8">
       <div className="print:hidden"><Header user={user} plant={plant} /></div>
       <div className="print:hidden"><BackLink href="/customers">← Customers</BackLink></div>
+      {signup && !signup.check && signup.at && <SignupCheck customerId={id} canCheck={can(user, "signup_check") && !user.isSupport} appName={appNameOf(user.tenantId)} />}
+      {signup?.profile && (
+        <section aria-label="Shop profile from the app" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm print:hidden">
+          <p className="font-semibold">Shop profile from {appNameOf(user.tenantId)}</p>
+          <p>
+            {signup.profile.shop_name} · {signup.profile.business} · {signup.profile.place}
+            {signup.profile.landmark ? ` · ${signup.profile.landmark}` : ""}
+          </p>
+          <p className="text-slate-600">
+            Contact: {signup.profile.contact_name} · saved {fmtDateTime(signup.profile.at)}
+            {signup.check ? ` · ${signup.check.kind === "accepted" ? "accepted after call" : "not a real shop"} by ${signup.check.by}` : ""}
+          </p>
+        </section>
+      )}
+      {returns.length > 0 && (
+        <section aria-label="Damaged boxes" className="rounded-2xl border border-slate-200 bg-white p-4 text-sm print:hidden">
+          <p className="font-semibold">Damaged boxes reported in the app</p>
+          <ul className="mt-1 space-y-1">
+            {returns.slice(0, 5).map((r) => (
+              <li key={r.id}>
+                {r.ref}: {r.boxes} {r.unit} of {r.product} from {r.order.ref} · {r.state === "waiting" ? "waiting" : r.state === "declined" ? "turned down" : r.state === "replaced" ? "replaced" : "replace on next order"}
+              </li>
+            ))}
+          </ul>
+          <Link href="/returns" className="mt-1 inline-block font-semibold text-(--brand)">All damaged boxes ›</Link>
+        </section>
+      )}
       <AccountView user={user} a={a} tab={tab} base={`/customers/${id}`} range={range} today={istToday()} show={{ bills: one(sp.bs), pays: one(sp.ps) }} plant={plant ? { name: plant.name, gstin: plant.gstin } : undefined} drop={drop} brands={brands} />
     </div>
   );

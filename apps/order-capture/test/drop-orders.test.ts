@@ -138,7 +138,7 @@ describe("ordering from the app", () => {
     const body = { request_key: k, lines: [{ sku_id: b1.id, quantity: 25 }, { sku_id: b500.id, quantity: 10 }], wanted_date: day, wanted_half: "morning", note: "back gate\ncall first" };
     const first = await send(p.app, c.token, body);
     expect(first.status).toBe(201);
-    expect(first.body).toEqual({ created: true, ref: expect.stringMatching(/^O-\d{4}$/), wanted_date: day, wanted_half: "morning", lines: [{ product: b1.name, size: "1L", unit: "box", qty: 25 }, { product: b500.name, size: "500ml", unit: "box", qty: 10 }] });
+    expect(first.body).toEqual({ created: true, ref: expect.stringMatching(/^O-\d{4}$/), wanted_date: day, wanted_half: "morning", lines: [{ product: b1.name, size: "1L", unit: "box", qty: 25, free: 0 }, { product: b500.name, size: "500ml", unit: "box", qty: 10, free: 0 }] });
     expect(first.text).not.toMatch(/rate|price|amount|total|₹/i);
 
     const { rows } = await asOwner<{ from_app: boolean; wanted_date: string; wanted_half: string; entered_by_name: string; order_note: string; total: string }>(
@@ -162,7 +162,7 @@ describe("ordering from the app", () => {
     expect(second.body.error.code).toBe("order_pending");
     expect(second.body.error.message).toContain(first.body.ref);
     const form = await get(formRoute, "order-form", p.app, c.token);
-    expect(form.body.pending).toEqual({ ref: first.body.ref, wanted_date: day, wanted_half: "morning", lines: [{ product: b1.name, size: "1L", unit: "box", qty: 25 }, { product: b500.name, size: "500ml", unit: "box", qty: 10 }] });
+    expect(form.body.pending).toEqual({ ref: first.body.ref, wanted_date: day, wanted_half: "morning", lines: [{ product: b1.name, size: "1L", unit: "box", qty: 25, free: 0 }, { product: b500.name, size: "500ml", unit: "box", qty: 10, free: 0 }] });
 
     // staff see it with the tag and the day; the CSV has both columns
     const list = await listOrders(p.owner);

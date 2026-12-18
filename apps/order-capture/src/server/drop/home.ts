@@ -20,6 +20,8 @@ import { homePoints } from "./points";
 import { linesText } from "./push";
 import { productMatcher } from "./products";
 import type { AppSession } from "./session";
+import { shopSchemes, type AppScheme } from "./orders";
+import { uncheckedSignups } from "./signup";
 
 const { billLines, orderLines, orders, zohoContacts } = schema;
 
@@ -39,6 +41,10 @@ export type Home = {
   news: null;
   /** Bluemins Connect C3 */
   tier: "standard" | "elite";
+  /** 0.8: schemes running today on the shop's brands (Standard; Elite: empty) */
+  schemes: AppScheme[];
+  /** 0.9: signed up in the app and staff haven't called yet (their first delivery waits for that call) */
+  new_shop: boolean;
   /** Elite only (null for Standard): what they owe in all (the statement's closing; < 0 = advance), last delivery, last payment */
   elite: {
     balance: number;
@@ -72,7 +78,13 @@ export async function home(s: AppSession, now = new Date()): Promise<Home> {
     // by then with no bill here was invoiced in Zoho (often not linked to it) and must not count twice
     const zUntil = await zohoUntil(tx, t);
     const points = await homePoints(tx, s, skus, today);
-    return { matcher, rows, L, dueOf, os, ol, bl, zohoUntil: zUntil, points };
+    const offered = skus.filter((k) => k.status === "active").flatMap((k) => {
+      const p = matcher.of({ sku_id: k.id, name: k.name });
+      return p && shown.has(brandKey(p.brand)) ? [{ sku: { id: k.id, name: p.name } }] : [];
+    });
+    const schemes = await shopSchemes(tx, s, offered, now);
+    const newShop = (await uncheckedSignups(tx, t, [s.customerId])).size > 0;
+    return { schemes, newShop, matcher, rows, L, dueOf, os, ol, bl, zohoUntil: zUntil, points };
   });
 
   const productOf = data.matcher.of;
@@ -143,6 +155,8 @@ export async function home(s: AppSession, now = new Date()): Promise<Home> {
     points: data.points,
     news: null,
     tier: s.tier,
+    schemes: data.schemes,
+    new_shop: data.newShop,
     elite: s.tier === "elite" ? eliteHome(data, productOf) : null,
   };
 }

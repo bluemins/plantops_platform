@@ -58,6 +58,8 @@ export function OrderView({ form, again, top, send }: { form: OrderForm; again: 
   const set = (id: string, n: number) => setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(form.max_qty, Math.floor(n) || 0)) }));
   const total = Object.values(qty).reduce((a, b) => a + b, 0);
   const brands = [...new Set(form.products.map((p) => p.brand))];
+  // 0.8: the server adds the free boxes; shown here as they will be counted (per product, per full step)
+  const schemeOf = new Map((form.schemes ?? []).map((x) => [x.sku_id, x]));
   const chip = (on: boolean) => `h-11 shrink-0 rounded-full px-4 text-sm font-bold ${on ? "bg-brand text-on-brand" : "bg-white text-ink shadow-sm"}`;
 
   const submit = async () => {
@@ -92,11 +94,19 @@ export function OrderView({ form, again, top, send }: { form: OrderForm; again: 
                 .filter((p) => p.brand === b)
                 .map((p) => {
                   const n = qty[p.sku_id] ?? 0;
+                  const sc = schemeOf.get(p.sku_id);
+                  const free = sc ? Math.floor(n / sc.every) * sc.free : 0;
                   return (
                     <div key={p.sku_id} className="flex items-center gap-2 border-b border-well py-2 last:border-0">
                       <span className="flex flex-1 flex-col">
                         <span className="text-[15px] font-semibold">{p.name}</span>
                         <span className="text-[13px] text-muted">{p.pack}</span>
+                        {sc && (
+                          <span className="text-[13px] font-bold text-good">
+                            {t.order.schemeHint(sc.every, sc.free)}
+                            {free > 0 ? ` · ${t.order.freeNow(free)}` : ""}
+                          </span>
+                        )}
                       </span>
                       <button type="button" aria-label={t.order.less(p.name)} disabled={n === 0} onClick={() => set(p.sku_id, n - 1)} className="flex h-11 w-11 items-center justify-center rounded-full bg-well disabled:opacity-40">
                         <Minus className="h-5 w-5" aria-hidden />
@@ -164,6 +174,7 @@ function Lines({ lines }: { lines: OrderSent["lines"] }) {
           <span className="font-semibold">{l.product}</span>
           <span className="font-display font-bold">
             {num(l.qty)} {l.unit}
+            {(l.free ?? 0) > 0 && <span className="ml-1.5 rounded-full bg-good-soft px-2 text-xs font-bold text-good">{t.home.free(l.free!)}</span>}
           </span>
         </li>
       ))}

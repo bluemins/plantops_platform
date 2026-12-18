@@ -22,6 +22,7 @@ import { kit } from "../kit";
 import { newOrderNotification } from "../notify";
 import { lastRates, pendingOrderOf, saveOrder, type OrderBy, type SavedOrder } from "../orders";
 import { activeProducts, effectiveRates } from "../rates";
+import { activeSchemes, schemeLines } from "../schemes";
 import { DropError, dropLimit } from "./api";
 import type { DropApp } from "./config";
 import { productMatcher } from "./products";
@@ -55,7 +56,7 @@ export function deliveryDays(app: Pick<DropApp, "orderCutoff" | "noDeliveryDays"
   return days;
 }
 
-type ShopLine = { product: string; size: string; unit: string; qty: number };
+type ShopLine = { product: string; size: string; unit: string; qty: number; free: number };
 
 /** The active products of the shop's brands, in the order of its brands, then by size. */
 async function offered(tx: OcTx, s: AppSession) {
@@ -71,14 +72,24 @@ async function offered(tx: OcTx, s: AppSession) {
     .map(({ p, brand }) => ({ sku: p, brand, unit: rates.get(p.id)!.unit, defaultRate: rates.get(p.id)!.default_rate }));
 }
 
-/** An order's current paid lines for the shop (only products it is offered). */
+/** An order's current lines for the shop (only products it is offered): boxes and free boxes per product (0.8). */
 async function shopLines(tx: OcTx, tenantId: string, o: { id: string; version: number }, offeredIds: Map<string, { name: string; size: string }>): Promise<ShopLine[]> {
   const ls = await tx
     .select()
     .from(orderLines)
-    .where(and(eq(orderLines.tenantId, tenantId), eq(orderLines.orderId, o.id), eq(orderLines.version, o.version), eq(orderLines.free, false)))
+    .where(and(eq(orderLines.tenantId, tenantId), eq(orderLines.orderId, o.id), eq(orderLines.version, o.version)))
     .orderBy(orderLines.lineNo);
-  return ls.filter((l) => offeredIds.has(l.skuId)).map((l) => ({ product: offeredIds.get(l.skuId)!.name, size: offeredIds.get(l.skuId)!.size, unit: l.unit, qty: l.quantity }));
+  const out = new Map<string, ShopLine>();
+  for (const l of ls.filter((x) => offeredIds.has(x.skuId))) {
+    const row = out.get(l.skuId) ?? { product: offeredIds.get(l.skuId)!.name, size: offeredIds.get(l.skuId)!.size, unit: l.unit, qty: 0, free: 0 };
+    if (l.free) row.free += l.quantity;
+    else {
+      row.qty += l.quantity;
+      row.unit = l.unit;
+    }
+    out.set(l.skuId, row);
+  }
+  return [...out.values()];
 }
 
 export type AppPending = { ref: string; wanted_date: string | null; wanted_half: WantedHalf | null; lines: ShopLine[] };
@@ -99,7 +110,21 @@ export type OrderForm = {
   max_qty: number;
   cutoff: string;
   pending: AppPending | null;
+  /** 0.8: the schemes running today on these products (Standard and new shops; Elite never: empty) */
+  schemes: AppScheme[];
 };
+
+export type AppScheme = { sku_id: string; product: string; every: number; free: number; ends_on: string };
+
+/** The schemes a shop sees: running today, on its products; none for Elite (owner, 2026-12-18). */
+export async function shopSchemes(tx: OcTx, s: AppSession, list: { sku: { id: string; name: string } }[], now = new Date()): Promise<AppScheme[]> {
+  if (s.tier === "elite") return [];
+  const active = await activeSchemes(tx, s.app.tenantId, istDate(now));
+  return list.flatMap((x) => {
+    const sc = active.get(x.sku.id);
+    return sc ? [{ sku_id: x.sku.id, product: x.sku.name, every: sc.every, free: sc.free, ends_on: sc.ends_on }] : [];
+  });
+}
 
 export async function orderForm(s: AppSession, now = new Date()): Promise<OrderForm> {
   const t = s.app.tenantId;
@@ -130,6 +155,7 @@ export async function orderForm(s: AppSession, now = new Date()): Promise<OrderF
       max_qty: APP_QTY_MAX,
       cutoff: s.app.orderCutoff,
       pending: await pendingOf(tx, s, ids),
+      schemes: await shopSchemes(tx, s, list, now),
     };
   });
 }
@@ -154,6 +180,10 @@ export function appNote(note: string | undefined) {
   return n || null;
 }
 
+/** History: "Free boxes from the scheme: 4 × Bluemins 1L (2 on every 24)". */
+export const schemeNote = (fs: { product: string; qty: number; every: number; free: number }[]) =>
+  `Free boxes from the scheme: ${fs.map((f) => `${f.qty} × ${f.product} (${f.free} on every ${f.every})`).join(", ")}`.slice(0, 300);
+
 export type AppOrderAnswer = { created: boolean; ref: string; wanted_date: string; wanted_half: WantedHalf; lines: ShopLine[] };
 
 const appBy = (s: AppSession): OrderBy => ({ userId: s.sessionId, name: s.app.name });
@@ -169,16 +199,20 @@ export async function appCreateOrder(s: AppSession, input: z.infer<typeof AppOrd
     const byId = new Map(list.map((x) => [x.sku.id, x]));
     for (const l of input.lines) if (!byId.has(l.sku_id)) throw new DropError(409, "not_offered", "A product isn't available in the app right now. Please reload.");
     const last = await lastRates(tx, t, s.customerId);
-    return { byId, last };
+    // the scheme's free boxes are added by themselves on Standard / new shops' app orders (owner, 2026-12-18)
+    const active = s.tier === "elite" ? new Map() : await activeSchemes(tx, t, istDate(now));
+    return { byId, last, active };
   });
   const ids = new Map([...prepared.byId].map(([id, x]) => [id, { name: x.sku.name, size: sizeLabel(x.sku.volume_ml) }]));
 
+  const paid = input.lines.map((l) => ({ sku_id: l.sku_id, quantity: l.quantity, rate: prepared.last[l.sku_id] ?? prepared.byId.get(l.sku_id)!.defaultRate ?? "0" }));
+  const free = schemeLines(paid, prepared.active);
   const order = await saveOrder({
     tenantId: t,
     by: appBy(s),
     requestKey: `app_${input.request_key}`,
     products,
-    lines: input.lines.map((l) => ({ sku_id: l.sku_id, quantity: l.quantity, rate: prepared.last[l.sku_id] ?? prepared.byId.get(l.sku_id)!.defaultRate ?? "0" })),
+    lines: [...paid, ...free.map(({ scheme: _s, ...l }) => l)],
     note: appNote(input.note),
     app: { wantedDate: input.wanted_date, wantedHalf: input.wanted_half },
     customer: async (tx) => {
@@ -193,6 +227,8 @@ export async function appCreateOrder(s: AppSession, input: z.infer<typeof AppOrd
     },
     saved: async (tx, o) => {
       await tx.insert(auditLog).values({ tenantId: t, actor: `drop-app:${s.customerId}`, action: "app.order", target: o.id, details: { by: s.app.name, ref: o.ref, customer: o.customer.name, lines: o.lines.length, wanted: wantedText(input.wanted_date, input.wanted_half) } });
+      if (free.length)
+        await tx.insert(schema.orderEvents).values({ tenantId: t, orderId: o.id, kind: "note", version: 1, text: schemeNote(free.map((f) => ({ product: prepared.byId.get(f.sku_id)!.sku.name, qty: f.quantity, every: f.scheme.every, free: f.scheme.free }))), createdBy: s.sessionId, createdByName: s.app.name });
     },
   });
   const lines = await withTenant(t, async (tx) => {

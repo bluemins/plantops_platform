@@ -1477,3 +1477,34 @@ OK'd, "all three as recommended").
   wants it …" on the order page, "Wants it: …" in Copy as WhatsApp, CSV columns "From app", "Wanted delivery" at the end.
 - Platform and SSO token unchanged. Tests: `test/drop-orders.test.ts` (13); four CSV tests moved to the new last columns.
 - **Deploy:** migration `0038`, then `order-capture` (add `documents_url`), then app 0.7.0.
+
+### 2026-12-18 — Bluemins Connect 0.8 + 0.9: schemes, damaged boxes, new shops (v0.114.0)
+Owner 2026-12-18 ("let's do 0.8 and 0.9 together"; answers and reasons in `docs/CONNECT_VERSION_PLAN.md` "0.8 + 0.9";
+mock-up https://claude.ai/artifact/TbCyDxMN2PwiW8GuoTLr6R; one login screen and the Shop profile decided after it).
+- **Migration `0039_returns_schemes_signups.sql`** (to show the owner before deploying): `return_requests` (R-0001…, one
+  per product per delivery), `return_request_files` (photos ≤ 5 MB, Sales storage, counted in the plan's limit, in the
+  nightly backup), `return_decisions` (replace / decline, once), `return_replacements` (the order the free boxes went
+  on), `schemes` (UPDATE only `ended_at`, `ended_by_name`), `app_signups`, `app_profiles` (every save), `app_signup_checks`
+  (accepted / rejected, once); `app_login_codes.customer_id` nullable + `for_signup`; customer types + hotel, restaurant,
+  banquet, catering, canteen, other; push kind `return_decided` + tab `deliveries`. FORCE RLS, `order_app` SELECT + INSERT.
+- **Schemes** (`src/server/schemes.ts`; Rates → Schemes, owner; support reads): every N paid boxes of one product in one
+  order → M free (`schemeFree`), only orders from the app of non-Elite shops (`schemeLines` in `appCreateOrder`), worth
+  the line's rate; one per product at a time; shown on the app's Home and order screen. Audit `scheme.add` / `scheme.end`.
+- **Damaged boxes** (`src/server/returns.ts`): Elite `POST /api/app/v1/returns` (a delivered order within 7 days, a charged
+  product, ≤ the boxes delivered, 10 a day) + `POST /api/app/v1/returns/<id>/photos` (raw image, 3 within 30 minutes);
+  Elite Deliveries carry `ref`, `sku_id` per charged line, `can_report`, `returns`. Staff `/returns` (owner, Order desk
+  decide; Accounts, support read; photos at `/return-photos/<id>`, support views logged); Replace adds free lines to the
+  pending order now (new version, "changed" + note events) or waits and `saveOrder` adds them to the next order of any
+  kind (`withReplacements`); the shop gets a push. Front-page banner "N damaged-box requests waiting"; customer page list.
+- **New shops** (`src/server/drop/signup.ts`; off until `"new_shops": true` in `DROP_APPS`, cap `new_shops_per_day`,
+  default 30): `login/start` sends a sign-up code to a number that is no customer (same answer for every number);
+  `login/verify` makes the customer "New shop 98765 43210" / "Not given yet", access on as Standard (main brand only),
+  `app_signups`, a session, and answers `new_shop: true`; staff get `order_capture.app_signup`. `GET/POST
+  /api/app/v1/profile` (business kind, name, contact, place, landmark): kept every time; fills the customer while the
+  call is still to make. Mark delivered refused until "Accepted after call" (`requireChecked` in `deliverOrder`); "Not a
+  real shop" switches the customer and app off, ends sessions, cancels pending orders. Tag "New shop: call first" on the
+  order cards; amber card with both buttons on the order page and the customer page; the profile shown there.
+- Platform: kinds `order_capture.return_request`, `order_capture.app_signup` (types only). SSO token unchanged.
+- Tests: `test/drop-returns.test.ts` (11); inventory tests updated (tables, access rows, answer fields, append-only).
+- **Deploy:** migrations `0038` + `0039`, then `order-capture` (`DROP_APPS`: `documents_url`, `new_shops`), then the
+  platform, then app 0.9.0 (versionCode 9). Privacy page + Play Data safety first (photos; numbers that aren't customers).

@@ -16,6 +16,7 @@ import { normalisePhone } from "@plantops/module-kit/phone";
 import { productLabel } from "@plantops/module-kit";
 import type { TenantSku } from "@plantops/types";
 import { fromPaise, lineTotal } from "@/lib/money";
+import { withReplacements } from "./returns";
 import { cleanNote, NOTE_MAX } from "@/lib/note";
 import { RATE_RE } from "@/lib/rates";
 import { formatRef } from "@/lib/ref";
@@ -284,9 +285,12 @@ export async function saveOrder(o: {
 
     const [{ next }] = (await tx.select({ next: sql<number>`coalesce(max(${orders.refNo}), 0)::int + 1` }).from(orders).where(eq(orders.tenantId, o.tenantId))) as [{ next: number }];
     const customer = await o.customer(tx, next);
+    // accepted damaged-box replacements waiting for this customer's next order go with it as free boxes (0.8), whoever
+    // enters it (staff, WhatsApp, the app)
+    const repl = await withReplacements(tx, o.tenantId, customer.id, o.products, o.lines);
 
     const units = new Map((await effectiveRates(tx, o.tenantId, o.products)).map((r) => [r.sku_id, r.unit]));
-    const lines = o.lines.map((l, i) => {
+    const lines = repl.lines.map((l, i) => {
       const p = bySku.get(l.sku_id)!;
       const free = l.free ?? false;
       return { lineNo: i + 1, skuId: l.sku_id, productName: productLabel(p), unit: units.get(l.sku_id)!, quantity: l.quantity, free, ...storedLine({ ...l, free }) };
@@ -314,6 +318,7 @@ export async function saveOrder(o: {
       lines.map((l) => ({ tenantId: o.tenantId, orderId: row!.id, version: 1, lineNo: l.lineNo, skuId: l.skuId, productName: l.productName, unit: l.unit, quantity: l.quantity, rate: l.rate, lineTotal: fromPaise(l.paise), free: l.free })),
     );
     await tx.insert(orderEvents).values({ tenantId: o.tenantId, orderId: row!.id, kind: "created", version: 1, createdBy: o.by.userId, createdByName: o.by.name });
+    await repl.record(row!.id, 1, o.by);
     const saved = await savedView(tx, o.tenantId, row!.id, true);
     await o.saved?.(tx, saved);
     return saved;

@@ -1,3 +1,5 @@
+import { formatRef } from "@/lib/ref";
+import { returnsByOrder, withinDays, type ShopReturn } from "../returns";
 // Bluemins Connect C3: what an Elite shop sees (owner, 2026-12-18; docs/CONNECT_VERSION_PLAN.md section 4, C3;
 // mock-up https://claude.ai/artifact/UNeh2Tm9B8rWBhWU7ReAH3). An exception to the 7 Nov rule "current order only, no
 // amounts", for Elite shops only, checked on the server on every request (403 not_allowed for Standard shops):
@@ -50,9 +52,15 @@ export async function eliteBalance(tx: OcTx, s: AppSession) {
 }
 
 export type EliteDelivery = {
+  /** Bluemins Connect 0.8: the order's number (the shop names it when reporting damaged boxes) */
+  ref: string;
   date: string;
   time: string;
-  lines: { product: string; size: string; unit: string; qty: number; free: number }[];
+  /** sku_id: only on charged products, the ones damaged boxes can be reported for */
+  lines: { product: string; size: string; unit: string; qty: number; free: number; sku_id: string | null }[];
+  /** damaged boxes can still be reported (within RETURN_DAYS of the delivery) */
+  can_report: boolean;
+  returns: ShopReturn[];
   bill: { number: string; total: number; due: number; state: PayState; due_date: string | null } | null;
 };
 
@@ -70,18 +78,21 @@ export async function eliteDeliveries(s: AppSession, now = new Date()) {
       .where(and(eq(orders.tenantId, t), eq(orders.customerId, s.customerId), eq(orders.status, "delivered"), gte(orders.statusChangedAt, new Date(`${since}T00:00:00+05:30`))));
     const ls = os.length ? await tx.select().from(orderLines).where(and(eq(orderLines.tenantId, t), inArray(orderLines.orderId, os.map((o) => o.id)))) : [];
     const billOf = new Map(L.bills.filter((b) => b.order_id && !b.cancelled).map((b) => [b.order_id!, b]));
+    const returns = await returnsByOrder(tx, t, s.customerId);
     const deliveries = os
       .map((o) => {
         const at = o.deliveredAt ?? o.statusChangedAt;
         const byProduct = new Map<string, EliteDelivery["lines"][number] & { no: number }>();
+        const reports = returns.get(o.id) ?? [];
         for (const l of ls.filter((x) => x.orderId === o.id && x.version === o.version).sort((a, b) => a.lineNo - b.lineNo)) {
           const p = of({ sku_id: l.skuId, name: l.productName });
           const key = p?.id ?? l.productName;
-          const row = byProduct.get(key) ?? { product: p?.name ?? l.productName, size: p ? sizeLabel(p.volume_ml) : "", unit: l.unit, qty: 0, free: 0, no: l.lineNo };
+          const row = byProduct.get(key) ?? { product: p?.name ?? l.productName, size: p ? sizeLabel(p.volume_ml) : "", unit: l.unit, qty: 0, free: 0, sku_id: null, no: l.lineNo };
           if (l.free) row.free += l.quantity;
           else {
             row.qty += l.quantity;
             row.unit = l.unit;
+            row.sku_id = l.skuId;
           }
           byProduct.set(key, row);
         }
@@ -89,6 +100,9 @@ export async function eliteDeliveries(s: AppSession, now = new Date()) {
         const due = b ? billDue(b, L.allocations, L.adjustments) : 0n;
         return {
           sort: at.getTime(),
+          ref: formatRef(o.refNo),
+          can_report: withinDays(at, now),
+          returns: reports,
           date: istDate(at),
           time: new Intl.DateTimeFormat("en-GB", { timeZone: IST, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at),
           lines: [...byProduct.values()].sort((a, b) => a.no - b.no).map(({ no: _no, ...l }) => l),

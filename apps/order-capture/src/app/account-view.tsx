@@ -61,7 +61,7 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
     </div>
   );
 }
-const TYPE_LABEL: Record<string, string> = { shop: "Shop", household: "Household", office: "Office", institution: "Institution", individual: "Individual" };
+const TYPE_LABEL: Record<string, string> = { shop: "Shop", household: "Household", office: "Office", institution: "Institution", individual: "Individual", hotel: "Hotel", restaurant: "Restaurant", banquet: "Banquet hall", catering: "Catering", canteen: "Canteen", other: "Other" };
 const TREATMENT_LABEL: Record<string, string> = { registered: "Registered business", unregistered: "Unregistered business", consumer: "Consumer" };
 const Dash = () => <span className="text-slate-400">—</span>;
 

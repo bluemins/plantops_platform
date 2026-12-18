@@ -17,7 +17,8 @@ import { senderFor, twilioTemplate, type SendResult } from "../thanks";
 import { DropError } from "./api";
 import type { DropApp } from "./config";
 import { isReviewPhone, reviewCodeOk } from "./review";
-import { shopForLogin } from "./shops";
+import { customerOfPhone, shopForLogin } from "./shops";
+import { signupShop } from "./signup";
 
 const { appLoginCodes, appSessions, auditLog } = schema;
 
@@ -66,7 +67,18 @@ export async function startLogin(app: DropApp, input: z.infer<typeof StartInput>
     // one code request per phone at a time, so two taps can't both pass the limits
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`drop-code:${app.tenantId}:${phone}`}, 0))`);
     const shop = await shopForLogin(tx, app.tenantId, phone);
-    if (!shop) return { answer, send: null };
+    // 0.9 (owner 2026-12-18: one login screen, "we check new or existing internally"): a number that is no customer
+    // at all gets a sign-up code (the plant has new shops on, within the day's cap); after it, the sign-up form.
+    // A customer who can't use the app (switched off) still gets nothing. The answer is the same for every number.
+    const signup = !shop && app.newShops && !(await customerOfPhone(tx, app.tenantId, phone));
+    if (!shop && !signup) return { answer, send: null };
+    if (signup) {
+      const [{ n } = { n: 0 }] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(appLoginCodes)
+        .where(and(eq(appLoginCodes.tenantId, app.tenantId), eq(appLoginCodes.forSignup, true), gt(appLoginCodes.createdAt, new Date(now.getTime() - 24 * HOUR))));
+      if (n >= app.newShopsPerDay) return { answer, send: null };
+    }
     const [counts] = await tx
       .select({
         quarter: sql<number>`count(*) filter (where ${appLoginCodes.createdAt} > ${new Date(now.getTime() - 15 * 60_000)})::int`,
@@ -78,18 +90,20 @@ export async function startLogin(app: DropApp, input: z.infer<typeof StartInput>
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     await tx.insert(appLoginCodes).values({
       tenantId: app.tenantId,
-      customerId: shop.customer.id,
+      customerId: shop?.customer.id ?? null,
+      forSignup: !shop,
       phone,
       codeHmac: codeHmac(app.tenantId, phone, code),
       expiresAt: new Date(now.getTime() + CODE_MINUTES * 60_000),
       createdAt: now,
     });
-    await appAudit(tx, app.tenantId, shop.customer.id, "app.code", { phone_kind: shop.customer.phone === phone ? "main" : "extra" });
+    if (shop) await appAudit(tx, app.tenantId, shop.customer.id, "app.code", { phone_kind: shop.customer.phone === phone ? "main" : "extra" });
+    else await tx.insert(auditLog).values({ tenantId: app.tenantId, actor: "drop-app:new-shop", action: "app.signup_code", target: null, details: { by: "Drop app" } });
     const send = async () => {
       const r = await twilioTemplate({ from: sender.from, contentSid: template }, phone, { "1": code });
       if (!r.ok) {
         console.error(`[order-capture] Drop login code not sent: ${r.error}`);
-        await withTenant(app.tenantId, (t) => appAudit(t, app.tenantId, shop.customer.id, "app.code_failed", { error: r.error }));
+        if (shop) await withTenant(app.tenantId, (t) => appAudit(t, app.tenantId, shop.customer.id, "app.code_failed", { error: r.error }));
       }
       return r;
     };
@@ -98,7 +112,7 @@ export async function startLogin(app: DropApp, input: z.infer<typeof StartInput>
 }
 
 /** A new 90-day session; the token is returned once, only its SHA-256 is stored. */
-async function newSession(tx: OcTx, tenantId: string, customer: { id: string; phone: string; name: string }, phone: string, now: Date, extra: Record<string, unknown>) {
+export async function newSession(tx: OcTx, tenantId: string, customer: { id: string; phone: string; name: string }, phone: string, now: Date, extra: Record<string, unknown>) {
   const token = `dpt_${randomBytes(32).toString("base64url")}`;
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * 24 * HOUR);
   await tx.insert(appSessions).values({ tenantId, customerId: customer.id, phone, tokenSha256: tokenHash(token), createdAt: now, expiresAt, lastSeenAt: now });
@@ -110,6 +124,11 @@ const WRONG = new DropError(401, "wrong_code", "That code is wrong or has expire
 
 /** Check a code; the right one gives a new session (token shown once). */
 export async function verifyLogin(app: DropApp, input: z.infer<typeof VerifyInput>, now = new Date()) {
+  return (await verifyLoginFull(app, input, now)).answer;
+}
+
+/** The same, plus the customer a sign-up code just made (for the staff alert after the answer). */
+export async function verifyLoginFull(app: DropApp, input: z.infer<typeof VerifyInput>, now = new Date()) {
   const phone = phoneOf(input.phone);
   const code = input.code.trim();
   if (!/^\d{6}$/.test(code)) throw WRONG;
@@ -136,11 +155,19 @@ export async function verifyLogin(app: DropApp, input: z.infer<typeof VerifyInpu
       return { wrong: true as const };
     }
     await tx.update(appLoginCodes).set({ usedAt: now }).where(and(eq(appLoginCodes.tenantId, app.tenantId), eq(appLoginCodes.id, row.id)));
+    // 0.9: a sign-up code proves the number; the new shop is a customer at once and logged in (signup.ts)
+    if (row.forSignup) {
+      const created = await signupShop(tx, app, phone, row.id, now);
+      if (!created) return { wrong: true as const };
+      return { wrong: false as const, signup: created.customer, ...(await newSession(tx, app.tenantId, created.customer, phone, now, { signup: true })) };
+    }
     const shop = await shopForLogin(tx, app.tenantId, phone);
     if (!shop || shop.customer.id !== row.customerId) return { wrong: true as const };
     return { wrong: false as const, ...(await newSession(tx, app.tenantId, shop.customer, phone, now, {})) };
   });
   // the wrong try is counted (committed) before refusing
   if (out.wrong) throw WRONG;
-  return { token: out.token, expires_at: out.expiresAt.toISOString(), shop: { name: out.name } };
+  const answer = { token: out.token, expires_at: out.expiresAt.toISOString(), shop: { name: out.name }, ...("signup" in out ? { new_shop: true as const } : {}) };
+  return { answer, signup: "signup" in out ? out.signup : null };
 }
+

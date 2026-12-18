@@ -20,6 +20,7 @@ import { Header } from "../../header";
 import { MakeBill } from "../../ledger-forms";
 import { FindBill, LinkButton, UnlinkBill } from "../../bills/link/link-forms";
 import { BackLink, BillBadge, FreeTag, PhoneLink, StatusBadge } from "../../parts";
+import { SignupCheck } from "../../signup-check";
 import { OrderActions } from "./actions";
 import { AddNote } from "./add-note";
 import { AddReward } from "./add-reward";
@@ -63,6 +64,7 @@ export default async function OrderPage({ params }: { params: Params }) {
         {closed ? <BillBadge status="closed" /> : <StatusBadge status={o.status} />}
       </div>
 
+      {o.new_shop && o.customer_id && <SignupCheck customerId={o.customer_id} canCheck={can(user, "signup_check") && !user.isSupport} appName={appName} />}
       <Card className="space-y-1">
         <p className="text-xl font-semibold break-words">{o.customer.name}</p>
         <p className="text-slate-600">{o.customer.place}</p>

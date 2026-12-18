@@ -9,6 +9,7 @@
 //     the owner's Undo (back to Pending, with a reason)
 //   * a note (owner and Order desk) can be added to an order in any status; it only adds a history event
 //   * nothing is deleted: old line versions and every event stay (the database allows no UPDATE / DELETE on them)
+import { requireChecked, uncheckedSignups } from "./drop/signup";
 import { wantedText } from "@/lib/wanted";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
@@ -68,6 +69,8 @@ export interface OrderDetail {
   version: number;
   /** location = the shop's location now (Sales customer page / a field visit); null = none */
   customer: { name: string; phone: string; place: string; location: LocationView | null };
+  new_shop: boolean;
+  customer_id: string | null;
   /** typed with the order, fixed once saved */
   note: string | null;
   lines: LineView[];
@@ -118,6 +121,9 @@ export async function getOrder(user: OcUser, id: string): Promise<OrderDetail> {
       status: o.status,
       version: o.version,
       customer: { name: o.customerName, phone: o.customerPhone, place: o.customerPlace, location: await latestLocation(tx, user.tenantId, o.customerId) },
+      // 0.9: a new shop from the customer app whose call is still to make (Mark delivered waits for it)
+      new_shop: o.customerId ? (await uncheckedSignups(tx, user.tenantId, [o.customerId])).has(o.customerId) : false,
+      customer_id: o.customerId,
       note: o.orderNote,
       lines: versions.find((v) => v.version === o.version)?.lines ?? [],
       total: amounts ? o.total : null,
@@ -225,6 +231,8 @@ export async function deliverOrder(user: OcUser, id: string, input: z.infer<type
   if (input.send_thanks && !sender) throw badRequest("WhatsApp isn't set up for this plant. Untick the thank-you and try again.");
   return act(user, "deliver", async (tx) => {
     const o = await lockAsSeen(tx, user, id, input.expected, "pending");
+    // 0.9: a new shop from the customer app is called first
+    if (o.customerId) await requireChecked(tx, user.tenantId, o.customerId);
     if (sender && !thanksFits(sender, await orderBrands(tx, user.tenantId, id, o.version)))
       throw badRequest(`The WhatsApp thank-you is only for ${sender.thanksBrands!.join(" / ")} orders. Untick it and try again.`);
     const note = input.note || null;

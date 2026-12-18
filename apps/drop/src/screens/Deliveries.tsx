@@ -10,11 +10,15 @@ import { Status } from "./Status";
 type Filter = "last3" | "all" | "unpaid";
 
 /** Elite: every delivery of the last 12 months with its bill and what is still due (C3). */
-export function DeliveriesScreen({ token, onEnded }: { token: string; onEnded: () => void }) {
+export type Delivery = Deliveries["deliveries"][number];
+
+export function DeliveriesScreen({ token, onEnded, report }: { token: string; onEnded: () => void; report?: (d: Delivery) => void }) {
   const { s, reload } = useLoad(() => call<Deliveries>("/api/app/v1/deliveries", { token }), onEnded);
   if (s.state !== "ready") return <Status s={s} retry={reload} />;
-  return <DeliveriesView data={s.data} />;
+  return <DeliveriesView data={s.data} report={report} />;
 }
+
+const RETURN_PILL: Record<string, string> = { waiting: "bg-amber-100 text-amber-900", to_replace: "bg-soft text-link", replaced: "bg-good-soft text-good", declined: "bg-well text-ink" };
 
 /** The YYYY-MM-DD three months before `today`. */
 const threeMonthsBack = (today: string) => {
@@ -25,7 +29,7 @@ const threeMonthsBack = (today: string) => {
 
 const PILL: Record<string, string> = { paid: "bg-good-soft text-good", part_paid: "bg-amber-100 text-amber-900", not_paid: "bg-red-50 text-red-800" };
 
-export function DeliveriesView({ data, today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()) }: { data: Deliveries; today?: string }) {
+export function DeliveriesView({ data, report, today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()) }: { data: Deliveries; report?: (d: Delivery) => void; today?: string }) {
   const [filter, setFilter] = useState<Filter>("last3");
   const shown = data.deliveries.filter((d) => (filter === "last3" ? d.date >= threeMonthsBack(today) : filter === "unpaid" ? !d.bill || d.bill.state !== "paid" : true));
   const months = new Map<string, typeof shown>();
@@ -92,6 +96,20 @@ export function DeliveriesView({ data, today = new Intl.DateTimeFormat("en-CA", 
                     <span className="text-muted">{t.deliveries.noBill}</span>
                   )}
                 </p>
+                {(d.returns ?? []).map((x) => (
+                  <p key={x.ref} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <span>{t.returns.line(x.ref, x.boxes, x.product)}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[13px] font-bold ${RETURN_PILL[x.state]}`}>
+                      {t.returns.states[x.state]}
+                      {x.state === "declined" && x.text ? `: ${x.text}` : ""}
+                    </span>
+                  </p>
+                ))}
+                {report && d.can_report && d.ref && d.lines.some((l) => l.sku_id && l.qty > 0 && !(d.returns ?? []).some((x) => x.sku_id === l.sku_id)) && (
+                  <button type="button" onClick={() => report(d)} className="min-h-11 self-start font-bold text-link">
+                    {t.returns.report} ›
+                  </button>
+                )}
               </div>
             ))}
           </div>

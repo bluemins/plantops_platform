@@ -115,6 +115,12 @@ export type Action =
   | "collection_post" // post a collection line from the cash book onto the customer's account (or turn it down)
   // Books F1 (docs/FINANCIALS_PHASE_PLAN.md, D3 owner 2026-11-28: only the owner enters and sees; support reads, logged)
   | "books_view" // the Books tab (other / repeat expenses, sorting costs) and Reports → Profit & Loss
+  // Bluemins Connect 0.8 + 0.9 (owner, 2026-12-18): damaged-box returns, schemes, new shops from the app
+  | "returns_view" // the damaged-box requests and their photos (no amounts)
+  | "returns_decide" // Replace free / Turn down
+  | "schemes_view" // Rates → Schemes (support reads)
+  | "schemes" // add a scheme, End now (owner only)
+  | "signup_check" // a new shop from the app: Accepted after call / Not a real shop
   | "books_edit"; // add / cancel other expenses, repeat expenses, sort costs into groups, the books start date
 
 export const ACCESS: Record<Action, readonly Who[]> = {
@@ -194,6 +200,11 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   drop_rewards: ["owner", "desk"],
   drop_polls_view: ["owner", "support"],
   drop_polls: ["owner"],
+  returns_view: ["owner", "desk", "accounts", "support"],
+  returns_decide: ["owner", "desk"],
+  schemes_view: ["owner", "support"],
+  schemes: ["owner"],
+  signup_check: ["owner", "desk"],
   purchases_view: ["owner", "accounts", "support"],
   purchase_import: ["owner"],
   purchase_enter: ["owner", "accounts"],

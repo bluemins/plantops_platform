@@ -5,8 +5,8 @@ import { Capacitor } from "@capacitor/core";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { call } from "./api";
 
-export type PushTab = "home" | "points" | "polls" | "payments";
-const TABS: PushTab[] = ["home", "points", "polls", "payments"];
+export type PushTab = "home" | "points" | "polls" | "payments" | "deliveries";
+const TABS: PushTab[] = ["home", "points", "polls", "payments", "deliveries"];
 
 /** Starts pushes for this login; returns a stop function (listeners removed). Never throws. */
 export function startPush(token: string, openTab: (tab: PushTab) => void): () => void {

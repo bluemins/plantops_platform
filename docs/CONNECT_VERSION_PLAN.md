@@ -33,10 +33,15 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
 | 0.7 | Mock-up https://claude.ai/artifact/WEtFYpwkNzgmF3s8tz7hUF | **OK'd by the owner** 2026-12-18 ("all three as recommended") |
 | 0.7 | **Sales side** (v0.113.0): migration `0038_app_orders.sql` (`orders.from_app`, `wanted_date`, `wanted_half`), `GET /api/app/v1/order-form`, `POST /api/app/v1/orders`, `GET /api/app/v1/certificates` (Elite), "Connect" tag + "Wanted …" on the Pending list, order page, WhatsApp copy, CSV | **built** 2026-12-18, not deployed; Sales tests 1,916 |
 | 0.7 | **App 0.7.0** (versionCode 8): Home Order again / New order, Order screen (boxes only, day + half, note), Order sent, "already on the way" with Call / WhatsApp; Elite tabs Home / Deliveries / **Ledger** / **Certificates** / Polls | **built** 2026-12-18; app tests 32 |
-| C4–C9 | New customers, content, help, Odia, 20 L (ordering brought forward to 0.7) | not started |
+| 0.8 + 0.9 | Mock-up https://claude.ai/artifact/TbCyDxMN2PwiW8GuoTLr6R (owner's answers 2026-12-18; built with my defaults while the owner was away; the separate sign-up screen dropped by the owner the same day, see below) | built from it |
+| 0.8 + 0.9 | **Sales side** (v0.114.0): migration `0039_returns_schemes_signups.sql` (**to show the owner**), schemes (Rates → Schemes, free boxes on Standard app orders), damaged boxes (Elite: `POST /api/app/v1/returns` + photos; Sales → Damaged boxes: Replace free / Turn down), new shops (a number that is no customer gets the same code and is a customer at once; `GET/POST /api/app/v1/profile`; Mark delivered waits for "Accepted after call") | **built** 2026-12-18, not deployed; Sales tests 1,967 |
+| 0.8 + 0.9 | **App 0.9.0** (versionCode 9, carries 0.7 too): scheme card on Home + free count on the order screen, new-shop welcome + Shop profile, Elite "Report damaged boxes" with photos and its status on Deliveries | **built** 2026-12-18; app tests 37 |
+| C4–C9 | New customers, content, help, Odia, 20 L (ordering brought forward to 0.7; new shops brought forward to 0.9) | not started |
 
-**Next session:** deploy 0.7 (migration `0038`, `order-capture` with `documents_url` in `DROP_APPS`), then the app's
-signed bundle → internal testing → owner's phone test (one Standard + one Elite order) → Production. Then the 0.8 mock-up.
+**Next session:** the owner approves migration `0039`; privacy page + Play Data safety (photos, people not yet
+customers); then deploy 0.7 + 0.8 + 0.9 together (migrations `0038` + `0039`, `order-capture` with `documents_url` and
+`new_shops` in `DROP_APPS`, the platform for the two new alert kinds), then app 0.9.0's signed bundle → internal testing
+→ owner's phone test (Standard order with a scheme, Elite damaged boxes, a new number) → Production.
 
 ## 1. Where it stands (2026-12-18)
 
@@ -129,6 +134,38 @@ the next order.
   orders an hour per shop at most; one pending order per shop (a second gets "You already have O-… on the way. Call or
   WhatsApp us."); the order screen shows products and boxes only, never a rate or amount, for Elite too; Certificates
   are read from Document Store's public list through Sales (Elite checked on the server, 10-minute cache).
+
+**0.8 + 0.9** (owner 2026-12-18: "let's do 0.8 and 0.9 together. We will deploy all together, app and backend"):
+- ✅ **Damaged boxes: one tap adds free boxes** (my recommendation). Staff press Replace (the boxes can be lowered) and
+  the boxes go free onto the shop's pending order at once (a new version), else onto its next order of any kind (staff,
+  bot or app). *Why:* nobody has to remember it; the order is the record. Turn down needs a reason the shop sees.
+- ✅ **Schemes add the free boxes automatically** (overrules my recommendation "show only, staff add them"). *Effect:*
+  a running scheme ("every 12 boxes, 1 free") adds free lines when the app order is saved, per product, per full step
+  (24 → 2); staff orders and the bot don't get them (only orders from the app); the owner sets them on Rates → Schemes.
+- ✅ **Schemes for Standard and new shops** (my recommendation); Elite never (their prices are agreed by hand).
+- ✅ **New shop = a customer at once, first order held** (my recommendation): its orders are saved like any order but
+  Mark delivered is refused until staff press "Accepted after call"; "Not a real shop" switches it off, logs it out
+  and cancels its pending orders with the reason.
+- ✅ **One login screen; the server works out new or existing** (owner, 2026-12-18, after the mock-up: "instead of this
+  screen, can do the check internally"). *Effect:* no "I'm new" button; when the plant has new shops on, a number that
+  is no customer gets the same WhatsApp code (the answer to "send code" is still the same for every number).
+- ✅ **Onboarding simplified: details go into the Shop profile** (owner, 2026-12-18: "we can do this as part of the shop
+  profile"; "our customer onboarding will be simplified"). *Effect:* after the code a new number is straight in as
+  "New shop 98765 43210", place "Not given yet"; the app opens "Your shop profile" (business kind, name, your name,
+  place, landmark) with **Later**; Home asks again and has a Shop profile link for every shop. Every save is kept
+  (`app_profiles`); until staff have called, a save also fills the customer's name, place, type and landmark; after
+  that it is only shown to staff on the customer page.
+- *Defaults I filled in (change any by saying so):* a scheme counts one product within one order; one scheme per product
+  at a time (End now, then add a new one); damaged boxes up to **7 days** after the delivery, 1–3 photos, one request
+  per product per delivery; at most **30** new numbers a day per plant (`new_shops_per_day`); a new shop sees the main
+  brand only; the place on the profile is free text (the app has no place list).
+- *Made while building:* new shops are **off** until `"new_shops": true` is in the plant's `DROP_APPS` entry; a customer
+  who exists but is switched off never becomes a new shop; returns live in Sales (not Complaint Box); the order number
+  is now in Elite's Deliveries answer (the shop names the delivery); staff see a "New shop: call first" tag on the
+  Pending list and an amber card on the order and customer pages; Damaged boxes page for owner / Order desk (decide),
+  Accounts and support (read); new alert kinds `order_capture.return_request` and `order_capture.app_signup`.
+- *Later, same screen:* editing the profile already updates nothing in Sales after the call; photos of the shop and its
+  location from the app (the Standard wish "add shop name, pics, location") come with it next.
 
 **Decided by the owner (2026-12-18), on the list above:**
 - ✅ **New shops get the full Standard app straight away** (overrules my recommendation "Standard after a staff call",

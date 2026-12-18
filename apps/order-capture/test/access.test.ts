@@ -109,6 +109,11 @@ const TABLE: [Action, boolean, boolean, boolean, boolean, boolean][] = [
   ["jar_import", true, false, false, false, false],
   // WhatsApp leads (docs/WHATSAPP_LEADS_PHASE_PLAN.md, L2)
   ["leads_view", true, true, false, false, true],
+  ["returns_view", true, true, false, false, true],
+  ["returns_decide", true, true, false, false, false],
+  ["schemes_view", true, false, false, false, true],
+  ["schemes", true, false, false, false, false],
+  ["signup_check", true, true, false, false, false],
   ["leads_work", true, true, false, false, false],
   ["collection_post", true, false, false, false, false],
   // Books F1 (D3): owner only; support reads
@@ -195,7 +200,7 @@ describe("the access table", () => {
 describe("Accounts", () => {
   const acc = ocUser(p.owner.tenantId, ["accounts"], "Kedar");
   const both = ocUser(p.owner.tenantId, ["order_desk", "accounts"], "Kedar");
-  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "pending_quantities", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "bill_edit", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "find_bill", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route", "places_suggest", "places_add", "invoice_print", "gstr1_view"];
+  const ACCOUNTS_MAY = ["accounts_desk", "payment_promise", "read", "pending_quantities", "see_amounts", "view_customers", "ledger_view", "account_view", "bill_make", "payment_receive", "undo_delivered", "bill_cancel", "bill_edit", "payment_cancel", "location_view", "location_save", "purchases_view", "purchase_enter", "purchases_received", "payables", "find_bill", "cash_view", "cash_enter", "cash_close", "collection_post", "brands_view", "map_view", "route", "places_suggest", "places_add", "invoice_print", "gstr1_view", "returns_view"];
   it.each(TABLE)("%s: Accounts may only read orders and work on bills / payments", (action) => {
     expect(can(acc, action)).toBe(ACCOUNTS_MAY.includes(action));
   });

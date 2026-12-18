@@ -17,13 +17,13 @@ export type Leftover = { balance: number; ends_on: string | null } | null;
 /** 0.7: open the Order screen, filled with the last delivery's boxes (again) or empty */
 export type GoOrder = (again: boolean) => void;
 
-export function HomeScreen({ token, onEnded, goPoints, nav, leftover, goOrder }: { token: string; onEnded: () => void; goPoints: () => void; nav: EliteNav; leftover: Leftover; goOrder?: GoOrder }) {
+export function HomeScreen({ token, onEnded, goPoints, nav, leftover, goOrder, goProfile }: { token: string; onEnded: () => void; goPoints: () => void; nav: EliteNav; leftover: Leftover; goOrder?: GoOrder; goProfile?: () => void }) {
   const { s, reload } = useLoad(() => call<Home>("/api/app/v1/home", { token }), onEnded);
   if (s.state !== "ready") return <Status s={s} retry={reload} />;
-  return <HomeView home={s.data} goPoints={goPoints} nav={nav} leftover={leftover} goOrder={goOrder} />;
+  return <HomeView home={s.data} goPoints={goPoints} nav={nav} leftover={leftover} goOrder={goOrder} goProfile={goProfile} />;
 }
 
-export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date().getHours(), goOrder }: { home: Home; goPoints: () => void; nav?: EliteNav; leftover?: Leftover; hour?: number; goOrder?: GoOrder }) {
+export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date().getHours(), goOrder, goProfile }: { home: Home; goPoints: () => void; nav?: EliteNav; leftover?: Leftover; hour?: number; goOrder?: GoOrder; goProfile?: () => void }) {
   const boxes = home.boxes ? Object.entries(home.boxes)[0] : null;
   const allZero = home.dues.every((d) => d.paise <= 0);
   const elite = home.tier === "elite" && home.elite ? home.elite : null;
@@ -40,6 +40,24 @@ export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date
       </BrandHeader>
 
       <div className="relative -mt-12 flex flex-col gap-4 px-4">
+        {home.new_shop && (
+          <div className="card card-lift flex flex-col gap-2 p-5">
+            <p className="font-display text-xl font-bold">{t.home.newShopTitle}</p>
+            <p className="text-sm text-muted">{t.home.newShopText}</p>
+            {goProfile && (
+              <button type="button" onClick={goProfile} className={`${outline} mt-1`}>
+                {t.home.profileAsk}
+              </button>
+            )}
+          </div>
+        )}
+        {(home.schemes ?? []).map((sc) => (
+          <div key={sc.sku_id} className="card flex flex-col gap-1 border-2 border-good p-4">
+            <p className="text-[13px] font-bold tracking-wide text-good uppercase">{t.home.schemeTitle}</p>
+            <p className="font-display text-lg font-bold">{t.home.scheme(sc.product, sc.every, sc.free)}</p>
+            <p className="text-[13px] text-muted">{t.home.schemeTill(day(sc.ends_on))}</p>
+          </div>
+        ))}
         {home.orders.length === 0 ? (
           <div className="card card-lift flex flex-col items-center gap-2 p-5 text-center">
             <EmptyJarArt />
@@ -159,7 +177,12 @@ export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date
           {home.support.hours && <p className="mt-2.5 text-center text-[13px] text-muted">{t.home.hours(home.support.hours)}</p>}
         </div>
       )}
-      <div className="flex justify-center pt-4 pb-6">
+      <div className="flex flex-wrap justify-center gap-x-6 pt-4 pb-6">
+        {goProfile && (
+          <button type="button" onClick={goProfile} className="inline-flex min-h-11 items-center text-[13px] font-bold text-link underline">
+            {t.home.profileLink}
+          </button>
+        )}
         <a href={PRIVACY_URL} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center text-[13px] text-muted underline">
           {t.common.privacy}
         </a>

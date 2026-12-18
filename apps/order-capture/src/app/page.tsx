@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { waitingReturns } from "@/server/returns";
 import { Card } from "@plantops/ui";
 import type { BrandPalette } from "@/lib/brand";
 import { money } from "@/lib/money";
@@ -39,13 +40,14 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
     );
   }
 
-  const [list, counts, summary, waiting, palette, leadsWaiting] = await Promise.all([
+  const [list, counts, summary, waiting, palette, leadsWaiting, returnsWaiting] = await Promise.all([
     listOrders(user, filters),
     tabCounts(user),
     tab === "pending" && (can(user, "pending_summary") || can(user, "pending_quantities")) ? pendingSummary(user) : null,
     waitingCount(user),
     plantPalette(user.tenantId),
     can(user, "leads_view") ? waitingLeads(user) : 0,
+    can(user, "returns_view") ? waitingReturns(user).catch(() => 0) : 0,
   ]);
   const filtered = Boolean(filters.q || filters.from || filters.to || filters.brand);
   const keep = (skip: string) => Object.fromEntries(Object.entries(filters).filter(([k, v]) => v && k !== skip));
@@ -64,6 +66,11 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
       {can(user, "enter") && (
         <a href="/new" className="flex min-h-14 w-full items-center justify-center rounded-xl bg-(--brand) px-5 text-lg font-semibold text-(--brand-contrast) hover:bg-(--brand-hover)">
           + New order
+        </a>
+      )}
+      {returnsWaiting > 0 && (
+        <a href="/returns" className="flex min-h-12 items-center justify-between rounded-xl border border-orange-300 bg-orange-50 px-4 font-semibold text-orange-950">
+          {returnsWaiting} damaged-box request{returnsWaiting === 1 ? "" : "s"} waiting <span aria-hidden="true">→</span>
         </a>
       )}
       {leadsWaiting > 0 && (
