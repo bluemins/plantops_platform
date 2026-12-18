@@ -88,25 +88,28 @@ need product and quality content first (C5), so C4 + C5 ship together as 1.0.
 
 ## 4. The phases
 
-### Owner's new list (2026-12-18), "useful things first": PROPOSED order, waiting for the owner's OK
-The owner asked for these after 0.6.0 went live, with the most useful first. Proposed releases (each: mock-up first,
-migration shown first):
+### Owner's new list (2026-12-18), with the owner's priorities: PROPOSED releases, waiting for the owner's OK
+The owner's list after 0.6.0 went live, **high priority** marked by the owner. Each release: mock-up first, migration
+shown first.
 
-| Release | What | From the owner's list | Old phase | Database change |
-|---|---|---|---|---|
-| **0.7** | **Order from the app**, Elite + Standard: Order again / New order through `saveOrder`, one pending order per customer, tag "Connect", no prices for Standard | Elite + Standard "Order from app" | C8 brought forward | probably none (like bot orders) |
-| 0.7 | Small Elite fixes: tab "Payments" → **"Ledger"**; free boxes shown clearly (today: a small FREE tag per delivery line) | Elite | C3 follow-up | none |
-| 0.7 | **Certificates** tab (Document Store's "Show on public website" documents) | Elite (proposed: everyone, it is public already) | C5 Quality brought forward | none |
-| 0.7 | **GST invoice PDF** on an Elite delivery (PlantOps tax invoices only, from 8 Dec 2026; Zoho ones not held) | Elite | C3 follow-up | none |
-| **0.8** | **Complaint from the app** + **damaged boxes (return request)**: issue type "Damaged boxes" with product, boxes, photos → Complaint Box; replies shown in the app | Elite + Standard complaint; Elite damage return | C6 brought forward | Complaint Box `0002` |
-| **0.9** | **Active scheme** card (e.g. 1L 2 free on 24) set by the owner, brands and end date | Standard | C5 (part) | small Sales table |
-| 0.9 | **Delivery schedule request** (preferred days / time), shown to staff on the customer and New order | Standard | new | Sales: one column / table |
-| 0.9 | **Shop details from the shop**: shop name, photos, location → staff approve before Sales changes | Standard | new | Sales: change-request table + files |
-| later | New shops (C4) | "already get what Standard gets" | C4 | as C4 |
+| Release | What | Who | Owner's priority | Old phase | Database change |
+|---|---|---|---|---|---|
+| **0.7** | Tab "Payments" → **"Ledger"** | Elite | high | C3 follow-up | none |
+| 0.7 | **Certificates** tab (Document Store's "Show on public website" documents, PDF in the app) | Elite (proposed: Standard too, it is public already) | high | C5 Quality brought forward | none |
+| 0.7 | **Order from the app**: Order again / New order through `saveOrder`, one pending order per customer, tag "Connect"; no prices for Standard | Elite + Standard | high | C8 brought forward | small (see next row) |
+| 0.7 | **Delivery schedule request** on the order: wanted day (+ morning / afternoon), shown to staff on the order and the Pending list | Standard (proposed: Elite too) | high | new | Sales: column on orders |
+| **0.8** | **Damaged boxes return request**: product, boxes, photos, from a delivery → staff see it on the customer and the next order, replace with free boxes or turn down with a reason | Elite | high | new (was planned inside C6) | Sales: request table + photos (Sales storage exists) |
+| 0.8 | **Active scheme** card (e.g. "1L: 2 free on 24, till 31 Jan"), set by the owner per brand with an end date; shown on Home and the order screen | Standard | high | C5 (part) | Sales: schemes table |
+| **0.9** | **New shops get the Standard app** | new shops | high | C4 changed | depends on the owner's answer (open question) |
+| later | Complaint from the app | Elite + Standard | normal | C6 | Complaint Box `0002` |
+| later | GST invoice PDF on an Elite delivery (PlantOps tax invoices from 8 Dec 2026 only) | Elite | normal | C3 follow-up | none |
+| later | Free boxes shown more clearly (today: FREE tag per delivery line) | Elite | normal | C3 follow-up | none |
+| later | Shop name, photos, location from the shop, staff approve before Sales changes | Standard | normal | new | Sales: change-request table |
 
-*Why this order:* ordering in the app saves the most phone calls and serves both shop kinds; the 0.7 extras need no
-database change; complaints and returns come next because a damaged box costs money each time; the 0.9 items help
-staff but nobody waits on them today.
+*Why this order:* the owner's high-priority items first; within them, what needs no database change first (0.7), then
+the two that need small Sales tables (0.8), then new shops, which first needs the open question settled. Damaged-box
+returns are kept in Sales (not Complaint Box) so they can come before the general complaint feature and be replaced on
+the next order.
 
 ### C0 — Public name "Bluemins Connect" everywhere
 The app's name is **Bluemins Connect** (owner, 2026-12-12 / 2026-12-18). "Drop" stays only inside the code. Rule for
