@@ -38,9 +38,31 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
 | 0.8 + 0.9 | **App 0.9.0** (versionCode 9, carries 0.7 too): scheme card on Home + free count on the order screen, new-shop welcome + Shop profile, Elite "Report damaged boxes" with photos and its status on Deliveries | **built** 2026-12-18, signed bundle made; app tests 38; owner uploads to internal testing |
 | C4–C9 | New customers, content, help, Odia, 20 L (ordering brought forward to 0.7; new shops brought forward to 0.9) | not started |
 
-**Next session:** Sales side live 2026-12-18 (v0.114.0). The owner: `documents_url` in `DROP_APPS`; Play Data safety;
-upload app 0.9.0's bundle to internal testing → phone test (Standard order with a scheme for its type, Home's type
-question, Elite damaged boxes) → Production; then `"new_shops": true` and a test with a number that is no customer.
+**Where it stands, end of 2026-12-18 (handover for the next session):**
+- **Sales side live** (v0.114.0, `d625352`): migrations `0038` + `0039` applied (only those), every service healthy.
+- **`DROP_APPS` on `order-capture`** (set by the owner, checked: `/health` no warnings):
+  `{"drop": {"tenant_id": "950ea907-0a74-48f6-aaaa-5308424049b4", "brand": "Bluemins", "documents_url": "https://docs.bluemins.life"}}`.
+  The entry is called `drop` (the app's name in Sales), not `bluemins`.
+- **Play Data safety updated** (owner): Photos = collected, not shared, not ephemeral, optional, App functionality only.
+- **App 0.9.0** (versionCode 9) signed bundle uploaded; **internal testing rolled out**; **Production sent for review
+  with Managed publishing on**, so nothing goes live until the owner presses **Publish** on Publishing overview.
+- **Tested on the phone so far:** Elite Certificates tab lists the public documents. The owner promoted to Production
+  before testing the rest (said so); with Managed publishing that is safe.
+- **Scheme set up live:** Bluemins 1L Water Bottle, every 12 boxes 1 free, for Retail shop, 18 Dec 2026 to 15 Jan 2027.
+
+**Next session:**
+1. Finish the phone tests on 0.9.0 (internal testing copy = the Production build):
+   - Elite: Ledger; Report damaged boxes with a photo → Sales → Damaged boxes → Replace with boxes.
+   - Standard: Home asks the kind of business (only if Sales has no business type and a scheme runs on its products)
+     → Retail shop → scheme card; order 24 → "+ 2 free"; Sales → Pending shows 24 + 2 free, Connect tag, wanted day.
+   - Order again + wanted day / morning-afternoon.
+2. If all fine and Google approved: **Publish** on Publishing overview. If something is wrong: fix → 0.9.1
+   (versionCode 10) → upload again; remove the 0.9.0 Production change from review if still there.
+3. After 0.9.0 is in Production: set `DROP_APPS` to
+   `{"drop": {"tenant_id": "950ea907-0a74-48f6-aaaa-5308424049b4", "brand": "Bluemins", "documents_url": "https://docs.bluemins.life", "new_shops": true}}`
+   and test a number that is no customer (welcome card, Shop profile, order, "New shop: call first", Accepted after call).
+   Not before: on the old app a new number would become a customer with no Shop profile screen.
+4. Next time, use a **staged rollout** (e.g. 20 %) at the Production step.
 
 ## 1. Where it stands (2026-12-18)
 

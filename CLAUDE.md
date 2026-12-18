@@ -2869,5 +2869,7 @@ customer gets the same WhatsApp code and is a customer at once (Standard), fills
 first delivery waits for staff's "Accepted after call". Off until `new_shops` in `DROP_APPS`. Sales migration
 `0039_returns_schemes_signups.sql` (approved by the owner; later the same day + `schemes.customer_types`: a scheme is per
 customer type, a shop sees it only once it has told its kind of business, asked on Home with one tap). Two platform kinds; SSO token unchanged. Tests: Sales 1,967, app
-37. **Deploy (with 0.7):** migrations `0038` + `0039`, `order-capture`, platform, app 0.9.0; privacy page + Play Data
-safety first.
+37. **Live 2026-12-18** (`d625352`, migrations `0038` + `0039` applied); `documents_url` set in `DROP_APPS`; privacy page and
+Play Data safety updated; app 0.9.0 on internal testing and in Production review with Managed publishing (owner presses
+Publish). Elite Certificates seen on a phone. **Next:** the rest of the phone tests → Publish → `"new_shops": true`
+(handover: `docs/CONNECT_VERSION_PLAN.md` section 0).
