@@ -1,0 +1,235 @@
+# Bluemins Connect (customer app): phase-wise plan
+
+Status: **plan, 2026-12-18, from the owner's details** (three kinds of users; Standard / Elite). Points not stated by the
+owner are filled with my recommendation and marked *(rec.)*: the owner changes any of them by saying so. Every database
+change is still **shown to the owner before it runs**; every new kind of data the app collects also changes Play's
+**Data safety** form before that release.
+
+This plan replaces the "after the pilot" part of `docs/CUSTOMER_APP_PHASE_PLAN.md` ("Later: content", "Later:
+support"). That file stays the record of Phases 0–7 and decisions D1–D10; background: `docs/CUSTOMER_APP_PLAN.md`.
+Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
+
+**Names:** shops see "Bluemins Connect". The code keeps **Drop** (`apps/drop`, package `life.bluemins.drop`,
+`/api/app/v1/*` in Sales, `drop_*` tables); Play and Firebase never allow a package change.
+
+## 1. Where it stands (2026-12-18)
+
+**Live:** Sales has the Drop switch, brands and extra phones per customer, WhatsApp-code login, Home (current order, due
+per brand, box totals), points, free-box requests, polls, push (order received / delivered, new poll, free box, points
+ending), Play review login. App **0.4.1** (versionCode 6): Login, Home, Points, Polls, push. Play: closed + internal
+testing live; **Production 0.4.1 approved, "Ready to publish"**, India only.
+
+**Not done yet:** Publish; pilot shops; points start date (points are off until set); first polls; "Order received" push
+tried on a real order; staff screens still say "Drop"; one-tap code template; load test; uptime monitor; HANDBOOK.
+
+**Built since, which makes these phases cheaper:** Sales file storage (v0.82.0: photos / posters need no new storage);
+Document Store public documents list (v0.111.0: the app's Quality section reads it, no share key or new tick); WhatsApp
+Leads screen (v0.106.0: new-customer enquiries land there); `saveOrder` used by the bot (app ordering reuses it); 20 L
+customers with month bills in Sales (v0.64.0 / v0.68.0).
+
+## 2. Three kinds of users (owner, 2026-12-18)
+
+| Kind | Who | How they get in | What they see |
+|---|---|---|---|
+| **New customer** | Hotel, restaurant, banquet hall, catering, retail shop, institutional canteen owners not yet buying | "I'm new to Bluemins" on the login screen, no staff switch | Products, Quality, Contact; **"I want to buy"** → a lead in Sales (C4) |
+| **Existing: Standard** | Has ordered from Bluemins; the owner ticks them on the customer's Overview (the existing Connect switch) | Phone + WhatsApp code | Today's app: current order (no amounts), due, box totals, **loyalty points**, polls |
+| **Existing: Elite** | Important customers the owner marks **Elite** on the same card | Phone + WhatsApp code | Everything Standard sees + **every delivery and every payment** with amounts, statement (C3) |
+
+What changes against earlier decisions (recorded with the reason):
+- **Elite is an exception to 18.3** ("current order only, no history, no amounts", 2026-11-07, because a shop could show
+  its prices to competitors). *Why (owner, 2026-12-18):* important customers want each transaction in hand; the owner
+  accepts the risk for the few they mark Elite. Standard keeps 18.3 unchanged.
+- **The "I'm new" path sends a code to numbers that are not customers** (D2 said codes go only to switched-on shops).
+  The normal login still gives every number the same answer; the new path is separate and limited. *Why:* new customers
+  must be able to enquire; checking the phone stops fake leads.
+- **Business type** (the "customer type" field waiting since 2026-10-24) comes in with new customers and can be set on
+  existing ones.
+
+## 3. Phases at a glance
+
+| Phase | Name | App | Database change (shown first) | Starts |
+|---|---|---|---|---|
+| **C0** | Public name "Bluemins Connect" everywhere (website, Play, privacy, WhatsApp, print) | — | none | **now**, before Publish; then a line in every phase |
+| **C1** | Launch + pilot | 0.4.1 (built) | none | **now** |
+| **C2** | Pilot fixes | 0.5 | none | 2–3 weeks into the pilot |
+| **C3** | Elite customers | 0.6 | Sales: `tier` on `app_access_changes` | with or right after C2 |
+| **C4** | New customers + business type | 1.0 | Sales: business type on customers; app enquiries | after the pilot review |
+| **C5** | Products, Quality, News | 1.0 (same release as C4) | Sales: `app_content`, `app_files` | built before C4 is released |
+| **C6** | Help (issues, suggestions, replies) | 1.1 | Complaint Box `0002_drop` | 1.0 + about a month |
+| **C7** | Odia screens | 1.2 | Sales: `lang` on `app_devices` | with C6 or earlier if shops struggle |
+| **C8** | Order from the app (+ share kit) | 2.0 | maybe an `orders.source` value | after 1.x is used weekly |
+| **C9** | 20 L customers | 3.0 | yes (own design) | when the owner sets the PurePani end date |
+| Later | Find Bluemins near you, UPI, iPhone, cross-sell offers, rewards beyond own boxes | — | — | not planned |
+
+Order *(rec.)*: Elite (C3) before new customers (C4) because it is small (the ledger exists, one column); new customers
+need product and quality content first (C5), so C4 + C5 ship together as 1.0.
+
+## 4. The phases
+
+### C0 — Public name "Bluemins Connect" everywhere
+The app's name is **Bluemins Connect** (owner, 2026-12-12 / 2026-12-18). "Drop" stays only inside the code. Rule for
+every public text: **say only what the app does in the version shops can install today** (no "order in the app" before
+C8, no "statements" except for Elite after C3, no "offers" before C5).
+
+Checked 2026-12-18, where the app is mentioned in public:
+
+| # | Place | Today | Change | When | Who |
+|---|---|---|---|---|---|
+| 1 | **bluemins.life home page** (`bluemins.github.io` `index.html`, "For shops" list) | "**The Drop app**: Our shops order, check their account and grab offers on the Drop app." (wrong name; ordering, account and offers not in the app) | "**Bluemins Connect app**: see your order on the way, your due and boxes bought, earn points and answer polls. Free on Google Play." + official "Get it on Google Play" badge linking to `play.google.com/store/apps/details?id=life.bluemins.drop` | name + text **now**; badge right after Publish (C1) | Claude (website commit), owner OKs |
+| 2 | **New page `bluemins.life/connect.html`** | none | One page: what the app is, who can use it (customers now; "new to Bluemins" from C4), how to start (ask staff to switch on, log in with the WhatsApp code), Play badge, privacy link, support phone. The address every poster, QR, WhatsApp message and bill footer points to (one link to keep up to date) | with C1 | Claude, owner OKs (mock-up first) |
+| 3 | **Privacy page** `connect-privacy.html` | right name; says only existing shops use it and no amounts in notifications | Update **before** each release that changes it: C3 (Elite see amounts; "Payment received ₹…" push), C4 (people not yet customers send an enquiry: what is kept, 12 months), C6 (photos and messages), C7 (language kept) | before C3, C4, C6, C7 | Claude, owner OKs |
+| 4 | **Play Store listing** | name, text, icon, banner, 4 screenshots (0.4.1) | Text and screenshots per phase: C3 Elite record, C4 "New to Bluemins? Send an enquiry" (and drop "for shops that already buy" from the short text), C5 products / quality / news, C7 an Odia listing (`or-IN`), C8 ordering. Data safety with C4 and C6 | each phase | Claude drafts, owner enters in Play Console |
+| 5 | **Shops' WhatsApp** | the bot never mentions the app | Bot's menu / after an order: "Track this order in Bluemins Connect: bluemins.life/connect" (bot change, owner's OK); staff's "Send app link" (C2) uses the same link | after C1 pilot review | Claude (bot repo) |
+| 6 | **Sales staff screens** | "Drop" on the card, lists, settings, staff push "Drop: pushes … failing" | "Bluemins Connect" (staff say the same name to shops) | C2 | Claude |
+| 7 | **Bills and GST invoices** | — | Optional footer line typed by the owner in Rates → Bill settings: "Get Bluemins Connect: bluemins.life/connect" (no code) | after C1 | owner |
+| 8 | **Print and counters** | — | A4 shop poster / counter sticker with the logo, "Bluemins Connect" and a QR to `bluemins.life/connect`; on visiting cards and the van later | after C1 (owner prints) | Claude makes the poster file, owner prints |
+| 9 | **Google Business Profile, Facebook, Instagram bios** | — | One line + the connect link | after C1 | owner |
+| 10 | Not changed (shops never see them) | package `life.bluemins.drop`, Firebase `drop-purevibe`, template names `drop_login_code_*` (Meta's code text has no app name), `drop_*` tables, `apps/drop` | — | — | — |
+
+**Done when:** the home page says Bluemins Connect with honest text; `connect.html` is live; after Publish the badge
+links to the Play page; the rest follow their phases.
+
+### C1 — Launch + pilot (no code, owner)
+1. Sales → Customers → Drop points settings: **points start date 1 Jan 2027** *(rec.: a clean month; first points year
+   then runs to 31 Jan 2028, D9)*. Check ₹20 a point, 800 / 1,250 / 1,250 free boxes, 10 per poll.
+2. Write 4–6 polls (fastest size, stock-outs, supplier problems, margin, udhaar, wish list), one a week.
+3. Pick 10–20 pilot shops (big and small buyers, 2–3 places); switch each on with main and extra phones. Mark 2–3 of
+   them as future Elite (noted for C3).
+4. Play Console → Publishing overview → **Publish** Production 0.4.1 *(rec.: safe, only switched-on shops can log in)*.
+5. Staff help each shop install and log in; one real order: check "Order received" and "Delivered" pushes arrive.
+6. Keep `DROP_REVIEW_LOGIN` and "Play Review Shop" on for as long as the app is on Play.
+
+**Done when:** 10+ shops logged in; after 2–4 weeks the owner and I look at logins, weekly return, poll answers, calls
+about orders and what shops asked for → final list for C2.
+
+### C2 — Pilot fixes (app 0.5)
+- **"Update available":** Sales `/api/app/v1/look` gains `min_app_version` and `latest_app_version` (a Sales setting,
+  no migration); too old = "Please update" screen with a Play button; behind = small banner. Needed before every later
+  phase.
+- **Code fills itself:** WhatsApp template `drop_login_code_v2` (one-tap autofill with Play App Signing's hash); Meta
+  approval takes days; Copy-code stays as fallback.
+- **Staff side says "Bluemins Connect"** (Customers → Connect shops / points / polls, the card on the customer page);
+  code names unchanged *(rec.)*.
+- **"Send app link"** on a customer's Connect card: opens WhatsApp on the staff phone with the Play link (wa.me, no
+  Twilio cost).
+- Fixes from the pilot list. Uptime monitor on `orders.bluemins.life/health`. HANDBOOK "Bluemins Connect: switching on a
+  shop".
+- **Tests:** version compare and banners; `/look` fields. **Done when:** owner's phone shows the update banner from a
+  test setting; pilot fixes ticked off.
+
+### C3 — Elite customers (app 0.6)
+**Staff side (Sales):**
+- Customer's Connect card: **"In the app: Standard / Elite"** (default Standard). Owner only, audited, in Recent changes
+  and the Activity log; Order desk sees it read-only. Customers → Connect shops gets a Standard / Elite filter.
+- Migration (shown first): `tier` (`standard` / `elite`) on the history table `app_access_changes`, newest row wins
+  like the switch and brands. No new grants.
+
+**Elite customers see** (Standard unchanged):
+- **Deliveries:** each delivered order of the last **12 months** *(rec.: same window as box totals)*: date, products,
+  boxes, free boxes, bill no. and bill amount once billed.
+- **Payments:** each payment: date, P-number, amount, mode, the bills it paid.
+- **Statement:** the Sales statement (running balance) for a month or date range, shared as PDF.
+- Due per brand, current order, box totals as today.
+- **Points: Elite keep earning points** *(rec.: moving up to Elite never takes something away)*.
+- **Push "Payment received ₹5,000 (P-0123). Thank you."** for Elite only *(rec.)*: the only push with an amount.
+
+**Rules:** read live from the existing ledger and statement code, nothing copied or stored; Elite checked on the server
+at every request (switching back to Standard hides it at once); extra phones see the same as the main phone. Data
+safety: no change.
+**Tests:** Standard answers carry no amounts or history (JSON searched, like Phase 2); Elite record equals the Sales
+statement for the same customer; Standard → 403 on the Elite endpoints; payment push only to Elite devices.
+**Done when:** the owner marks one pilot shop Elite and checks its deliveries and payments against Sales on a phone.
+
+### C4 — New customers + business type (app 1.0)
+**In the app:**
+- Login screen: second button **"I'm new to Bluemins"**. Without logging in: Products, Quality, Contact us (C5 content;
+  nothing private).
+- **"I want to buy"**: business type (Hotel / Restaurant / Banquet hall / Catering / Retail shop / Institutional canteen
+  / Other), business name, owner's name, place (the place list, v0.100.0), phone, what they need (sizes, rough boxes a
+  month, note). Phone checked by WhatsApp code *(rec.)*, then saved: "Thank you, our team will call you."
+
+**In Sales:**
+- Enquiry shows in **Leads** (v0.106.0) with tag "Connect" and the business type; bell + push to the same people as a
+  WhatsApp lead; Call / Make order / Not interested as today; "became a customer" = an order for that phone.
+- **Business type** on customers: set on Add / Edit customer and in Select (many at once); filter on the customer list.
+- After the first order the owner switches them on (Standard); at next login the app becomes the customer app.
+- Limits: one enquiry per phone per 7 days; 20 code requests per connection per hour.
+- Migrations (shown first): business type column on customers; enquiries stored with the leads (a source value) or a
+  small append-only table, decided when building.
+- **Data safety + privacy page:** names, business, place and phone of people not yet customers; kept **12 months**
+  without an order *(rec., like job applications)*, then removed by the daily job.
+**Tests:** enquiry → lead with type; same phone twice in 7 days refused; code limits; an enquiry phone can't see any
+customer data; business type filter and Select.
+**Done when:** a test phone that isn't a customer sends an enquiry, it appears in Leads, staff make the order, the owner
+switches it on and the app shows the customer screens.
+
+### C5 — Products, Quality, News (in app 1.0, built before C4 ships)
+- **Sales "Connect content" page** (owner only *(rec.)*): draft → preview "as the shop sees it" → publish, optional end
+  date; brands per item; counts opened.
+- **Products:** active products of the reader's brands with app text: photo, pack, details, storage, common questions.
+  **No price** (new customers too *(rec.)*: prices are discussed by phone).
+- **Quality:** the documents already ticked "Show on public website" in Document Store, read from the public list
+  (cached 10 minutes), PDF opened in the app; expired = "Renewal in progress" *(rec.: one tick for website and app)*.
+- **News:** title, text, optional photo; push to shops of those brands in batches of 200 a minute; owner can hide one.
+  New customers see News without push.
+- Migration (shown first): `app_content`, `app_files` (as in the phase plan's Database section), FORCE RLS, no DELETE;
+  files in the existing Sales storage and backup.
+- **Owner content before release:** product texts and photos, 1–2 announcements.
+**Tests:** brand filtering; hidden / ended items gone; files of other plants or hidden items refused; no price fields.
+
+### C6 — Help (app 1.1)
+Report an issue (product / delivery / other, text, up to 3 photos) or Send a suggestion → Complaint Box complaint with
+source "Connect"; **My issues** shows status and **replies to the customer** only (staff notes and names never leave
+Complaint Box); push "Reply on C-0123". Complaint Box migration `0002_drop.sql`, share key `COMPLAINT_SHARE_KEYS`, kind
+`complaint_box.suggestion`, 5 a day per customer. Elite and Standard alike. **Data safety:** photos and messages.
+**Done when:** a pilot shop's issue gets a reply that shows in its app.
+
+### C7 — Odia (app 1.2)
+`src/text/or.ts` beside `en.ts`, English / Odia switch on the login screen and in the app; Odia login template (Meta
+approval); push texts in the phone's language (`lang` on `app_devices`, migration shown first). Every Odia line checked
+by the owner or a staff member. Hindi later the same way.
+
+### C8 — Order from the app + share kit (app 2.0)
+- **Order again** (last delivered order, change boxes) and **New order** (the customer's brands, whole boxes 1–200),
+  saved through Sales' `saveOrder` like staff and bot orders (idempotency key, reference after commit, one pending order
+  per customer: otherwise "You have O-0123 pending: call us to change it"). Shows in the list, alerts, tile, day report
+  with tag "Connect". A waiting free-box request is offered on the order screen.
+- **No prices shown** to Standard *(rec.)*; Elite see the amount of the order once billed (as in C3).
+- **Share kit:** posters with a ready WhatsApp text, one-tap Share (`@capacitor/share`), from the C5 content page.
+- Decided when building: app orders for all switched-on customers or only ticked ones; same-day cut-off time.
+
+### C9 — 20 L customers (app 3.0)
+Households and offices: jars delivered per day, jars held, empties, month bill, due, pause delivery. Sales has 20 L
+customers with month totals only; per-delivery jar entries by staff are new (staff screen + tables). Own plan with
+mock-ups once the owner sets the PurePani end date and has its data export.
+
+## 5. Rules for every phase
+- Mock-up before any new screen; the owner's OK before code.
+- **Public texts follow the release** (C0 table): privacy page and Play Data safety before the release; website,
+  `connect.html` and Play listing text on the day it is published; never promise a feature before shops can install it.
+- Deploy Sales before the app; the API only adds fields, so older apps keep working (C2's update prompt handles the rest).
+- Every Play upload: raise `versionCode`, AAB with the upload key (`apps/drop/README.md`), internal test → owner's phone →
+  Production (managed publishing: the owner presses Publish).
+- Data safety form updated **before** a release that collects something new (C4, C6).
+- The customer API sends allowed fields only; amounts only to Elite (C3) and the brand dues; plant only from `DROP_APPS`
+  / the session; never staff names or notes.
+- Play's yearly target-Android rule: the app targets 36 today; check every July. Keep the upload key's backups.
+- Each phase: tests, typecheck, `next build` of every touched app, `pnpm test` in `apps/drop`, a dated note in
+  `apps/order-capture/NOTES.md`, a CLAUDE.md status line, the owner's OK.
+
+## 6. Defaults I filled in (change any by saying so)
+| # | Default | Why |
+|---|---|---|
+| R1 | Publish 0.4.1 now and pilot on it | Only switched-on customers can log in |
+| R2 | Points start 1 Jan 2027 | Clean month; year to 31 Jan 2028 |
+| R3 | Staff screens renamed "Bluemins Connect" | One name for staff and shops |
+| R4 | Elite: 12 months of deliveries / payments, statement any range | Same window as box totals; fast screens |
+| R5 | Elite also earn points | Moving up never takes something away |
+| R6 | "Payment received" push for Elite only | The transaction view Elite asked for |
+| R7 | New customers: phone checked by WhatsApp code; enquiries kept 12 months without an order | Stops fake leads; same rule as job applications |
+| R8 | Business types: your six + Other | Covers anyone else |
+| R9 | No prices in Products or app orders (Standard and new customers) | Keeps 18.3; prices by phone |
+| R10 | One "Show on public website" tick also feeds the app's Quality | Already public; one place to manage |
+| R11 | Content written by the owner only (Marketing staff later if wanted) | Simple start |
+| R12 | One public app page `bluemins.life/connect` that every poster, QR, WhatsApp text and bill footer points to | When the Play link or the wording changes, only one page changes |
+| R13 | Fix the home page's "Drop app" text now, before Publish; add the Play badge right after | It shows the wrong name and promises ordering / offers the app doesn't have |

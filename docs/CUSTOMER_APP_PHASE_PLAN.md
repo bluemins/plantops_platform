@@ -1,5 +1,8 @@
 # Drop (customer app): Phase Plan and Build Prompts
 
+> **2026-12-18:** what comes after Phase 7 (pilot fixes, content, help, Odia, ordering, 20 L) is now planned as app
+> versions in **`docs/CONNECT_VERSION_PLAN.md`**. This file stays the record of Phases 0–7 and decisions D1–D10.
+
 Status: **approved by the owner (2026-11-08), decisions D1–D6 included. Phase 1 LIVE 2026-11-09 (v0.49.0). First version
 changed by the owner 2026-11-09 (D7–D10): Home + Points + Polls; products, share kit and support move after the pilot;
 push moves in. Phase list rewritten below; approved at high level by the owner 2026-11-09 (details per phase in plan mode).** Every database change below is
