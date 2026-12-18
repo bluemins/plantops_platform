@@ -111,6 +111,8 @@ the two that need small Sales tables (0.8), then new shops, which first needs th
 returns are kept in Sales (not Complaint Box) so they can come before the general complaint feature and be replaced on
 the next order.
 
+**0.7 mock-up** (2026-12-18, waiting for the owner's OK): https://claude.ai/artifact/WEtFYpwkNzgmF3s8tz7hUF (Home with Order again / + New order, order screen with wanted day + morning / afternoon / any time, order sent + "already pending", Elite Ledger, Elite Certificates, Sales Pending row + order page). Open on it: 4 pm cut-off for tomorrow, Sunday left out of the days, the usual new-order bell + push.
+
 **Decided by the owner (2026-12-18), on the list above:**
 - ✅ **New shops get the full Standard app straight away** (overrules my recommendation "Standard after a staff call",
   and C4's "products + enquiry only"). *Effect:* anyone who signs up with a WhatsApp code can order; **their first order
