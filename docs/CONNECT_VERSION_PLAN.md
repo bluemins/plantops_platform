@@ -28,7 +28,7 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
 | C3 | Elite: mock-up https://claude.ai/artifact/UNeh2Tm9B8rWBhWU7ReAH3 (Home, Deliveries, Payments, Statement, payment push, Polls without points, Sales Standard / Elite card + confirm, Connect shops filter) | mock-up **OK'd by the owner** 2026-12-18 ("keep the due in the push") |
 | C3 | **Sales side** (v0.112.0): migration `0037_elite.sql`, Standard / Elite on the Connect card, Connect shops tag + filter, no points while Elite, Elite API (deliveries, payments, statement, Home tiles), payment push with the due | **live** 2026-12-18 (`fed1ea0`, migration `0037` applied) |
 | C3 | **App 0.6.0** (versionCode 7): Elite tabs Home / Deliveries / Payments / Polls, Statement with Share as PDF (made on the phone, "Rs." in the PDF), points left from before reached from Home; Standard unchanged. No new Android permissions | **built** 2026-12-18, signed bundle `~/projects/android-tools/releases/bluemins-connect-0.6.0-code7.aab`; app tests 22 |
-| C3 | Privacy page (Elite amounts + payment push) | committed in `bluemins.github.io` (`839d336`), **not pushed**: release step 1 |
+| C3 | Privacy page (Elite amounts + payment push) | **live** 2026-12-18 (`bluemins.github.io` `839d336`) |
 | C3 | Release: privacy page live → internal testing → owner's phone test with one Elite shop → Production | **next (owner)** |
 | C4–C9 | New customers, content, help, Odia, ordering, 20 L | not started |
 
