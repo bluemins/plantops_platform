@@ -2836,7 +2836,7 @@ screens show the app's name from `DROP_APPS` (`name`, default "<brand> Connect")
 migration; SSO token unchanged. Points start date 1 Jan 2027 set by the owner.
 
 
-### 2026-12-18 — Bluemins Connect C3: Elite customers, Sales side (v0.112.0) — built, not deployed
+### 2026-12-18 — Bluemins Connect C3: Elite customers, Sales side (v0.112.0) — live 2026-12-18 (`fed1ea0`)
 Owner 2026-12-18 (mock-up https://claude.ai/artifact/UNeh2Tm9B8rWBhWU7ReAH3 OK'd, "keep the due in the push"). Owner marks a
 Connect shop **Standard / ★ Elite** on its Connect card (only while switched on; audited `drop.tier`); Connect shops gets
 a tag, count and filter. Elite shops get, through new Elite-only customer API routes (403 for Standard, checked every

@@ -26,7 +26,7 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
 | C1 | Polls written, 10–20 pilot shops switched on and installed from Play, real-order push check | **next (owner)** |
 | C2 | Staff rename (done above); update prompt, one-tap code, "Send app link", HANDBOOK | after 2–3 weeks of pilot |
 | C3 | Elite: mock-up https://claude.ai/artifact/UNeh2Tm9B8rWBhWU7ReAH3 (Home, Deliveries, Payments, Statement, payment push, Polls without points, Sales Standard / Elite card + confirm, Connect shops filter) | mock-up **OK'd by the owner** 2026-12-18 ("keep the due in the push") |
-| C3 | **Sales side** (v0.112.0): migration `0037_elite.sql`, Standard / Elite on the Connect card, Connect shops tag + filter, no points while Elite, Elite API (deliveries, payments, statement, Home tiles), payment push with the due | **built, not deployed** (2026-12-18); applied to the dev database only |
+| C3 | **Sales side** (v0.112.0): migration `0037_elite.sql`, Standard / Elite on the Connect card, Connect shops tag + filter, no points while Elite, Elite API (deliveries, payments, statement, Home tiles), payment push with the due | **live** 2026-12-18 (`fed1ea0`, migration `0037` applied) |
 | C3 | **App 0.6** (Deliveries, Payments, Statement screens; Points tab only while points are left) | next, after Sales is live; then privacy page + Play listing, owner's phone test, owner publishes |
 | C4–C9 | New customers, content, help, Odia, ordering, 20 L | not started |
 
