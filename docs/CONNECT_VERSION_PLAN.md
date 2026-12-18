@@ -33,13 +33,13 @@ customers with month bills in Sales (v0.64.0 / v0.68.0).
 |---|---|---|---|
 | **New customer** | Hotel, restaurant, banquet hall, catering, retail shop, institutional canteen owners not yet buying | "I'm new to Bluemins" on the login screen, no staff switch | Products, Quality, Contact; **"I want to buy"** → a lead in Sales (C4) |
 | **Existing: Standard** | Has ordered from Bluemins; the owner ticks them on the customer's Overview (the existing Connect switch) | Phone + WhatsApp code | Today's app: current order (no amounts), due, box totals, **loyalty points**, polls |
-| **Existing: Elite** | Important customers the owner marks **Elite** on the same card | Phone + WhatsApp code | Everything Standard sees + **every delivery and every payment** with amounts, statement (C3) |
+| **Existing: Elite** | Important customers the owner marks **Elite** on the same card | Phone + WhatsApp code | Current order, due, box totals, polls + **every delivery and every payment** with amounts, statement; **no loyalty points** (C3) |
 
 What changes against earlier decisions (recorded with the reason):
-- **Elite is an exception to 18.3** ("current order only, no history, no amounts", 2026-11-07, because a shop could show
+- ✅ **Elite is an exception to 18.3** (confirmed by the owner 2026-12-18) ("current order only, no history, no amounts", 2026-11-07, because a shop could show
   its prices to competitors). *Why (owner, 2026-12-18):* important customers want each transaction in hand; the owner
   accepts the risk for the few they mark Elite. Standard keeps 18.3 unchanged.
-- **The "I'm new" path sends a code to numbers that are not customers** (D2 said codes go only to switched-on shops).
+- ✅ (agreed by the owner 2026-12-18) **The "I'm new" path sends a code to numbers that are not customers** (D2 said codes go only to switched-on shops).
   The normal login still gives every number the same answer; the new path is separate and limited. *Why:* new customers
   must be able to enquire; checking the phone stops fake leads.
 - **Business type** (the "customer type" field waiting since 2026-10-24) comes in with new customers and can be set on
@@ -130,7 +130,13 @@ about orders and what shops asked for → final list for C2.
 - **Payments:** each payment: date, P-number, amount, mode, the bills it paid.
 - **Statement:** the Sales statement (running balance) for a month or date range, shared as PDF.
 - Due per brand, current order, box totals as today.
-- **Points: Elite keep earning points** *(rec.: moving up to Elite never takes something away)*.
+- ✅ **No loyalty points for Elite** (owner, 2026-12-18; overrules my recommendation R5 "Elite keep points"). *Effect:* points
+  are the Standard customers' reward, the full record is the Elite customers' reward. Rules *(rec.)*: from the day a
+  customer is marked Elite no purchase or poll points are earned (polls can still be answered, 0 points, "Elite
+  customers don't collect points"); points earned before stay usable until their 31 January end and an open free-box
+  request is honoured; the Points tab is hidden once the balance is 0; marked back to Standard = earning starts again
+  from that day. The points rules (`src/lib/points.ts`) learn the Elite periods from the `tier` history; tests cover a
+  customer moved Standard → Elite → Standard mid-month.
 - **Push "Payment received ₹5,000 (P-0123). Thank you."** for Elite only *(rec.)*: the only push with an amount.
 
 **Rules:** read live from the existing ledger and statement code, nothing copied or stored; Elite checked on the server
@@ -224,7 +230,7 @@ mock-ups once the owner sets the PurePani end date and has its data export.
 | R2 | Points start 1 Jan 2027 | Clean month; year to 31 Jan 2028 |
 | R3 | Staff screens renamed "Bluemins Connect" | One name for staff and shops |
 | R4 | Elite: 12 months of deliveries / payments, statement any range | Same window as box totals; fast screens |
-| R5 | Elite also earn points | Moving up never takes something away |
+| R5 | ~~Elite also earn points~~ **Changed by the owner 2026-12-18: no points for Elite** (old points usable to their end date) | Points reward Standard customers; Elite get the full record instead |
 | R6 | "Payment received" push for Elite only | The transaction view Elite asked for |
 | R7 | New customers: phone checked by WhatsApp code; enquiries kept 12 months without an order | Stops fake leads; same rule as job applications |
 | R8 | Business types: your six + Other | Covers anyone else |
