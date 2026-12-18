@@ -8,7 +8,7 @@
 //     [0]). Optional "documents_url": Document Store's address (e.g. "https://docs.bluemins.life") for the Elite
 //     Certificates tab; empty = the tab says "not set up".
 //     Optional, new shops (0.9): "new_shops": true lets people who are not customers sign up in the app with a WhatsApp
-//     code ("I'm new to Bluemins") and get the Standard app at once (off unless set); "new_shops_per_day" caps the
+//     code on the same login screen (the server sees the number is new) and get the Standard app at once (off unless set); "new_shops_per_day" caps the
 //     sign-up codes a day for the plant (default 30).
 //   * DROP_CODE_SECRET (≥ 32 characters) signs the login codes (only an HMAC is stored).
 //   * The login-code template is the plant's "login_content_sid" in TWILIO_WHATSAPP_SENDERS (thanks.ts).
