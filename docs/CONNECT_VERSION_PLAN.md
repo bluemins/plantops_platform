@@ -18,16 +18,16 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
 |---|---|---|
 | Plan | This plan (C0–C9), owner's decisions: Elite exception to 18.3 ✅, codes on the "I'm new" path ✅, **no points for Elite** ✅ | done 2026-12-18 |
 | C0 | 1. Home page "Bluemins Connect app" line (was "The Drop app") | **done** (`bluemins.github.io` `e34b25e`) |
-| C0 | 2. `bluemins.life/connect.html` (what it does today, 4 real screens, how to start, privacy, help); linked from the home page: **App** in the top menu, a **Bluemins Connect app** button in For shops | **done** (`d6b4d70`, `872c847`); Play badge to swap in after Publish (ready in the page as a comment) |
+| C0 | 2. `bluemins.life/connect.html` (what it does today, 4 real screens, how to start, privacy, help); linked from the home page: **App** in the top menu, a **Bluemins Connect app** button in For shops | **done** (`d6b4d70`, `872c847`); **Get it on Google Play** button on `connect.html` and a Play link on the home page (`1547d8e`) |
 | C0 | 6. Sales staff screens say "Bluemins Connect" (from `DROP_APPS`, default "<brand> Connect"); shared texts say "customer app" | **live v0.111.1** (`cf73043`) |
 | C0 | 3 privacy page, 4 Play listing, 5 bot line, 7 bill footer, 8 poster, 9 profiles | later, with their phases |
 | C1 | Points start date **1 Jan 2027** (Sales → Customers → Bluemins Connect points settings) | **done by the owner** 2026-12-18 |
-| C1 | Polls written, 10–20 pilot shops switched on, **Publish** Production 0.4.1, real-order push check | **next (owner)** |
+| C1 | **Publish** Production 0.4.1 | **done** (owner, 2026-12-18; Play page public, India) |
+| C1 | Polls written, 10–20 pilot shops switched on and installed from Play, real-order push check | **next (owner)** |
 | C2 | Staff rename (done above); update prompt, one-tap code, "Send app link", HANDBOOK | after 2–3 weeks of pilot |
 | C3–C9 | Elite, new customers, content, help, Odia, ordering, 20 L | not started |
 
-**Next session:** after the owner presses Publish: swap the Play badge into `connect.html` and the home page line;
-then C2 once the pilot list is in.
+**Next session:** C2 once the pilot list is in (2–3 weeks of pilot shops using it).
 
 ## 1. Where it stands (2026-12-18)
 
