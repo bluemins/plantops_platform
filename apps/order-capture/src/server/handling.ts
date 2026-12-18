@@ -9,6 +9,7 @@
 //     the owner's Undo (back to Pending, with a reason)
 //   * a note (owner and Order desk) can be added to an order in any status; it only adds a history event
 //   * nothing is deleted: old line versions and every event stay (the database allows no UPDATE / DELETE on them)
+import { wantedText } from "@/lib/wanted";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { productLabel } from "@plantops/module-kit";
@@ -81,6 +82,9 @@ export interface OrderDetail {
   events: EventView[];
   /** the WhatsApp thank-you on "Delivered" */
   thanks: ThanksView;
+  /** sent from Bluemins Connect, and the day the shop asked for ("Sat 19 Dec, morning"; migration 0038) */
+  from_app: boolean;
+  wanted: string | null;
 }
 
 async function versionsOf(tx: OcTx, tenantId: string, orderId: string): Promise<VersionView[]> {
@@ -124,6 +128,8 @@ export async function getOrder(user: OcUser, id: string): Promise<OrderDetail> {
       versions,
       events: events.map((e) => ({ kind: e.kind as EventKind, version: e.version, text: e.text, invoice_no: e.invoiceNo, batch_no: e.batchNo, by: e.createdByName, at: e.createdAt.toISOString() })),
       thanks: await thanksOf(tx, user.tenantId, id, o.version),
+      from_app: o.fromApp,
+      wanted: wantedText(o.wantedDate, o.wantedHalf),
     };
   });
 }

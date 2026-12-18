@@ -12,6 +12,7 @@ import { billOfOrder } from "@/server/ledger";
 import { linkSuggestions } from "@/server/bill-link";
 import { RANK_LABEL } from "@/lib/bill-link";
 import { kit } from "@/server/kit";
+import { appNameOf } from "@/server/drop/config";
 import { copyable } from "@/server/order-copy";
 import { orNotFound } from "@/server/pages";
 import { requirePageUser } from "@/server/session";
@@ -32,6 +33,7 @@ export default async function OrderPage({ params }: { params: Params }) {
   if (!UUID.test(id)) notFound();
   const user = await requirePageUser(`/o/${id}`);
   const [plant, o, rewards] = await Promise.all([kit.branding(user.tenantId), orNotFound(getOrder(user, id)), orderRewards(user, id)]);
+  const appName = appNameOf(user.tenantId);
   const bill = can(user, "ledger_view") && o.status === "delivered" ? await billOfOrder(user, id) : null;
   const closed = bill && bill.status === "paid";
   const link = !bill && o.status === "delivered" && can(user, "bill_link") ? await linkSuggestions(user, id) : null;
@@ -78,6 +80,16 @@ export default async function OrderPage({ params }: { params: Params }) {
             {o.customer.location.source === "map_link" ? " (from a Maps link)" : o.customer.location.source === "field_visit" ? " (field visit)" : ""}
             {o.customer.location.accuracy_m !== null ? ` ±${o.customer.location.accuracy_m} m` : ""}
           </p>
+        )}
+        {(o.from_app || o.wanted) && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {o.from_app && <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-sm font-semibold text-indigo-800">From {appName}</span>}
+            {o.wanted && (
+              <span className="rounded-lg bg-amber-50 px-3 py-1 text-amber-950">
+                Customer wants it <b className="font-semibold">{o.wanted}</b>
+              </span>
+            )}
+          </div>
         )}
         {(o.note || notes.length > 0) && (
           <div className="mt-2 space-y-2 rounded-lg bg-amber-50 px-3 py-2 text-amber-950">

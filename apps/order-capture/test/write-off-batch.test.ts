@@ -125,7 +125,7 @@ describe("batch no. on Mark delivered", () => {
     expect(d.delivered?.batch_no).toBe("PV144");
     expect(d.events.find((e) => e.kind === "delivered")?.batch_no).toBe("PV144");
     expect((await listOrders(p.owner, { tab: "delivered" })).orders[0]!.batch_no).toBe("PV144");
-    expect((await exportCsv(p.owner)).trim().split("\r\n")[1]).toMatch(/,PV144$/);
+    expect((await exportCsv(p.owner)).trim().split("\r\n")[1]).toMatch(/,PV144,,$/);
     await undoDelivered(p.owner, o.id, ReasonInput.parse({ expected: { status: "delivered", version: 1 }, reason: "marked by mistake" }));
     d = await getOrder(p.owner, o.id);
     expect(d.delivered).toBeNull();

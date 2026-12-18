@@ -1456,3 +1456,24 @@ the due in the push").
 - Platform and SSO token unchanged. Tests: `test/drop-elite.test.ts` (10); three older Connect tests now also expect
   `tier` / `elite`.
 - **Deploy:** migration `0037` first, then `order-capture`. App 0.6 (the Elite screens) after this is live.
+
+### 2026-12-18 — Bluemins Connect 0.7: order from the app, wanted day, Elite certificates (v0.113.0)
+Owner 2026-12-18 (`docs/CONNECT_VERSION_PLAN.md` "Owner's new list"; mock-up https://claude.ai/artifact/WEtFYpwkNzgmF3s8tz7hUF
+OK'd, "all three as recommended").
+- **Migration `0038_app_orders.sql`** (shown in the plan): `orders.from_app` (default false), `wanted_date`, `wanted_half`
+  ('morning' / 'afternoon' / 'any'); both or neither, only on app orders. Grants unchanged (orders are written once).
+- **Customer API** (`src/server/drop/orders.ts`): `GET /api/app/v1/order-form` (the shop's brands' active products with
+  size / pack / unit, "Order again" boxes of the last delivered order, six days from tomorrow or the day after past the
+  cut-off, skipping closed days, its pending order) and `POST /api/app/v1/orders` (request key, 1–20 lines of 1–200 boxes,
+  a day offered, half, note ≤ 200). Saved by `saveOrder` at the customer's last rate, else the Rates default; one pending
+  order per shop (409 `order_pending`); 10 an hour per shop; audit `app.order`. Never a rate or amount in either answer.
+  After the answer: the usual new-order alert with "(Connect)" and "Wants it …", and the shop's "Order received" push.
+- **`GET /api/app/v1/certificates`** (Elite only, `src/server/drop/certificates.ts`): Document Store's public list
+  (`documents_url` in the plant's `DROP_APPS` entry), field by field, file links absolute, 10-minute cache, the cached copy
+  when Document Store is down; `set_up: false` without `documents_url`.
+- **`DROP_APPS` entry** gains optional `order_cutoff` ("HH:MM", default "16:00"), `no_delivery_days` (0–6, default [0])
+  and `documents_url`.
+- **Staff:** "Connect" tag and "Wanted Sat 19 Dec, morning" on the order list cards, "From Bluemins Connect" + "Customer
+  wants it …" on the order page, "Wants it: …" in Copy as WhatsApp, CSV columns "From app", "Wanted delivery" at the end.
+- Platform and SSO token unchanged. Tests: `test/drop-orders.test.ts` (13); four CSV tests moved to the new last columns.
+- **Deploy:** migration `0038`, then `order-capture` (add `documents_url`), then app 0.7.0.

@@ -125,7 +125,15 @@ export const orders = oc.table("orders", {
   invoiceNo: text("invoice_no"),
   /** the bottles' batch, e.g. "PV144" (migration 0027) */
   batchNo: text("batch_no"),
+  /** sent from Bluemins Connect (migration 0038); staff screens tag it "Connect" */
+  fromApp: boolean("from_app").notNull().default(false),
+  /** the delivery day and part of the day the shop asked for in the app (migration 0038); null for other orders */
+  wantedDate: date("wanted_date"),
+  wantedHalf: text("wanted_half").$type<WantedHalf>(),
 });
+
+export type { WantedHalf } from "@/lib/wanted";
+import type { WantedHalf } from "@/lib/wanted";
 
 export const orderLines = oc.table("order_lines", {
   id: uuid("id").primaryKey().defaultRandom(),

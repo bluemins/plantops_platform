@@ -1,4 +1,4 @@
-import { CircleCheck, ChevronRight, MessageCircle, Phone } from "lucide-react";
+import { CircleCheck, ChevronRight, MessageCircle, Phone, Plus, RotateCcw } from "lucide-react";
 import { call, type Home } from "../api";
 import { EmptyJarArt, GiftDrop, ProductIcon, TruckArt, WavingDrop, kindOf } from "../art";
 import { day, longDay, num, rupees, PRIVACY_URL, telLink, waLink } from "../format";
@@ -14,13 +14,16 @@ export type EliteNav = { deliveries: () => void; payments: () => void; statement
 /** Elite's points left from before (null = none): the Points screen is reached from Home, not a tab */
 export type Leftover = { balance: number; ends_on: string | null } | null;
 
-export function HomeScreen({ token, onEnded, goPoints, nav, leftover }: { token: string; onEnded: () => void; goPoints: () => void; nav: EliteNav; leftover: Leftover }) {
+/** 0.7: open the Order screen, filled with the last delivery's boxes (again) or empty */
+export type GoOrder = (again: boolean) => void;
+
+export function HomeScreen({ token, onEnded, goPoints, nav, leftover, goOrder }: { token: string; onEnded: () => void; goPoints: () => void; nav: EliteNav; leftover: Leftover; goOrder?: GoOrder }) {
   const { s, reload } = useLoad(() => call<Home>("/api/app/v1/home", { token }), onEnded);
   if (s.state !== "ready") return <Status s={s} retry={reload} />;
-  return <HomeView home={s.data} goPoints={goPoints} nav={nav} leftover={leftover} />;
+  return <HomeView home={s.data} goPoints={goPoints} nav={nav} leftover={leftover} goOrder={goOrder} />;
 }
 
-export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date().getHours() }: { home: Home; goPoints: () => void; nav?: EliteNav; leftover?: Leftover; hour?: number }) {
+export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date().getHours(), goOrder }: { home: Home; goPoints: () => void; nav?: EliteNav; leftover?: Leftover; hour?: number; goOrder?: GoOrder }) {
   const boxes = home.boxes ? Object.entries(home.boxes)[0] : null;
   const allZero = home.dues.every((d) => d.paise <= 0);
   const elite = home.tier === "elite" && home.elite ? home.elite : null;
@@ -74,6 +77,17 @@ export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date
               </p>
             </div>
           ))
+        )}
+        {/* one order on the way at a time (Sales refuses a second): the buttons show when none is waiting */}
+        {goOrder && !home.orders.some((o) => o.status === "received") && (
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => goOrder(true)} className={outline}>
+              <RotateCcw className="h-5 w-5" aria-hidden /> {t.home.orderAgain}
+            </button>
+            <button type="button" onClick={() => goOrder(false)} className={solid}>
+              <Plus className="h-5 w-5" aria-hidden /> {t.home.newOrder}
+            </button>
+          </div>
         )}
       </div>
 

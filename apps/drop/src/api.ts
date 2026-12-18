@@ -81,3 +81,31 @@ export type Polls = {
   /** C3: Elite shops collect no points */
   elite?: boolean;
 };
+
+// ---------- 0.7: ordering from the app, Elite certificates ----------
+export type WantedHalf = "morning" | "afternoon" | "any";
+export type OrderLine = { product: string; size: string; unit: string; qty: number };
+export type OrderForm = {
+  products: { sku_id: string; name: string; size: string; pack: string; unit: string; brand: string }[];
+  /** "Order again": boxes per product (sku id) of the last delivered order */
+  last: { date: string; boxes: Record<string, number> } | null;
+  days: { date: string; tomorrow: boolean }[];
+  halves: WantedHalf[];
+  max_qty: number;
+  cutoff: string;
+  pending: { ref: string; wanted_date: string | null; wanted_half: WantedHalf | null; lines: OrderLine[] } | null;
+};
+export type OrderSent = { created: boolean; ref: string; wanted_date: string; wanted_half: WantedHalf; lines: OrderLine[] };
+export type Certificates = {
+  set_up: boolean;
+  documents: {
+    name: string;
+    line: string | null;
+    authority: string | null;
+    certificate_no: string | null;
+    issued_on: string | null;
+    expires_on: string | null;
+    status: "valid" | "renewal" | "current";
+    file: { url: string; type: "pdf" | "image" } | null;
+  }[];
+};

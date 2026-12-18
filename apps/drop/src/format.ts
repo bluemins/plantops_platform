@@ -48,3 +48,26 @@ export function waLink(phone: string) {
   const d = phone.replace(/\D/g, "");
   return `https://wa.me/${d.length === 10 ? `91${d}` : d}`;
 }
+
+/** "Sat 19 Dec" from "2026-12-19" (a date only) */
+export function weekDay(ymd: string) {
+  const [y, m, d] = ymd.split("-").map(Number) as [number, number, number];
+  const parts = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).formatToParts(new Date(Date.UTC(y, m - 1, d)));
+  const of = (k: string) => parts.find((p) => p.type === k)?.value ?? "";
+  return `${of("weekday")} ${of("day")} ${of("month")}`;
+}
+
+/** "Sat 19 Dec, morning" / "Sat 19 Dec, any time" (as Sales words it for staff) */
+export function wantedText(ymd: string | null, half: string | null) {
+  if (!ymd || !half) return null;
+  return `${weekDay(ymd)}, ${half === "any" ? "any time" : half}`;
+}
+
+/** A request key for one order (Sales: 16–64 letters, digits, - or _); the same key twice = the same order. */
+export function requestKey() {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  const b = new Uint8Array(16);
+  c.getRandomValues(b);
+  return Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+}

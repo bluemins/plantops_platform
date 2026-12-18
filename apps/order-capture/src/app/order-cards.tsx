@@ -75,6 +75,7 @@ export function OrderCards({ orders, tickable, plainPhones, palette, route = fal
                     <a href={`/o/${o.id}`} className="font-semibold break-words after:absolute after:inset-0 after:content-['']">
                       {o.customer}
                     </a>
+                    {o.from_app && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-800">Connect</span>}
                     {o.brands.map((b) => (
                       <BrandTag key={b} brand={b} palette={palette} />
                     ))}
@@ -99,6 +100,7 @@ export function OrderCards({ orders, tickable, plainPhones, palette, route = fal
                     🎁 Points reward: {r} × 1 free
                   </p>
                 ))}
+                {o.wanted && o.status === "pending" && <p className="w-fit rounded-md bg-amber-50 px-2 py-0.5 text-sm font-semibold text-amber-900">Wanted {o.wanted}</p>}
                 {o.note && <p className="line-clamp-1 text-sm break-words text-amber-900">📝 {o.note}</p>}
                 <div className="flex justify-between gap-3">
                   <span className="min-w-0 break-words">{productsText(o.lines)}</span>

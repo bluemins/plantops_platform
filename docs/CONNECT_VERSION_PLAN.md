@@ -30,9 +30,13 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
 | C3 | **App 0.6.0** (versionCode 7): Elite tabs Home / Deliveries / Payments / Polls, Statement with Share as PDF (made on the phone, "Rs." in the PDF), points left from before reached from Home; Standard unchanged. No new Android permissions | **built** 2026-12-18, signed bundle `~/projects/android-tools/releases/bluemins-connect-0.6.0-code7.aab`; app tests 22 |
 | C3 | Privacy page (Elite amounts + payment push) | **live** 2026-12-18 (`bluemins.github.io` `839d336`) |
 | C3 | Release: privacy page live ✅ → internal testing ✅ → owner's phone test with one Elite shop ✅ ("all ok") → Production ✅ | **live** 2026-12-18 (0.6.0, code 7, owner) |
-| C4–C9 | New customers, content, help, Odia, ordering, 20 L | not started |
+| 0.7 | Mock-up https://claude.ai/artifact/WEtFYpwkNzgmF3s8tz7hUF | **OK'd by the owner** 2026-12-18 ("all three as recommended") |
+| 0.7 | **Sales side** (v0.113.0): migration `0038_app_orders.sql` (`orders.from_app`, `wanted_date`, `wanted_half`), `GET /api/app/v1/order-form`, `POST /api/app/v1/orders`, `GET /api/app/v1/certificates` (Elite), "Connect" tag + "Wanted …" on the Pending list, order page, WhatsApp copy, CSV | **built** 2026-12-18, not deployed; Sales tests 1,916 |
+| 0.7 | **App 0.7.0** (versionCode 8): Home Order again / New order, Order screen (boxes only, day + half, note), Order sent, "already on the way" with Call / WhatsApp; Elite tabs Home / Deliveries / **Ledger** / **Certificates** / Polls | **built** 2026-12-18; app tests 32 |
+| C4–C9 | New customers, content, help, Odia, 20 L (ordering brought forward to 0.7) | not started |
 
-**Next session:** C2 once the pilot list is in (2–3 weeks of pilot shops using it).
+**Next session:** deploy 0.7 (migration `0038`, `order-capture` with `documents_url` in `DROP_APPS`), then the app's
+signed bundle → internal testing → owner's phone test (one Standard + one Elite order) → Production. Then the 0.8 mock-up.
 
 ## 1. Where it stands (2026-12-18)
 
@@ -111,7 +115,20 @@ the two that need small Sales tables (0.8), then new shops, which first needs th
 returns are kept in Sales (not Complaint Box) so they can come before the general complaint feature and be replaced on
 the next order.
 
-**0.7 mock-up** (2026-12-18, waiting for the owner's OK): https://claude.ai/artifact/WEtFYpwkNzgmF3s8tz7hUF (Home with Order again / + New order, order screen with wanted day + morning / afternoon / any time, order sent + "already pending", Elite Ledger, Elite Certificates, Sales Pending row + order page). Open on it: 4 pm cut-off for tomorrow, Sunday left out of the days, the usual new-order bell + push.
+**0.7 mock-up** (2026-12-18, **OK'd by the owner**: "mock-up ok, all three as recommended, go ahead"): https://claude.ai/artifact/WEtFYpwkNzgmF3s8tz7hUF (Home with Order again / + New order, order screen with wanted day + morning / afternoon / any time, order sent + "already pending", Elite Ledger, Elite Certificates, Sales Pending row + order page).
+- ✅ **4 pm cut-off for tomorrow** (my recommendation): after 16:00 India time the first day offered is the day after
+  tomorrow. *Why:* the van is loaded the evening before; a late order for tomorrow can't be planned. Set per plant in
+  `DROP_APPS` (`"order_cutoff": "16:00"`, default 16:00), not a screen, so it needs no new table.
+- ✅ **Sunday left out** of the six days offered (my recommendation): no deliveries on Sunday. Per plant
+  `"no_delivery_days": [0]` (0 = Sunday), default Sunday.
+- ✅ **The usual new-order alert** (my recommendation): bell + push "New order O-0412 (Connect): ₹…" to the owners and
+  the people ticked for Sales alerts, with "Wants it Sat 19 Dec, morning." added. *Why:* the same people already act on
+  new orders; no new kind or setting.
+- *Made while building:* an app order is saved through the staff form's own save (`saveOrder`), at the customer's last
+  rate (else the Rates default), "entered by" the app's name; the same request key twice = the same order; 10 app
+  orders an hour per shop at most; one pending order per shop (a second gets "You already have O-… on the way. Call or
+  WhatsApp us."); the order screen shows products and boxes only, never a rate or amount, for Elite too; Certificates
+  are read from Document Store's public list through Sales (Elite checked on the server, 10-minute cache).
 
 **Decided by the owner (2026-12-18), on the list above:**
 - ✅ **New shops get the full Standard app straight away** (overrules my recommendation "Standard after a staff call",

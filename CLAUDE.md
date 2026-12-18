@@ -2847,3 +2847,13 @@ migration `0037_elite.sql` (shown to the owner: `app_access_changes.tier`, poll 
 `payment_received` + tab `payments`; grants unchanged). Platform and SSO token unchanged. Tests: Sales 1,903 (+10
 `test/drop-elite.test.ts`). Notes: `apps/order-capture/NOTES.md`; plan `docs/CONNECT_VERSION_PLAN.md` C3. **Deploy:**
 migration `0037`, then `order-capture`; then app 0.6 (Elite screens), privacy page, Play listing.
+
+### 2026-12-18 — Bluemins Connect 0.7: order from the app + Ledger + Elite certificates (v0.113.0, app 0.7.0) — built, not deployed
+Owner 2026-12-18 (mock-up https://claude.ai/artifact/WEtFYpwkNzgmF3s8tz7hUF OK'd; plan `docs/CONNECT_VERSION_PLAN.md`).
+Elite and Standard shops order from the app (Order again / New order; products and boxes only, never a price) with a
+wanted day (six days, 4 pm cut-off for tomorrow, Sunday left out, per plant in `DROP_APPS`) + morning / afternoon / any
+time; saved by `saveOrder` like a staff order (one pending order per shop, same key = same order), "Connect" tag and
+"Wanted …" for staff, the usual new-order alert. Elite: tab "Payments" → **Ledger**, new **Certificates** tab (Document
+Store's public documents through Sales, `documents_url` in `DROP_APPS`). Sales migration `0038_app_orders.sql` (three
+columns on orders). Platform and SSO token unchanged. Tests: Sales 1,916, app 32. Notes: `apps/order-capture/NOTES.md`.
+**Deploy:** migration `0038`, then `order-capture`, then the app bundle (internal testing → owner's phone → Production).

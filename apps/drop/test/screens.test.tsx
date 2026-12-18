@@ -39,7 +39,7 @@ describe("Home", () => {
   });
   it("nothing on the way, nothing due, no boxes or points", () => {
     draw(<HomeView home={{ ...HOME, orders: [], dues: [{ brand: "Bluemins", paise: 0 }], boxes: null, points: null, support: null }} goPoints={() => {}} />);
-    expect(screen.getByText("No order on the way. Call or WhatsApp to order.")).toBeTruthy();
+    expect(screen.getByText("No order on the way. Order here, or call / WhatsApp us.")).toBeTruthy();
     expect(screen.getByText("Nothing due")).toBeTruthy();
     expect(screen.queryByText("Boxes you bought")).toBeNull();
     expect(screen.queryByText("Points")).toBeNull();

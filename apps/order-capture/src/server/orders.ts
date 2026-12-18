@@ -28,6 +28,7 @@ import { schema, withTenant, type OcTx } from "./db";
 import { badRequest, conflict, HttpError } from "./http";
 import { activeProducts, effectiveRates } from "./rates";
 import type { OcUser } from "./session";
+import type { WantedHalf } from "./schema";
 import { savedBrands } from "./customer-brands";
 import { linkLeadOrder } from "./lead-link";
 import { writtenOffBy } from "./ledger";
@@ -268,6 +269,8 @@ export async function saveOrder(o: {
   customer: (tx: OcTx, nextRef: number) => Promise<CustomerRow>;
   repeat?: (tx: OcTx, enteredBy: string) => Promise<void>;
   saved?: (tx: OcTx, order: SavedOrder) => Promise<void>;
+  /** an order sent from Bluemins Connect, with the delivery day the shop asked for (migration 0038) */
+  app?: { wantedDate: string; wantedHalf: WantedHalf };
 }): Promise<SavedOrder> {
   const bySku = new Map(o.products.map((p) => [p.id, p]));
   return withTenant(o.tenantId, async (tx) => {
@@ -304,6 +307,7 @@ export async function saveOrder(o: {
         total: fromPaise(total),
         enteredBy: o.by.userId,
         enteredByName: o.by.name,
+        ...(o.app ? { fromApp: true, wantedDate: o.app.wantedDate, wantedHalf: o.app.wantedHalf } : {}),
       })
       .returning({ id: orders.id });
     await tx.insert(orderLines).values(

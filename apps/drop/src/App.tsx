@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { App as KApp } from "konsta/react";
 import { Capacitor } from "@capacitor/core";
 import { App as CapApp } from "@capacitor/app";
-import { Gift, House, IndianRupee, LogOut, MessageCircleQuestion, RefreshCw, Truck } from "lucide-react";
+import { BadgeCheck, BookOpen, Gift, House, LogOut, MessageCircleQuestion, RefreshCw, Truck } from "lucide-react";
 import { API, call, type Look, type Points, type Session, type Tier } from "./api";
 import { DropMark } from "./art";
 import { startPush } from "./push";
@@ -16,9 +16,14 @@ import { PaymentsScreen } from "./screens/Payments";
 import { StatementScreen } from "./screens/Statement";
 import { PointsScreen } from "./screens/Points";
 import { PollsScreen } from "./screens/Polls";
+import { OrderScreen } from "./screens/Order";
+import { CertificatesScreen } from "./screens/Certificates";
 
-/** Standard: Home, Points, Polls. Elite (C3): Home, Deliveries, Payments, Polls; Statement and leftover Points are opened from them. */
-type Tab = "home" | "points" | "polls" | "deliveries" | "payments" | "statement";
+/**
+ * Standard: Home, Points, Polls. Elite (C3, 0.7): Home, Deliveries, Ledger (id "payments"), Certificates, Polls; Statement
+ * and leftover Points are opened from them. The Order screen (0.7, both) is opened from Home.
+ */
+type Tab = "home" | "points" | "polls" | "deliveries" | "payments" | "statement" | "certificates" | "order";
 
 export default function App() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
@@ -29,6 +34,7 @@ export default function App() {
   // what the server says this shop is; checked again on every Elite request, so a shop made Standard loses it at once
   const [tier, setTier] = useState<Tier>("standard");
   const [leftover, setLeftover] = useState<Leftover>(null);
+  const [again, setAgain] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -108,7 +114,8 @@ export default function App() {
       ? [
           { id: "home", label: t.tabs.home, Icon: House },
           { id: "deliveries", label: t.tabs.deliveries, Icon: Truck },
-          { id: "payments", label: t.tabs.payments, Icon: IndianRupee },
+          { id: "payments", label: t.tabs.payments, Icon: BookOpen },
+          { id: "certificates", label: t.tabs.certificates, Icon: BadgeCheck },
           { id: "polls", label: t.tabs.polls, Icon: MessageCircleQuestion },
         ]
       : [
@@ -117,8 +124,12 @@ export default function App() {
           { id: "polls", label: t.tabs.polls, Icon: MessageCircleQuestion },
         ];
   // a Standard shop never sees the Elite screens (the server refuses them too)
-  const shown: Tab = tier !== "elite" && (tab === "deliveries" || tab === "payments" || tab === "statement") ? "home" : tab;
+  const shown: Tab = tier !== "elite" && (tab === "deliveries" || tab === "payments" || tab === "statement" || tab === "certificates") ? "home" : tab;
   const nav = { deliveries: () => setTab("deliveries"), payments: () => setTab("payments"), statement: () => setTab("statement") };
+  const goOrder = (a: boolean) => {
+    setAgain(a);
+    setTab("order");
+  };
   const iconBtn = "flex h-11 w-11 items-center justify-center rounded-full active:bg-white/15";
   return (
     <KApp theme="material" safeAreas>
@@ -141,20 +152,22 @@ export default function App() {
         </header>
 
         <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-          {shown === "home" && <HomeScreen key={`h${refresh}${tier}`} token={token} onEnded={ended} goPoints={() => setTab("points")} nav={nav} leftover={leftover} />}
+          {shown === "home" && <HomeScreen key={`h${refresh}${tier}`} token={token} onEnded={ended} goPoints={() => setTab("points")} nav={nav} leftover={leftover} goOrder={goOrder} />}
           {shown === "points" && <PointsScreen key={`p${refresh}`} token={token} onEnded={ended} />}
           {shown === "polls" && <PollsScreen key={`q${refresh}`} token={token} onEnded={ended} />}
           {shown === "deliveries" && <DeliveriesScreen key={`d${refresh}`} token={token} onEnded={ended} />}
           {shown === "payments" && <PaymentsScreen key={`y${refresh}`} token={token} onEnded={ended} goStatement={nav.statement} />}
+          {shown === "certificates" && <CertificatesScreen key={`c${refresh}`} token={token} onEnded={ended} />}
+          {shown === "order" && <OrderScreen key={`o${refresh}${again}`} token={token} onEnded={ended} back={() => setTab("home")} again={again} support={look?.support ?? null} />}
           {shown === "statement" && <StatementScreen key={`s${refresh}`} token={token} onEnded={ended} back={() => setTab("home")} plant={look?.name ?? t.app} />}
         </main>
 
-        <nav aria-label={t.app} className={`grid shrink-0 ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"} border-t border-line bg-white px-3 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]`}>
+        <nav aria-label={t.app} className={`grid shrink-0 ${tabs.length === 5 ? "grid-cols-5" : tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"} border-t border-line bg-white px-1 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]`}>
           {tabs.map(({ id, label, Icon }) => {
             const on = shown === id;
             return (
-              <button key={id} type="button" onClick={() => setTab(id)} aria-current={on ? "page" : undefined} className={`flex flex-col items-center gap-1 text-[13px] ${on ? "font-bold text-link" : "font-semibold text-muted"}`}>
-                <span className={`flex h-8 w-16 items-center justify-center rounded-full ${on ? "bg-soft" : ""}`}>
+              <button key={id} type="button" onClick={() => setTab(id)} aria-current={on ? "page" : undefined} className={`flex min-w-0 flex-col items-center gap-1 ${tabs.length === 5 ? "text-[12px]" : "text-[13px]"} ${on ? "font-bold text-link" : "font-semibold text-muted"}`}>
+                <span className={`flex h-8 w-14 items-center justify-center rounded-full ${on ? "bg-soft" : ""}`}>
                   <Icon className="h-[22px] w-[22px]" aria-hidden />
                 </span>
                 {label}

@@ -18,6 +18,8 @@ export interface CopyOrder {
   total: string | null;
   /** the shop's Google Maps link (a line of its own, for the driver); null / absent = no shop location */
   map?: string | null;
+  /** the day the shop asked for in Bluemins Connect ("Sat 19 Dec, morning"); null / absent = none */
+  wanted?: string | null;
 }
 
 const dayText = (now: Date) => new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" }).format(now);
@@ -62,6 +64,7 @@ export function whatsappText(orders: CopyOrder[], now = new Date()): string {
       ...o.lines.map((l) => `- ${l.product}: ${l.quantity.toLocaleString("en-IN")} ${l.unit}${l.free ? " FREE" : l.rate === null ? "" : ` × ${money(l.rate)}`}`),
     ];
     for (const r of o.rewards ?? []) block.push(`- ${r}: 1 FREE (points reward)`);
+    if (o.wanted) block.push(`Wants it: ${o.wanted}`);
     if (o.note) block.push(`Note: ${o.note}`);
     if (o.total !== null) block.push(`Amount: ${money(o.total)}`);
     parts.push(block.join("\n"));
