@@ -31,17 +31,16 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
 | C3 | Privacy page (Elite amounts + payment push) | **live** 2026-12-18 (`bluemins.github.io` `839d336`) |
 | C3 | Release: privacy page live ✅ → internal testing ✅ → owner's phone test with one Elite shop ✅ ("all ok") → Production ✅ | **live** 2026-12-18 (0.6.0, code 7, owner) |
 | 0.7 | Mock-up https://claude.ai/artifact/WEtFYpwkNzgmF3s8tz7hUF | **OK'd by the owner** 2026-12-18 ("all three as recommended") |
-| 0.7 | **Sales side** (v0.113.0): migration `0038_app_orders.sql` (`orders.from_app`, `wanted_date`, `wanted_half`), `GET /api/app/v1/order-form`, `POST /api/app/v1/orders`, `GET /api/app/v1/certificates` (Elite), "Connect" tag + "Wanted …" on the Pending list, order page, WhatsApp copy, CSV | **built** 2026-12-18, not deployed; Sales tests 1,916 |
+| 0.7 | **Sales side** (v0.113.0): migration `0038_app_orders.sql` (`orders.from_app`, `wanted_date`, `wanted_half`), `GET /api/app/v1/order-form`, `POST /api/app/v1/orders`, `GET /api/app/v1/certificates` (Elite), "Connect" tag + "Wanted …" on the Pending list, order page, WhatsApp copy, CSV | **live** 2026-12-18 (`d625352`, with 0.8 + 0.9) |
 | 0.7 | **App 0.7.0** (versionCode 8): Home Order again / New order, Order screen (boxes only, day + half, note), Order sent, "already on the way" with Call / WhatsApp; Elite tabs Home / Deliveries / **Ledger** / **Certificates** / Polls | **built** 2026-12-18; app tests 32 |
 | 0.8 + 0.9 | Mock-up https://claude.ai/artifact/TbCyDxMN2PwiW8GuoTLr6R (owner's answers 2026-12-18; built with my defaults while the owner was away; the separate sign-up screen dropped by the owner the same day, see below) | built from it |
-| 0.8 + 0.9 | **Sales side** (v0.114.0): migration `0039_returns_schemes_signups.sql` (**to show the owner**), schemes (Rates → Schemes, free boxes on Standard app orders), damaged boxes (Elite: `POST /api/app/v1/returns` + photos; Sales → Damaged boxes: Replace free / Turn down), new shops (a number that is no customer gets the same code and is a customer at once; `GET/POST /api/app/v1/profile`; Mark delivered waits for "Accepted after call") | **built** 2026-12-18, not deployed; Sales tests 1,967 |
-| 0.8 + 0.9 | **App 0.9.0** (versionCode 9, carries 0.7 too): scheme card on Home + free count on the order screen, new-shop welcome + Shop profile, Elite "Report damaged boxes" with photos and its status on Deliveries | **built** 2026-12-18; app tests 37 |
+| 0.8 + 0.9 | **Sales side** (v0.114.0): migration `0039_returns_schemes_signups.sql` (**to show the owner**), schemes (Rates → Schemes, free boxes on Standard app orders), damaged boxes (Elite: `POST /api/app/v1/returns` + photos; Sales → Damaged boxes: Replace free / Turn down), new shops (a number that is no customer gets the same code and is a customer at once; `GET/POST /api/app/v1/profile`; Mark delivered waits for "Accepted after call") | **live** 2026-12-18 (`d625352`; migrations 0038 + 0039 applied) |
+| 0.8 + 0.9 | **App 0.9.0** (versionCode 9, carries 0.7 too): scheme card on Home + free count on the order screen, new-shop welcome + Shop profile, Elite "Report damaged boxes" with photos and its status on Deliveries | **built** 2026-12-18, signed bundle made; app tests 38; owner uploads to internal testing |
 | C4–C9 | New customers, content, help, Odia, 20 L (ordering brought forward to 0.7; new shops brought forward to 0.9) | not started |
 
-**Next session:** the owner approves migration `0039`; privacy page + Play Data safety (photos, people not yet
-customers); then deploy 0.7 + 0.8 + 0.9 together (migrations `0038` + `0039`, `order-capture` with `documents_url` and
-`new_shops` in `DROP_APPS`, the platform for the two new alert kinds), then app 0.9.0's signed bundle → internal testing
-→ owner's phone test (Standard order with a scheme, Elite damaged boxes, a new number) → Production.
+**Next session:** Sales side live 2026-12-18 (v0.114.0). The owner: `documents_url` in `DROP_APPS`; Play Data safety;
+upload app 0.9.0's bundle to internal testing → phone test (Standard order with a scheme for its type, Home's type
+question, Elite damaged boxes) → Production; then `"new_shops": true` and a test with a number that is no customer.
 
 ## 1. Where it stands (2026-12-18)
 

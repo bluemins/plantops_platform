@@ -2848,7 +2848,7 @@ migration `0037_elite.sql` (shown to the owner: `app_access_changes.tier`, poll 
 `test/drop-elite.test.ts`). Notes: `apps/order-capture/NOTES.md`; plan `docs/CONNECT_VERSION_PLAN.md` C3. **Deploy:**
 migration `0037`, then `order-capture`; then app 0.6 (Elite screens), privacy page, Play listing.
 
-### 2026-12-18 — Bluemins Connect 0.7: order from the app + Ledger + Elite certificates (v0.113.0, app 0.7.0) — built, not deployed
+### 2026-12-18 — Bluemins Connect 0.7: order from the app + Ledger + Elite certificates (v0.113.0, app 0.7.0) — live 2026-12-18 (`d625352`)
 Owner 2026-12-18 (mock-up https://claude.ai/artifact/WEtFYpwkNzgmF3s8tz7hUF OK'd; plan `docs/CONNECT_VERSION_PLAN.md`).
 Elite and Standard shops order from the app (Order again / New order; products and boxes only, never a price) with a
 wanted day (six days, 4 pm cut-off for tomorrow, Sunday left out, per plant in `DROP_APPS`) + morning / afternoon / any
@@ -2858,7 +2858,7 @@ Store's public documents through Sales, `documents_url` in `DROP_APPS`). Sales m
 columns on orders). Platform and SSO token unchanged. Tests: Sales 1,916, app 32. Notes: `apps/order-capture/NOTES.md`.
 **Deploy:** migration `0038`, then `order-capture`, then the app bundle (internal testing → owner's phone → Production).
 
-### 2026-12-18 — Bluemins Connect 0.8 + 0.9: schemes, damaged boxes, new shops (v0.114.0, app 0.9.0) — built, not deployed
+### 2026-12-18 — Bluemins Connect 0.8 + 0.9: schemes, damaged boxes, new shops (v0.114.0, app 0.9.0) — Sales live 2026-12-18 (`d625352`), app bundle to upload
 Owner 2026-12-18 ("0.8 and 0.9 together, deploy all together, app and backend"; mock-up
 https://claude.ai/artifact/TbCyDxMN2PwiW8GuoTLr6R; plan `docs/CONNECT_VERSION_PLAN.md` "0.8 + 0.9" with each decision and
 why). **Schemes** (Rates → Schemes, owner): "every 12 boxes, 1 free" per product, added automatically on app orders of
