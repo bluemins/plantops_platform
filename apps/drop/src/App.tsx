@@ -2,19 +2,23 @@ import { useEffect, useRef, useState } from "react";
 import { App as KApp } from "konsta/react";
 import { Capacitor } from "@capacitor/core";
 import { App as CapApp } from "@capacitor/app";
-import { Gift, House, LogOut, MessageCircleQuestion, RefreshCw } from "lucide-react";
-import { API, call, type Look } from "./api";
+import { Gift, House, IndianRupee, LogOut, MessageCircleQuestion, RefreshCw, Truck } from "lucide-react";
+import { API, call, type Look, type Points, type Session, type Tier } from "./api";
 import { DropMark } from "./art";
 import { startPush } from "./push";
 import { clearToken, loadToken, saveToken } from "./session";
 import { applyBrand } from "./theme";
 import { t } from "./text/en";
 import { Login } from "./screens/Login";
-import { HomeScreen } from "./screens/Home";
+import { HomeScreen, type Leftover } from "./screens/Home";
+import { DeliveriesScreen } from "./screens/Deliveries";
+import { PaymentsScreen } from "./screens/Payments";
+import { StatementScreen } from "./screens/Statement";
 import { PointsScreen } from "./screens/Points";
 import { PollsScreen } from "./screens/Polls";
 
-type Tab = "home" | "points" | "polls";
+/** Standard: Home, Points, Polls. Elite (C3): Home, Deliveries, Payments, Polls; Statement and leftover Points are opened from them. */
+type Tab = "home" | "points" | "polls" | "deliveries" | "payments" | "statement";
 
 export default function App() {
   const [token, setToken] = useState<string | null | undefined>(undefined);
@@ -22,6 +26,9 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("home");
   const [refresh, setRefresh] = useState(0);
   const [logoOk, setLogoOk] = useState(true);
+  // what the server says this shop is; checked again on every Elite request, so a shop made Standard loses it at once
+  const [tier, setTier] = useState<Tier>("standard");
+  const [leftover, setLeftover] = useState<Leftover>(null);
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,6 +56,19 @@ export default function App() {
   // pushes for this login: asks once, signs the phone up; a tapped push opens its tab
   useEffect(() => (token ? startPush(token, setTab) : undefined), [token]);
 
+  // Standard or Elite, again after Refresh / coming back to the app; Elite: points left from before
+  useEffect(() => {
+    if (!token) return;
+    void call<Session>("/api/app/v1/session", { token }).then(async (r) => {
+      if (!r.ok) return;
+      const next = r.data.tier === "elite" ? "elite" : "standard";
+      setTier(next);
+      if (next !== "elite") return setLeftover(null);
+      const p = await call<Points>("/api/app/v1/points", { token });
+      setLeftover(p.ok && (p.data.balance > 0 || p.data.open_request) ? { balance: p.data.balance, ends_on: p.data.ends_on } : null);
+    });
+  }, [token, refresh]);
+
   // a new tab starts at its top
   // (braces: newer web views return a Promise from scrollTo, and React would call it as the clean-up → crash)
   useEffect(() => {
@@ -59,6 +79,8 @@ export default function App() {
     void clearToken();
     setToken(null);
     setTab("home");
+    setTier("standard");
+    setLeftover(null);
   };
   const logout = async () => {
     if (token) await call("/api/app/v1/logout", { token, body: {} });
@@ -81,11 +103,22 @@ export default function App() {
       </KApp>
     );
 
-  const tabs: { id: Tab; label: string; Icon: typeof House }[] = [
-    { id: "home", label: t.tabs.home, Icon: House },
-    { id: "points", label: t.tabs.points, Icon: Gift },
-    { id: "polls", label: t.tabs.polls, Icon: MessageCircleQuestion },
-  ];
+  const tabs: { id: Tab; label: string; Icon: typeof House }[] =
+    tier === "elite"
+      ? [
+          { id: "home", label: t.tabs.home, Icon: House },
+          { id: "deliveries", label: t.tabs.deliveries, Icon: Truck },
+          { id: "payments", label: t.tabs.payments, Icon: IndianRupee },
+          { id: "polls", label: t.tabs.polls, Icon: MessageCircleQuestion },
+        ]
+      : [
+          { id: "home", label: t.tabs.home, Icon: House },
+          { id: "points", label: t.tabs.points, Icon: Gift },
+          { id: "polls", label: t.tabs.polls, Icon: MessageCircleQuestion },
+        ];
+  // a Standard shop never sees the Elite screens (the server refuses them too)
+  const shown: Tab = tier !== "elite" && (tab === "deliveries" || tab === "payments" || tab === "statement") ? "home" : tab;
+  const nav = { deliveries: () => setTab("deliveries"), payments: () => setTab("payments"), statement: () => setTab("statement") };
   const iconBtn = "flex h-11 w-11 items-center justify-center rounded-full active:bg-white/15";
   return (
     <KApp theme="material" safeAreas>
@@ -108,14 +141,17 @@ export default function App() {
         </header>
 
         <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
-          {tab === "home" && <HomeScreen key={`h${refresh}`} token={token} onEnded={ended} goPoints={() => setTab("points")} />}
-          {tab === "points" && <PointsScreen key={`p${refresh}`} token={token} onEnded={ended} />}
-          {tab === "polls" && <PollsScreen key={`q${refresh}`} token={token} onEnded={ended} />}
+          {shown === "home" && <HomeScreen key={`h${refresh}${tier}`} token={token} onEnded={ended} goPoints={() => setTab("points")} nav={nav} leftover={leftover} />}
+          {shown === "points" && <PointsScreen key={`p${refresh}`} token={token} onEnded={ended} />}
+          {shown === "polls" && <PollsScreen key={`q${refresh}`} token={token} onEnded={ended} />}
+          {shown === "deliveries" && <DeliveriesScreen key={`d${refresh}`} token={token} onEnded={ended} />}
+          {shown === "payments" && <PaymentsScreen key={`y${refresh}`} token={token} onEnded={ended} goStatement={nav.statement} />}
+          {shown === "statement" && <StatementScreen key={`s${refresh}`} token={token} onEnded={ended} back={() => setTab("home")} plant={look?.name ?? t.app} />}
         </main>
 
-        <nav aria-label={t.app} className="grid shrink-0 grid-cols-3 border-t border-line bg-white px-3 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]">
+        <nav aria-label={t.app} className={`grid shrink-0 ${tabs.length === 4 ? "grid-cols-4" : "grid-cols-3"} border-t border-line bg-white px-3 pt-2 pb-[max(14px,env(safe-area-inset-bottom))]`}>
           {tabs.map(({ id, label, Icon }) => {
-            const on = tab === id;
+            const on = shown === id;
             return (
               <button key={id} type="button" onClick={() => setTab(id)} aria-current={on ? "page" : undefined} className={`flex flex-col items-center gap-1 text-[13px] ${on ? "font-bold text-link" : "font-semibold text-muted"}`}>
                 <span className={`flex h-8 w-16 items-center justify-center rounded-full ${on ? "bg-soft" : ""}`}>

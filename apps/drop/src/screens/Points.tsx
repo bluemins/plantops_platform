@@ -70,7 +70,7 @@ export function PointsView(props: { p: Points; note?: string; onUse: (r: Reward)
         {p.ends_on && <p className="text-sm text-muted">{t.points.endsOn(longDay(p.ends_on))}</p>}
         <p className="mt-3 flex items-start gap-2.5 rounded-2xl bg-white px-3.5 py-3 text-[13px] leading-snug">
           <Info className="h-5 w-5 shrink-0 text-link" aria-hidden />
-          {t.points.howTo}
+          {p.elite ? t.points.elite : t.points.howTo}
         </p>
       </div>
 

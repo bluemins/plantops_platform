@@ -44,6 +44,7 @@ export function PollsView({ data, thanks, send }: { data: Polls; thanks?: string
         <div className="flex max-w-[210px] flex-col gap-2.5 px-5 pt-5">
           <h1 className="font-display text-4xl leading-none font-extrabold">{t.polls.title}</h1>
           <p className="text-[15px] leading-snug opacity-90">{t.polls.tagline}</p>
+          {data.elite && <span className="self-start rounded-full bg-white/20 px-3 py-1.5 text-[13px] font-bold">{t.polls.elite}</span>}
           {data.points_each > 0 && (
             <span className="inline-flex items-center gap-1.5 self-start whitespace-nowrap rounded-full bg-amber-300 px-3 py-1.5 text-[13px] font-bold text-[#3b2a03]">
               <Star className="h-3.5 w-3.5 fill-current" aria-hidden />
@@ -70,7 +71,7 @@ export function PollsView({ data, thanks, send }: { data: Polls; thanks?: string
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-good-soft">
               <Check className="h-[22px] w-[22px] text-good" strokeWidth={2.5} aria-hidden />
             </span>
-            <span className="text-[15px]">{t.polls.answered(data.answered.count, data.answered.points)}</span>
+            <span className="text-[15px]">{data.elite && data.answered.points === 0 ? t.polls.answeredOnly(data.answered.count) : t.polls.answered(data.answered.count, data.answered.points)}</span>
           </div>
         )}
       </div>

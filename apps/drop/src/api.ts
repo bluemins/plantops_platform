@@ -36,6 +36,30 @@ export type Home = {
   boxes: Record<string, { this_month: { total: number; sizes: { size: string; boxes: number }[] }; last_month: { total: number }; this_year: { total: number; last_year_same_days: number } }> | null;
   support: { phone: string; hours: string | null } | null;
   points: { balance: number; next: { label: string; missing: number } | null } | null;
+  /** C3: "standard" | "elite" (missing from an older Sales = standard) */
+  tier?: Tier;
+  /** Elite only: what the shop owes in all (< 0 = advance), the last delivery and payment */
+  elite?: { balance: number; last_delivery: { date: string; text: string } | null; last_payment: { date: string; number: string; amount: number } | null } | null;
+};
+export type Tier = "standard" | "elite";
+export type Session = { shop: { name: string }; phone: string; brands: string[]; tier?: Tier };
+export type PayState = "paid" | "part_paid" | "not_paid";
+export type Deliveries = {
+  since: string;
+  deliveries: { date: string; time: string; lines: HomeLine[]; bill: { number: string; total: number; due: number; state: PayState; due_date: string | null } | null }[];
+};
+export type Payments = {
+  since: string;
+  payments: { date: string; number: string; amount: number; mode: string | null; bills: { number: string; amount: number }[]; advance: number }[];
+  balance: number;
+};
+export type Statement = {
+  shop: string;
+  from: string;
+  to: string;
+  opening: number;
+  closing: number;
+  rows: { date: string; kind: "bill" | "opening" | "payment" | "adjustment" | "write_off"; number: string; debit: number; credit: number; balance: number }[];
 };
 export type Points = {
   on: boolean;
@@ -46,10 +70,14 @@ export type Points = {
   rewards: { id: string; label: string; size: string; points: number; can_use: boolean; why_not: string | null }[];
   open_request: { label: string; state: string } | null;
   record: { month: string; purchases: number; polls: number; boxes: { label: string; state: string; date: string }[] }[];
+  /** C3: Elite earns nothing new; leftover points stay usable until they end */
+  elite?: boolean;
 };
 export type Polls = {
   points_each: number;
   this_week: { counted: boolean };
   polls: { id: string; question: string; choices: string[]; other_allowed: boolean; closes_at: string }[];
   answered: { count: number; points: number };
+  /** C3: Elite shops collect no points */
+  elite?: boolean;
 };

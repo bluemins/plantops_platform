@@ -1,7 +1,7 @@
 import { CircleCheck, ChevronRight, MessageCircle, Phone } from "lucide-react";
 import { call, type Home } from "../api";
 import { EmptyJarArt, GiftDrop, ProductIcon, TruckArt, WavingDrop, kindOf } from "../art";
-import { day, num, rupees, PRIVACY_URL, telLink, waLink } from "../format";
+import { day, longDay, num, rupees, PRIVACY_URL, telLink, waLink } from "../format";
 import { useLoad } from "../load";
 import { BrandHeader, SectionTitle, outline, solid } from "../ui";
 import { t } from "../text/en";
@@ -10,20 +10,28 @@ import { Status } from "./Status";
 const BRAND_DOTS = ["bg-brand", "bg-amber-500", "bg-pink-400", "bg-teal-600"];
 
 /** Home: the current order, due per brand, boxes bought, points, Call / WhatsApp. No rates, no bill amounts. */
-export function HomeScreen({ token, onEnded, goPoints }: { token: string; onEnded: () => void; goPoints: () => void }) {
+export type EliteNav = { deliveries: () => void; payments: () => void; statement: () => void };
+/** Elite's points left from before (null = none): the Points screen is reached from Home, not a tab */
+export type Leftover = { balance: number; ends_on: string | null } | null;
+
+export function HomeScreen({ token, onEnded, goPoints, nav, leftover }: { token: string; onEnded: () => void; goPoints: () => void; nav: EliteNav; leftover: Leftover }) {
   const { s, reload } = useLoad(() => call<Home>("/api/app/v1/home", { token }), onEnded);
   if (s.state !== "ready") return <Status s={s} retry={reload} />;
-  return <HomeView home={s.data} goPoints={goPoints} />;
+  return <HomeView home={s.data} goPoints={goPoints} nav={nav} leftover={leftover} />;
 }
 
-export function HomeView({ home, goPoints, hour = new Date().getHours() }: { home: Home; goPoints: () => void; hour?: number }) {
+export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date().getHours() }: { home: Home; goPoints: () => void; nav?: EliteNav; leftover?: Leftover; hour?: number }) {
   const boxes = home.boxes ? Object.entries(home.boxes)[0] : null;
   const allZero = home.dues.every((d) => d.paise <= 0);
+  const elite = home.tier === "elite" && home.elite ? home.elite : null;
   return (
     <>
       <BrandHeader className="h-[210px]" art={<WavingDrop className="absolute top-3 right-3 h-[112px] w-[100px]" />}>
         <div className="max-w-[250px] px-5 pt-3">
-          <p className="text-[15px] opacity-90">{t.home.greet(hour)}</p>
+          <p className="flex items-center gap-2 text-[15px] opacity-90">
+            {t.home.greet(hour)}
+            {elite && <span className="rounded-full bg-amber-300 px-2 py-0.5 text-xs font-bold text-[#3b2a03]">★ {t.home.elite}</span>}
+          </p>
           <p className="mt-0.5 font-display text-[30px] leading-[1.1] font-bold">{t.home.hello(home.shop.name)}</p>
         </div>
       </BrandHeader>
@@ -60,12 +68,19 @@ export function HomeView({ home, goPoints, hour = new Date().getHours() }: { hom
                   </li>
                 ))}
               </ul>
-              <p className="text-[13px] text-muted">{o.status === "delivered" ? t.home.delivered(o.time ?? "") : t.home.received(day(o.date))}</p>
+              <p className="text-[13px] text-muted">
+                {o.status === "delivered" ? t.home.delivered(o.time ?? "") : t.home.received(day(o.date))}
+                {elite && o.status === "received" ? ` ${t.home.billedLater}` : ""}
+              </p>
             </div>
           ))
         )}
       </div>
 
+      {elite && nav ? (
+        <EliteBlock e={elite} nav={nav} />
+      ) : (
+        <>
       <SectionTitle>{t.home.due}</SectionTitle>
       {allZero ? (
         <div className="card mx-4 flex items-center gap-2 p-4 font-display text-lg font-bold text-good">
@@ -90,8 +105,18 @@ export function HomeView({ home, goPoints, hour = new Date().getHours() }: { hom
           ))}
         </div>
       )}
+        </>
+      )}
 
       {boxes && <Boxes b={boxes[1]} />}
+
+      {elite && leftover && leftover.balance > 0 && (
+        <button type="button" onClick={goPoints} className="mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-3xl bg-soft px-4 py-3 text-left text-sm font-semibold">
+          <GiftDrop />
+          <span className="flex-1">{leftover.ends_on ? t.home.pointsLeft(num(leftover.balance), longDay(leftover.ends_on)) : t.home.pointsLeftNoDate(num(leftover.balance))}</span>
+          <ChevronRight className="h-5 w-5" aria-hidden />
+        </button>
+      )}
 
       {home.points && (
         <button type="button" onClick={goPoints} className="mx-4 mt-4 flex w-[calc(100%-2rem)] items-center gap-3.5 rounded-3xl bg-soft px-4 py-3.5 text-left">
@@ -126,6 +151,44 @@ export function HomeView({ home, goPoints, hour = new Date().getHours() }: { hom
         </a>
       </div>
     </>
+  );
+}
+
+/** Elite: what they owe in all (the statement's closing) with the Statement link, the last delivery and payment. */
+function EliteBlock({ e, nav }: { e: NonNullable<Home["elite"]>; nav: EliteNav }) {
+  const tile = "card flex min-h-11 flex-col gap-1 p-3.5 text-left";
+  return (
+    <div className="flex flex-col gap-3 px-4 pt-5">
+      <button type="button" onClick={nav.statement} className="card flex items-center justify-between gap-3 p-4 text-left">
+        <span className="flex flex-col gap-0.5">
+          <span className="text-sm font-semibold text-muted">{e.balance >= 0 ? t.home.youOwe : t.home.advance}</span>
+          {e.balance > 0 ? (
+            <span className="font-display text-[30px] leading-tight font-extrabold">{rupees(e.balance)}</span>
+          ) : e.balance < 0 ? (
+            <span className="font-display text-[30px] leading-tight font-extrabold text-good">{rupees(-e.balance)}</span>
+          ) : (
+            <span className="flex items-center gap-1.5 font-display text-lg font-bold text-good">
+              <CircleCheck className="h-5 w-5" aria-hidden /> {t.home.nothingDue}
+            </span>
+          )}
+        </span>
+        <span className="inline-flex items-center gap-1 font-bold text-link">
+          {t.home.statement} <ChevronRight className="h-4 w-4" aria-hidden />
+        </span>
+      </button>
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={nav.deliveries} className={tile}>
+          <span className="text-[13px] font-semibold text-muted">{t.home.lastDelivery}</span>
+          <span className="line-clamp-2 text-[15px] font-bold">{e.last_delivery ? `${day(e.last_delivery.date)} · ${e.last_delivery.text}` : t.home.noneYet}</span>
+          <span className="text-[13px] font-bold text-link">{t.home.allDeliveries} ›</span>
+        </button>
+        <button type="button" onClick={nav.payments} className={tile}>
+          <span className="text-[13px] font-semibold text-muted">{t.home.lastPayment}</span>
+          <span className="text-[15px] font-bold">{e.last_payment ? `${rupees(e.last_payment.amount)} · ${day(e.last_payment.date)}` : t.home.noneYet}</span>
+          <span className="text-[13px] font-bold text-link">{t.home.allPayments} ›</span>
+        </button>
+      </div>
+    </div>
   );
 }
 

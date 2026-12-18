@@ -3,3 +3,5 @@ packages:
   - "packages/*"
 allowBuilds:
   esbuild: true
+  # only a "thank you / funding" message; jsPDF (Bluemins Connect statement PDF) brings it in
+  core-js: false
