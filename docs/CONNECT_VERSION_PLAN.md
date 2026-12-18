@@ -25,7 +25,8 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
 | C1 | **Publish** Production 0.4.1 | **done** (owner, 2026-12-18; Play page public, India) |
 | C1 | Polls written, 10–20 pilot shops switched on and installed from Play, real-order push check | **next (owner)** |
 | C2 | Staff rename (done above); update prompt, one-tap code, "Send app link", HANDBOOK | after 2–3 weeks of pilot |
-| C3–C9 | Elite, new customers, content, help, Odia, ordering, 20 L | not started |
+| C3 | Elite: mock-up https://claude.ai/artifact/UNeh2Tm9B8rWBhWU7ReAH3 (Home, Deliveries, Payments, Statement, payment push, Polls without points, Sales Standard / Elite card + confirm, Connect shops filter) | **waiting for the owner's OK** (2026-12-18) |
+| C4–C9 | New customers, content, help, Odia, ordering, 20 L | not started |
 
 **Next session:** C2 once the pilot list is in (2–3 weeks of pilot shops using it).
 
