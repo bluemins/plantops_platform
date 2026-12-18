@@ -2826,3 +2826,12 @@ DELETE). Platform: the plant-by-code lookup also serves Document Store (only pla
 platform 472. **Deploy:** migration `0003`, `document-store` (+ two variables), `platform`, then push the website.
 **Owner next:** tick the FSSAI licence and the product water report; point the bottles' dynamic QR at
 https://bluemins.life/certificates.html.
+
+### 2026-12-18 — Bluemins Connect plan + staff screens renamed (v0.111.1)
+Owner 2026-12-18. Phase-wise plan for the customer app: `docs/CONNECT_VERSION_PLAN.md` (C0 public name, C1 launch +
+pilot, C2 fixes, C3 **Elite** customers with every delivery and payment and no points (exception to 18.3, owner), C4
+**new customers** (hotel, restaurant, banquet, catering, retail, canteen) → Leads, C5 content, C6 help, C7 Odia, C8
+ordering, C9 20 L). Website: home page says "Bluemins Connect app", new page `bluemins.life/connect.html`. Sales staff
+screens show the app's name from `DROP_APPS` (`name`, default "<brand> Connect"); shared texts say "customer app". No
+migration; SSO token unchanged. Points start date 1 Jan 2027 set by the owner.
+

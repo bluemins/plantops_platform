@@ -4,6 +4,7 @@ import { can } from "@/server/access";
 import { rewardsList } from "@/server/drop/points";
 import { kit } from "@/server/kit";
 import { requirePageUser } from "@/server/session";
+import { appNameOf } from "@/server/drop/config";
 import { Header } from "../../../header";
 import { BackLink } from "../../../parts";
 import { CancelReward } from "./cancel";
@@ -13,6 +14,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "nume
 /** Owner + Order desk (support reads): free boxes shops asked for with Drop points. */
 export default async function RewardsPage() {
   const user = await requirePageUser("/customers/drop/rewards");
+  const app = appNameOf(user.tenantId);
   if (!can(user, "drop_rewards_view")) redirect("/");
   const [plant, data] = await Promise.all([kit.branding(user.tenantId), rewardsList(user)]);
   const mayCancel = can(user, "drop_rewards");
@@ -22,7 +24,7 @@ export default async function RewardsPage() {
       <BackLink href="/customers">← Customers</BackLink>
       <h1 className="text-2xl font-bold">Free boxes asked</h1>
       <p className="text-sm text-slate-600">
-        Shops ask for these in the Drop app with their points. Add one to the shop&apos;s next order (New order shows it, or the order page). It is never charged and never on the
+        Shops ask for these in {app} with their points. Add one to the shop&apos;s next order (New order shows it, or the order page). It is never charged and never on the
         bill. The points are spent when that order is delivered.
       </p>
       {data.open.length === 0 ? (

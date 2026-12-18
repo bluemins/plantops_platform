@@ -301,7 +301,7 @@ export function OrderForm({
           <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={addReward} onChange={(e) => setAddReward(e.target.checked)} />
           <span>
             <span className="block font-semibold">🎁 Free box asked: {found.reward_asked.label} × 1</span>
-            <span className="block text-sm text-slate-700">Points reward from the Drop app. Add to this order (not charged, not on the bill).</span>
+            <span className="block text-sm text-slate-700">Points reward from the customer app. Add to this order (not charged, not on the bill).</span>
           </span>
         </label>
       )}

@@ -55,31 +55,31 @@ export function describeChange(action: string, details: Record<string, unknown>)
       return `Brands ${show(details.name)} buys: ${list.length ? list.join(", ") : "every brand"}`;
     }
     case "drop.switch":
-      return `Drop app ${details.enabled ? "switched on" : "switched off"} for ${show(details.name)}`;
+      return `Customer app ${details.enabled ? "switched on" : "switched off"} for ${show(details.name)}`;
     case "drop.brands": {
       const list = (details.brands ?? []) as string[];
-      return `Drop app brands for ${show(details.name)}: ${list.length ? list.join(", ") : `${show(details.main)} only`}`;
+      return `Customer app brands for ${show(details.name)}: ${list.length ? list.join(", ") : `${show(details.main)} only`}`;
     }
     case "drop.phone_add":
-      return `Drop app: extra phone ${phone(details.phone)} added for ${show(details.name)}`;
+      return `Customer app: extra phone ${phone(details.phone)} added for ${show(details.name)}`;
     case "drop.phone_remove":
-      return `Drop app: extra phone ${phone(details.phone)} removed from ${show(details.name)}`;
+      return `Customer app: extra phone ${phone(details.phone)} removed from ${show(details.name)}`;
     case "drop.make_main":
-      return `Drop app: ${phone(details.to)} is now the main phone of ${show(details.name)} (was ${phone(details.from)}): ${show(details.reason)}`;
+      return `Customer app: ${phone(details.to)} is now the main phone of ${show(details.name)} (was ${phone(details.from)}): ${show(details.reason)}`;
     case "drop.points_settings": {
       const rewards = (details.rewards ?? []) as string[];
-      return `Drop points settings from ${show(details.effective_from)}: start ${show(details.start_date)}, ₹${show(details.rupees_per_point)} a point, paid within ${show(details.late_days)} days of delivery, poll ${show(details.poll_points)} points; free boxes ${rewards.length ? rewards.join(", ") : "none"}`;
+      return `Customer app points settings from ${show(details.effective_from)}: start ${show(details.start_date)}, ₹${show(details.rupees_per_point)} a point, paid within ${show(details.late_days)} days of delivery, poll ${show(details.poll_points)} points; free boxes ${rewards.length ? rewards.join(", ") : "none"}`;
     }
     case "drop.poll_add":
-      return `Drop poll published: "${show(details.question)}" (${show(details.opens_on)} to ${show(details.closes_on)})`;
+      return `Customer app poll published: "${show(details.question)}" (${show(details.opens_on)} to ${show(details.closes_on)})`;
     case "drop.poll_close":
-      return `Drop poll closed early: "${show(details.question)}"`;
+      return `Customer app poll closed early: "${show(details.question)}"`;
     case "export.poll_csv":
-      return `Drop poll answers downloaded (CSV): "${show(details.question)}", ${plural(details.answers, "answer")}`;
+      return `Customer app poll answers downloaded (CSV): "${show(details.question)}", ${plural(details.answers, "answer")}`;
     case "drop.reward_add":
-      return `Drop free box (points) ${show(details.reward)} added to ${show(details.order)} for ${show(details.name)}`;
+      return `Customer app free box (points) ${show(details.reward)} added to ${show(details.order)} for ${show(details.name)}`;
     case "drop.reward_cancel":
-      return `Drop free box (points) ${show(details.reward)} cancelled for ${show(details.name)}, ${show(details.points)} points back: ${show(details.reason)}`;
+      return `Customer app free box (points) ${show(details.reward)} cancelled for ${show(details.name)}, ${show(details.points)} points back: ${show(details.reason)}`;
     case "ignored.add":
       return `Number ${phone(details.phone)} added to Not an order number (${show(details.label)})`;
     case "ignored.remove":

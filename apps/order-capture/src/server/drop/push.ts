@@ -253,7 +253,7 @@ export async function sendWaiting(tenantId: string, max = BATCH, now = new Date(
     if (alert)
       await kit.notify(tenantId, {
         kind: "order_capture.drop_push_failed",
-        title: "Drop: pushes to shops' phones are failing",
+        title: "Customer app: pushes to shops' phones are failing",
         body: "Firebase has refused the push key for over an hour. Check FCM_SERVICE_ACCOUNT on order-capture.",
         link: "/customers/drop",
         dedupe_key: `drop-push-failed:${istDate(now)}`,

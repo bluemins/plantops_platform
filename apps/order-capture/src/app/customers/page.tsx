@@ -7,6 +7,7 @@ import { listCustomers } from "@/server/customers";
 import { customerListLeads, leadLetter } from "@/server/leads";
 import { kit } from "@/server/kit";
 import { requirePageUser } from "@/server/session";
+import { appNameOf } from "@/server/drop/config";
 import { Header } from "../header";
 import { BackLink, LinkRow } from "../parts";
 import { CustomersEditor } from "./editor";
@@ -17,6 +18,7 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
 /** The plant's customers: owner, Order desk and Marketing staff add / edit / switch off; PlantOps support reads. */
 export default async function CustomersPage({ searchParams }: { searchParams: Search }) {
   const user = await requirePageUser("/customers");
+  const app = appNameOf(user.tenantId);
   if (!can(user, "view_customers")) redirect("/");
   const sp = await searchParams;
   const q = one(sp.q).slice(0, 100);
@@ -73,23 +75,23 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       )}
       <CustomersEditor list={list} brands={brands} q={q} showOff={showOff} letter={letter} brand={brand} loc={loc} canEdit={can(user, "customers")} plainPhones={user.isSupport} accounts={can(user, "account_view")} dropPhones={can(user, "drop_phones")} brandsLink={can(user, "brands_set")} bulk={bulk} leads={leadView} />
       {can(user, "drop_shops") && (
-        <LinkRow href="/customers/drop" note="Shops switched on for the Drop app, last logins">
-          Drop shops
+        <LinkRow href="/customers/drop" note={`Shops switched on for ${app}, last logins`}>
+          {app} shops
         </LinkRow>
       )}
       {can(user, "drop_rewards_view") && (
-        <LinkRow href="/customers/drop/rewards" note="Free boxes shops asked for with Drop points">
+        <LinkRow href="/customers/drop/rewards" note={`Free boxes shops asked for with ${app} points`}>
           Free boxes asked
         </LinkRow>
       )}
       {can(user, "drop_polls_view") && (
-        <LinkRow href="/customers/drop/polls" note="Tap questions for Drop shops, answers by place and buying size">
-          Drop polls
+        <LinkRow href="/customers/drop/polls" note={`Tap questions for ${app} shops, answers by place and buying size`}>
+          {app} polls
         </LinkRow>
       )}
       {can(user, "drop_points_view") && (
         <LinkRow href="/customers/drop/points" note="₹ per point, late payments, free boxes, start date">
-          Drop points settings
+          {app} points settings
         </LinkRow>
       )}
       {can(user, "customer_upload") && (

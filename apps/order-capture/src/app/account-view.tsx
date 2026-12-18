@@ -219,7 +219,7 @@ export function AccountView({
               </Section>
             )}
             {isCustomer && drop && (
-              <Section title="Drop app">
+              <Section title={drop.app_name === "the customer app" ? "Customer app" : drop.app_name}>
                 <DropCard customerId={a.party.id} view={drop} />
               </Section>
             )}

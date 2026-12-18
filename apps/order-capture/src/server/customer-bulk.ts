@@ -58,7 +58,7 @@ export async function bulkSetup(user: OcUser) {
       select place, count(*)::int as n from ${customers}
        where tenant_id = ${user.tenantId} and active
        group by place order by count(*) desc, place limit 300`);
-    const drop = app ? { main: app.brand, choices: await brandChoices(tx, user.tenantId, app.brand) } : null;
+    const drop = app ? { name: app.name, main: app.brand, choices: await brandChoices(tx, user.tenantId, app.brand) } : null;
     return { brands, places: places.rows.map((r) => ({ place: r.place, count: r.n })), drop, max: BULK_MAX };
   });
 }
@@ -67,7 +67,7 @@ export async function bulkChange(user: OcUser, input: z.infer<typeof BulkInput>)
   requireAccess(user, "customers_bulk");
   const ids = [...new Set(input.ids)];
   const { change } = input;
-  if (change.kind === "drop" && !dropAppOfPlant(user.tenantId)) throw badRequest("The Drop app isn't set up for this plant yet (ask PlantOps).");
+  if (change.kind === "drop" && !dropAppOfPlant(user.tenantId)) throw badRequest("The customer app isn't set up for this plant yet (ask PlantOps).");
 
   // names (for the skipped list) and, for "add" brands, what each customer has now: their saved brands, else the tags
   // the list shows (from orders and bills), so adding a brand never hides one they already buy

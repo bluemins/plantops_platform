@@ -18,9 +18,9 @@ const KINDS: { kind: Kind; label: string }[] = [
   { kind: "brands", label: "Brands they buy" },
   { kind: "place", label: "Place" },
   { kind: "terms", label: "Payment terms" },
-  { kind: "drop", label: "Drop app" },
+  { kind: "drop", label: "Customer app" },
 ];
-const DONE_TITLE: Record<Kind, string> = { brands: "Brands they buy changed", place: "Place changed", terms: "Payment terms changed", drop: "Drop app changed" };
+const DONE_TITLE: Record<Kind, string> = { brands: "Brands they buy changed", place: "Place changed", terms: "Payment terms changed", drop: "Customer app changed" };
 const brandLabel = (b: string) => b || "Other (no brand)";
 const plural = (n: number) => `${n} customer${n === 1 ? "" : "s"}`;
 
@@ -103,7 +103,7 @@ export function BulkPanel({ ids, names, setup, palette, onClose }: { ids: string
   if (kind === "brands" && !brands.length && mode === "replace") summary = `${plural(n)} will be back to every brand (nothing ticked).`;
   if (kind === "place" && place.trim()) summary = `${plural(n)} will have the place “${place.trim()}”. Old orders keep the place they were saved with.`;
   if (kind === "terms") summary = `${plural(n)} will have ${terms === "none" ? "no payment terms (the plant's usual)" : TERMS_LABEL[terms]}. Only new bills use it; bills already made keep their due date.`;
-  if (kind === "drop") summary = dropOn ? `${plural(n)} can log in to the Drop app. Switched-off customers are skipped.` : `${plural(n)} lose the Drop app and are logged out at once.`;
+  if (kind === "drop") summary = dropOn ? `${plural(n)} can log in to ${setup.drop?.name ?? "the customer app"}. Switched-off customers are skipped.` : `${plural(n)} lose ${setup.drop?.name ?? "the customer app"} and are logged out at once.`;
   const ready = kind === "brands" ? brands.length > 0 || mode === "replace" : kind === "place" ? place.trim().length >= 2 : true;
 
   async function save() {
@@ -216,13 +216,13 @@ export function BulkPanel({ ids, names, setup, palette, onClose }: { ids: string
 
             {kind === "drop" && setup.drop && (
               <div className="space-y-2">
-                <Radio name="drop" checked={dropOn} onChange={() => setDropOn(true)} title="Switch Drop on" note="They can log in to the Drop app with their mobile" />
-                <Radio name="drop" checked={!dropOn} onChange={() => setDropOn(false)} title="Switch Drop off" note="Logs them out of the app at once" />
+                <Radio name="drop" checked={dropOn} onChange={() => setDropOn(true)} title={`Switch ${setup.drop.name} on`} note={`They can log in to ${setup.drop.name} with their mobile`} />
+                <Radio name="drop" checked={!dropOn} onChange={() => setDropOn(false)} title={`Switch ${setup.drop.name} off`} note="Logs them out of the app at once" />
                 {setup.drop.choices.length > 0 && (
                   <>
                     <p className="pt-1 text-xs font-bold uppercase tracking-wide text-slate-500">Also show in the app (besides {setup.drop.main})</p>
                     <BrandTicks choices={setup.drop.choices} ticked={dropBrands} palette={palette} onToggle={toggle(dropBrands, setDropBrands)} />
-                    <p className="text-xs text-slate-600">Leave all unticked to keep each shop&apos;s Drop brands as they are.</p>
+                    <p className="text-xs text-slate-600">Leave all unticked to keep each shop&apos;s app brands as they are.</p>
                   </>
                 )}
               </div>

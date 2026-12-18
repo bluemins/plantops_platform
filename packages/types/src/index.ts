@@ -366,7 +366,7 @@ export const SETUP_STEPS: Record<string, SetupStep> = {
   "business.address": { feature: "business", label: "Address, city, state and PIN code", why: "Printed on bills and statements", path: "/admin/business" },
   "business.phone": { feature: "business", label: "Plant phone number", why: "Shown to customers on bills and statements", path: "/admin/business" },
   "business.look": { feature: "business", label: "Logo and brand colour", why: "Every screen and the installed app use them", path: "/admin/business" },
-  "business.support": { feature: "business", label: "Customer support phone and hours", why: "The WhatsApp bot and the Drop app give them to customers", path: "/admin/business" },
+  "business.support": { feature: "business", label: "Customer support phone and hours", why: "The WhatsApp bot and the customer app give them to customers", path: "/admin/business" },
   "business.gstin": { feature: "business", label: "Plant GSTIN", why: "Your products carry GST, so GST bills need it", path: "/admin/business" },
   "business.gst_rates": { feature: "business", label: "GST rate on every product", why: "GST bills and the Zoho file take the rate from the product", path: "/admin/business" },
   "business.push": { feature: "business", label: "Phone alerts on for every owner", why: "Hold, low stock and the morning report reach you on the phone", path: "/notifications" },
@@ -547,8 +547,8 @@ export const NOTIFICATION_KINDS: Record<
   "order_capture.cash_expense": { module: "order_capture", label: "Cash book: big expense" },
   "order_capture.cash_not_closed": { module: "order_capture", label: "Cash book: a day not closed" },
   "order_capture.cash_advance_failed": { module: "order_capture", label: "Cash book: an advance didn't reach Attendance", bellOnly: true },
-  "order_capture.drop_redeem": { module: "order_capture", label: "Drop: a shop asked for a free box (points)" },
-  "order_capture.drop_push_failed": { module: "order_capture", label: "Drop: pushes to shops' phones are failing", bellOnly: true },
+  "order_capture.drop_redeem": { module: "order_capture", label: "Customer app: a shop asked for a free box (points)" },
+  "order_capture.drop_push_failed": { module: "order_capture", label: "Customer app: pushes to shops' phones are failing", bellOnly: true },
   // owners only (sent with only_listed to the plant's owners): the evening Day report (owner, 2026-11-16)
   "order_capture.day_report": { module: "order_capture", label: "Day report (evening)", roles: ["tenant_admin"] },
   // owners only (only_listed to the plant's owners): the 8:30 am morning report, Plant answers Phase 5 (owner, 2026-11-28)

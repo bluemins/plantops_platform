@@ -75,7 +75,7 @@ export const PollInput = z.object({
 export async function createPoll(user: OcUser, input: z.infer<typeof PollInput>, now = new Date()) {
   requireAccess(user, "drop_polls");
   const app = dropAppOfPlant(user.tenantId);
-  if (!app) throw badRequest("The Drop app isn't set up for this plant yet.");
+  if (!app) throw badRequest("The customer app isn't set up for this plant yet.");
   const today = istDate(now);
   if (input.opens_on < today) throw badRequest("A poll can't open on a past day.");
   if (input.closes_on < input.opens_on) throw badRequest("The poll must close on or after the day it opens.");

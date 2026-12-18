@@ -442,7 +442,7 @@ export function CustomersEditor({ list, brands, q, showOff, letter, brand, loc, 
                         )}
                         {dropPhones && !accounts && (
                           <a href={`/customers/${c.id}/drop`} className="inline-flex min-h-11 items-center font-semibold text-(--brand)">
-                            Drop phones
+                            App phones
                           </a>
                         )}
                       </div>

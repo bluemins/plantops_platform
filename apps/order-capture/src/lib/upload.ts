@@ -131,7 +131,7 @@ export function classifyUpload(rows: UploadRow[], existing: ExistingCustomer[], 
     const have = known.get(phone);
     const extraOf = have ? undefined : extraPhones.get(phone);
     if (extraOf !== undefined) {
-      plan.rejected.push({ lines: [row.line], phone, reason: `This number is an extra Drop phone of ${extraOf}` });
+      plan.rejected.push({ lines: [row.line], phone, reason: `This number is an extra app phone of ${extraOf}` });
       continue;
     }
     if (have) {

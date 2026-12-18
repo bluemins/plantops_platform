@@ -29,7 +29,7 @@ export const SetDropInput = z
 export const PhoneInput = z.object({ phone: z.string().trim().min(1, "Please enter the mobile number").max(30) }).strict();
 export const MakeMainInput = z.object({ phone: z.string().trim().max(30), reason: z.string().trim().max(200) }).strict();
 
-const NOT_SET_UP = "The Drop app isn't set up for this plant yet (ask PlantOps).";
+const NOT_SET_UP = "The customer app isn't set up for this plant yet (ask PlantOps).";
 
 async function customerRow(tx: OcTx, tenantId: string, id: string, lock = false) {
   const q = tx.select().from(customers).where(and(eq(customers.tenantId, tenantId), eq(customers.id, id)));
@@ -65,6 +65,8 @@ export interface DropCardView {
   name: string;
   /** false = DROP_APPS has no app for this plant: the card says so and nothing can be switched on */
   set_up: boolean;
+  /** the app's name for staff ("Bluemins Connect") */
+  app_name: string;
   main_brand: string | null;
   enabled: boolean;
   brands: string[];
@@ -95,6 +97,7 @@ export async function dropCard(user: OcUser, customerId: string): Promise<DropCa
     return {
       name: c.name,
       set_up: app !== null,
+      app_name: app?.name ?? "the customer app",
       main_brand: app?.brand ?? null,
       enabled: access.enabled,
       brands: access.brands,

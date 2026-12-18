@@ -3,6 +3,7 @@ import { can } from "@/server/access";
 import { pollsPage } from "@/server/drop/polls";
 import { kit } from "@/server/kit";
 import { requirePageUser } from "@/server/session";
+import { appNameOf } from "@/server/drop/config";
 import { Header } from "../../../header";
 import { BackLink } from "../../../parts";
 import { NewPoll } from "./new-poll";
@@ -15,15 +16,16 @@ const STATE = { open: "Open", scheduled: "Not open yet", closed: "Closed" } as c
 /** Owner (support reads): the Drop polls, newest first, and New poll. */
 export default async function PollsPage() {
   const user = await requirePageUser("/customers/drop/polls");
+  const app = appNameOf(user.tenantId);
   if (!can(user, "drop_polls_view")) redirect("/customers");
   const [plant, data] = await Promise.all([kit.branding(user.tenantId), pollsPage(user)]);
   return (
     <div className="space-y-4 pb-8">
       <Header user={user} plant={plant} />
       <BackLink href="/customers">← Customers</BackLink>
-      <h1 className="text-2xl font-bold">Drop polls</h1>
-      <p className="text-sm text-slate-600">One or two tap questions a week for the shops in the Drop app. Shops earn poll points; only you see the answers.</p>
-      {!data.set_up && <p className="text-sm text-slate-600">The Drop app isn&apos;t set up for this plant yet.</p>}
+      <h1 className="text-2xl font-bold">{app} polls</h1>
+      <p className="text-sm text-slate-600">One or two tap questions a week for the shops in {app}. Shops earn poll points; only you see the answers.</p>
+      {!data.set_up && <p className="text-sm text-slate-600">The customer app isn&apos;t set up for this plant yet.</p>}
       {data.set_up && can(user, "drop_polls") && <NewPoll brands={data.brands} main={data.main_brand!} today={data.today} />}
       {data.polls.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">No poll yet.</p>

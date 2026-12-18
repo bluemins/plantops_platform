@@ -1,7 +1,8 @@
 // Drop's settings (docs/CUSTOMER_APP_PHASE_PLAN.md "Login"). Environment only:
 //   * DROP_APPS = {"<app id>": {"tenant_id": "<plant id>", "brand": "Bluemins"}}: the app id Drop sends in the
 //     `x-drop-app` header → its plant (never from the request itself) and the brand every shop of that plant sees.
-//     Brands are data, never code: another plant's app names its own.
+//     Brands are data, never code: another plant's app names its own. Optional "name": what shops and staff call
+//     the app (shown on the staff screens); empty = "<brand> Connect" (plant 001: "Bluemins Connect").
 //   * DROP_CODE_SECRET (≥ 32 characters) signs the login codes (only an HMAC is stored).
 //   * The login-code template is the plant's "login_content_sid" in TWILIO_WHATSAPP_SENDERS (thanks.ts).
 // A broken value switches the customer API off (logged, and listed by /health), never half on.
@@ -9,7 +10,7 @@ import { z } from "zod";
 import { BRAND_MAX } from "@/lib/brand";
 import { env } from "../env";
 
-const AppEntry = z.object({ tenant_id: z.uuid(), brand: z.string().trim().min(1).max(BRAND_MAX) }).strict();
+const AppEntry = z.object({ tenant_id: z.uuid(), brand: z.string().trim().min(1).max(BRAND_MAX), name: z.string().trim().min(1).max(40).optional() }).strict();
 const Apps = z.record(z.string().regex(/^[a-z0-9-]{1,30}$/), AppEntry);
 
 export interface DropApp {
@@ -17,6 +18,8 @@ export interface DropApp {
   tenantId: string;
   /** the brand every shop of this plant sees (others are ticked per shop) */
   brand: string;
+  /** the app's name on the staff screens ("Bluemins Connect"); the code still calls it Drop */
+  name: string;
 }
 
 export const SECRET_MIN = 32;
@@ -33,7 +36,7 @@ function read() {
   problem = null;
   if (!raw.trim()) return;
   try {
-    parsed = Object.entries(Apps.parse(JSON.parse(raw))).map(([id, e]) => ({ id, tenantId: e.tenant_id, brand: e.brand }));
+    parsed = Object.entries(Apps.parse(JSON.parse(raw))).map(([id, e]) => ({ id, tenantId: e.tenant_id, brand: e.brand, name: e.name ?? `${e.brand} Connect` }));
   } catch (err) {
     problem = 'DROP_APPS is not valid (it must look like {"drop": {"tenant_id": "…", "brand": "…"}}), so the Drop app is off';
     console.error(`[order-capture] ${problem}:`, (err as Error).message);
@@ -51,6 +54,9 @@ export const dropApp = (id: string | null | undefined) => (id ? (dropApps().find
 
 /** The plant's Drop app (its main brand), or null when this plant has none. */
 export const dropAppOfPlant = (tenantId: string) => dropApps().find((a) => a.tenantId === tenantId) ?? null;
+
+/** The plant's customer-app name for staff screens ("Bluemins Connect"), or "the customer app" when it has none. */
+export const appNameOf = (tenantId: string) => dropAppOfPlant(tenantId)?.name ?? "the customer app";
 
 /** What is wrong with Drop's settings (for /health); null = fine or not set up. */
 export function dropSettingsProblem(): string | null {

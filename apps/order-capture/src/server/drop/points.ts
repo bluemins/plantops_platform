@@ -323,7 +323,7 @@ export function redeemNotification(shop: string, label: string, points: number, 
   return {
     kind: "order_capture.drop_redeem",
     title: `Free box asked: ${shop}`.slice(0, 80),
-    body: `${label}, ${points.toLocaleString("en-IN")} points (Drop). Add it to their next order.`.slice(0, 300),
+    body: `${label}, ${points.toLocaleString("en-IN")} points (customer app). Add it to their next order.`.slice(0, 300),
     link: "/customers/drop/rewards",
     level: "push",
     dedupe_key: `redeem:${id}`,

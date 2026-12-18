@@ -3,6 +3,7 @@ import { can } from "@/server/access";
 import { kit } from "@/server/kit";
 import { placesOverview } from "@/server/places";
 import { requirePageUser } from "@/server/session";
+import { appNameOf } from "@/server/drop/config";
 import { Header } from "../../header";
 import { BackLink } from "../../parts";
 import { AddPlace, NotOnList, StartList, SwitchPlace } from "./list";
@@ -21,6 +22,7 @@ const H2 = "text-xs font-semibold tracking-wider text-slate-500 uppercase";
  */
 export default async function PlacesPage({ searchParams }: { searchParams: Search }) {
   const user = await requirePageUser("/customers/places");
+  const app = appNameOf(user.tenantId);
   if (!can(user, "places")) redirect("/");
   const q = one((await searchParams).q).trim().slice(0, 100);
   const [plant, o] = await Promise.all([kit.branding(user.tenantId), placesOverview(user)]);
@@ -110,7 +112,7 @@ export default async function PlacesPage({ searchParams }: { searchParams: Searc
               ))}
             </ul>
           )}
-          <p className="text-sm text-slate-600">The WhatsApp bot, CSV upload and Drop never ask, so their new spellings show here for you to merge or add.</p>
+          <p className="text-sm text-slate-600">The WhatsApp bot, CSV upload and {app} never ask, so their new spellings show here for you to merge or add.</p>
           <p className="text-sm text-slate-600">Places are switched off, never deleted. Owner, Order desk, Accounts and Marketing staff can add; only the owner switches off and merges.</p>
         </section>
       )}

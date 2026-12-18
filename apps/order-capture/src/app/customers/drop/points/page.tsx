@@ -3,6 +3,7 @@ import { can } from "@/server/access";
 import { pointsSettingsView } from "@/server/drop/points";
 import { kit } from "@/server/kit";
 import { requirePageUser } from "@/server/session";
+import { appNameOf } from "@/server/drop/config";
 import { Header } from "../../../header";
 import { BackLink } from "../../../parts";
 import { PointsSettingsForm } from "./form";
@@ -13,13 +14,14 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "nume
 /** Owner (support reads): the Drop points settings and their history. Points are separate from billing. */
 export default async function PointsSettingsPage() {
   const user = await requirePageUser("/customers/drop/points");
+  const app = appNameOf(user.tenantId);
   if (!can(user, "drop_points_view")) redirect("/customers");
   const [plant, view] = await Promise.all([kit.branding(user.tenantId), pointsSettingsView(user)]);
   return (
     <div className="space-y-4 pb-8">
       <Header user={user} plant={plant} />
       <BackLink href="/customers">← Customers</BackLink>
-      <h1 className="text-2xl font-bold">Drop points settings</h1>
+      <h1 className="text-2xl font-bold">{app} points settings</h1>
       <p className="text-sm text-slate-600">
         Shops earn points for paying for {view.main_brand ?? "the main brand"} on PlantOps bills: the value before GST, after discounts. Points are worked out from bills and
         payments; they never change a bill.

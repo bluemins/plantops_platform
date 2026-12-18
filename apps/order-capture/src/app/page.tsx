@@ -9,6 +9,7 @@ import { waitingLeads } from "@/server/leads";
 import { DATE_LABEL, listOrders, pendingSummary, TABS, tabCounts, type PendingSummary, type Tab } from "@/server/list";
 import { plantPalette } from "@/server/rates";
 import { requirePageUser } from "@/server/session";
+import { appNameOf } from "@/server/drop/config";
 import { Header } from "./header";
 import { OrderCards } from "./order-cards";
 import { BrandTag, LinkRow, SectionTabs } from "./parts";
@@ -20,6 +21,7 @@ const field = "min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-whi
 /** Order Capture home (mock-up "Pending orders"): New order, the Pending / Delivered / Cancelled lists, search. */
 export default async function HomePage({ searchParams }: { searchParams: Search }) {
   const user = await requirePageUser("/");
+  const app = appNameOf(user.tenantId);
   if (user.who === "delivery") redirect("/calls"); // Delivery staff work in Calls only
   if (user.who === "store") redirect("/purchases/received"); // Store keepers: purchases received only
   if (user.who === "marketing") redirect("/customers"); // Marketing staff work on customers, never orders
@@ -160,13 +162,13 @@ export default async function HomePage({ searchParams }: { searchParams: Search 
           </LinkRow>
         )}
         {can(user, "drop_shops") && (
-          <LinkRow href="/customers/drop" note="Shops switched on for the Drop app, who logged in, who used it this week">
-            📱 Drop app
+          <LinkRow href="/customers/drop" note={`Shops switched on for ${app}, who logged in, who used it this week`}>
+            📱 {app}
           </LinkRow>
         )}
         {can(user, "drop_polls") && (
-          <LinkRow href="/customers/drop/polls" note="Add a poll for the shops in the Drop app, see the answers">
-            Drop polls
+          <LinkRow href="/customers/drop/polls" note={`Add a poll for the shops in ${app}, see the answers`}>
+            {app} polls
           </LinkRow>
         )}
         {can(user, "view_changes") && (

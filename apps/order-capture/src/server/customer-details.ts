@@ -149,10 +149,10 @@ export async function updateCustomerDetails(user: OcUser, id: string, raw: Custo
         const [other] = await tx.select({ name: customers.name }).from(customers).where(and(eq(customers.tenantId, user.tenantId), eq(customers.phone, phone)));
         if (other) throw conflict(`${other.name} already has this number. A number belongs to one customer.`);
         const extraOf = await extraPhoneOwner(tx, user.tenantId, phone);
-        if (extraOf === id) throw conflict("This number is already an extra Drop phone of this customer. Use Make main phone on its Drop card.");
+        if (extraOf === id) throw conflict("This number is already an extra app phone of this customer. Use Make main phone on its customer app card.");
         if (extraOf) {
           const [o] = await tx.select({ name: customers.name }).from(customers).where(and(eq(customers.tenantId, user.tenantId), eq(customers.id, extraOf)));
-          throw conflict(`${o?.name ?? "Another customer"} has this number as an extra Drop phone. A number belongs to one customer.`);
+          throw conflict(`${o?.name ?? "Another customer"} has this number as an extra app phone. A number belongs to one customer.`);
         }
         next.phone = phone;
         next.phoneTyped = input.phone;

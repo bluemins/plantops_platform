@@ -37,7 +37,7 @@ export function DropCard({ customerId, view }: { customerId: string; view: DropC
   const base = `/api/customers/${customerId}/drop`;
   const setAccess = (enabled: boolean, brands: string[]) => send(base, { enabled, brands });
 
-  if (!view.set_up) return <p className="text-sm text-slate-500">The Drop app isn&apos;t set up for this plant yet.</p>;
+  if (!view.set_up) return <p className="text-sm text-slate-500">The customer app isn&apos;t set up for this plant yet.</p>;
 
   const toggleBrand = (b: string) => setAccess(view.enabled, view.brands.includes(b) ? view.brands.filter((x) => x !== b) : [...view.brands, b]);
 
@@ -45,7 +45,7 @@ export function DropCard({ customerId, view }: { customerId: string; view: DropC
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-semibold">Can use Drop</p>
+          <p className="text-sm font-semibold">Can use {view.app_name}</p>
           <p className="text-xs text-slate-500">Off = no login; phones are logged out at once</p>
         </div>
         {view.can.manage ? (
@@ -53,7 +53,7 @@ export function DropCard({ customerId, view }: { customerId: string; view: DropC
             type="button"
             role="switch"
             aria-checked={view.enabled}
-            aria-label={`Can use Drop: ${view.enabled ? "on" : "off"}`}
+            aria-label={`Can use ${view.app_name}: ${view.enabled ? "on" : "off"}`}
             disabled={busy || (!view.enabled && !view.customer_active)}
             onClick={() => setAccess(!view.enabled, view.brands)}
             className={`relative h-8 w-14 shrink-0 rounded-full transition disabled:opacity-50 ${view.enabled ? "bg-(--brand)" : "bg-slate-300"}`}
@@ -67,7 +67,7 @@ export function DropCard({ customerId, view }: { customerId: string; view: DropC
       {!view.customer_active && !view.enabled && <p className="text-xs text-slate-500">This customer is switched off. Switch the customer on first.</p>}
 
       <div className="space-y-2">
-        <p className="text-sm font-semibold">Brands shown in Drop</p>
+        <p className="text-sm font-semibold">Brands shown in {view.app_name}</p>
         <div className="flex flex-wrap gap-2">
           <label className="flex min-h-11 items-center gap-2 rounded-lg border border-(--brand) bg-(--brand-soft) px-3 text-sm">
             <input type="checkbox" checked disabled /> {view.main_brand} <span className="text-xs text-slate-500">always</span>

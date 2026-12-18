@@ -3,6 +3,7 @@ import { can } from "@/server/access";
 import { dropShops } from "@/server/drop/manage";
 import { kit } from "@/server/kit";
 import { requirePageUser } from "@/server/session";
+import { appNameOf } from "@/server/drop/config";
 import { Header } from "../../header";
 import { BackLink } from "../../parts";
 
@@ -13,6 +14,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "nume
 /** Owner (and support): the shops switched on for the Drop app, with the pilot's numbers (mock-up 4). */
 export default async function DropShopsPage({ searchParams }: { searchParams: Search }) {
   const user = await requirePageUser("/customers/drop");
+  const app = appNameOf(user.tenantId);
   if (!can(user, "drop_shops")) redirect("/customers");
   const brand = one((await searchParams).brand).slice(0, 40);
   const [plant, data] = await Promise.all([kit.branding(user.tenantId), dropShops(user)]);
@@ -23,8 +25,8 @@ export default async function DropShopsPage({ searchParams }: { searchParams: Se
     <div className="space-y-4 pb-8">
       <Header user={user} plant={plant} />
       <BackLink href="/customers">← Customers</BackLink>
-      <h1 className="text-2xl font-bold">Drop shops</h1>
-      {!data.set_up && <p className="text-sm text-slate-600">The Drop app isn&apos;t set up for this plant yet.</p>}
+      <h1 className="text-2xl font-bold">{app} shops</h1>
+      {!data.set_up && <p className="text-sm text-slate-600">The customer app isn&apos;t set up for this plant yet.</p>}
       <div className="grid grid-cols-3 gap-2">
         <div className={box}><p className="text-xl font-bold">{data.counts.on}</p><p className="text-xs text-slate-600">switched on</p></div>
         <div className={box}><p className="text-xl font-bold">{data.counts.logged_in}</p><p className="text-xs text-slate-600">logged in</p></div>
@@ -41,7 +43,7 @@ export default async function DropShopsPage({ searchParams }: { searchParams: Se
         </nav>
       )}
       {shown.length === 0 ? (
-        <p className="text-sm text-slate-600">No shop is switched on yet. Switch a shop on from its customer page (Overview → Drop app).</p>
+        <p className="text-sm text-slate-600">No shop is switched on yet. Switch a shop on from its customer page (Overview → {app}).</p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
           {shown.map((s) => (

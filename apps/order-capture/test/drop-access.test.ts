@@ -62,9 +62,9 @@ describe("Can use Drop and brands", () => {
     await setDrop(p.owner, p.shop.id, SetDropInput.parse({ enabled: false, brands: ["Mr.Charge"] }));
     expect((await dropCard(p.owner, p.shop.id)).enabled).toBe(false);
     const texts = (await recentChanges(p.owner)).map((c) => c.text);
-    expect(texts).toContain("Drop app switched on for Shree Stores");
-    expect(texts).toContain("Drop app brands for Shree Stores: Mr.Charge");
-    expect(texts).toContain("Drop app switched off for Shree Stores");
+    expect(texts).toContain("Customer app switched on for Shree Stores");
+    expect(texts).toContain("Customer app brands for Shree Stores: Mr.Charge");
+    expect(texts).toContain("Customer app switched off for Shree Stores");
   });
 
   it("refuses a brand that is not on Rates, a switched-off customer, and a plant without a Drop app", async () => {
@@ -118,8 +118,8 @@ describe("extra phones", () => {
     await addPhone(p.owner, p.other.id, { phone: "7008099001" });
     expect(await dbError(raw(p.shop.id, "7008099001"))).toMatch(/already belongs to another customer/);
     const texts = (await recentChanges(p.owner)).map((c) => c.text);
-    expect(texts).toContain("Drop app: extra phone 70080 99001 added for Shree Stores");
-    expect(texts).toContain("Drop app: extra phone 70080 99001 removed from Shree Stores");
+    expect(texts).toContain("Customer app: extra phone 70080 99001 added for Shree Stores");
+    expect(texts).toContain("Customer app: extra phone 70080 99001 removed from Shree Stores");
   });
 
   it("two people adding the same number to two shops at once: only one wins", async () => {
@@ -139,8 +139,8 @@ describe("extra phones", () => {
     expect(order.customer).toMatchObject({ name: "Shree Stores", phone: "9861000001" });
     const preview = await previewUpload(p.owner, UploadInput.parse({ rows: [{ line: 2, name: "New Shop", phone: "7008099001", place: "Sohela" }] }));
     expect(preview.added).toEqual([]);
-    expect(preview.rejected).toEqual([{ lines: [2], phone: "7008099001", reason: "This number is an extra Drop phone of Shree Stores" }]);
-    expect(await refused(() => updateCustomerDetails(p.owner, p.other.id, { phone: "7008099001", phone_reason: "new number" }))).toMatchObject({ status: 409, message: "Shree Stores has this number as an extra Drop phone. A number belongs to one customer." });
+    expect(preview.rejected).toEqual([{ lines: [2], phone: "7008099001", reason: "This number is an extra app phone of Shree Stores" }]);
+    expect(await refused(() => updateCustomerDetails(p.owner, p.other.id, { phone: "7008099001", phone_reason: "new number" }))).toMatchObject({ status: 409, message: "Shree Stores has this number as an extra app phone. A number belongs to one customer." });
     expect((await refused(() => updateCustomerDetails(p.owner, p.shop.id, { phone: "7008099001", phone_reason: "new number" }))).message).toMatch(/Make main phone/);
   });
 });
@@ -157,7 +157,7 @@ describe("Make main phone", () => {
     expect(card.extras.map((e) => e.phone)).toEqual(["9861000001"]);
     expect((await withTenant(p.tenantId, (tx) => findByPhone(tx, p.tenantId, "9861000001")))!.id).toBe(p.shop.id);
     const texts = (await recentChanges(p.owner)).map((c) => c.text);
-    expect(texts).toContain("Drop app: 70080 99001 is now the main phone of Shree Stores (was 98610 00001): Owner changed his number");
+    expect(texts).toContain("Customer app: 70080 99001 is now the main phone of Shree Stores (was 98610 00001): Owner changed his number");
   });
 });
 

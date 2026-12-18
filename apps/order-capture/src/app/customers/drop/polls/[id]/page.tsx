@@ -5,6 +5,7 @@ import { pollDetail } from "@/server/drop/polls";
 import { kit } from "@/server/kit";
 import { orNotFound } from "@/server/pages";
 import { requirePageUser } from "@/server/session";
+import { appNameOf } from "@/server/drop/config";
 import { Header } from "../../../../header";
 import { BackLink } from "../../../../parts";
 import { ClosePoll } from "./close";
@@ -41,6 +42,7 @@ export default async function PollPage({ params }: { params: Params }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const user = await requirePageUser(`/customers/drop/polls/${id}`);
+  const app = appNameOf(user.tenantId);
   if (!can(user, "drop_polls_view")) redirect("/customers");
   const [plant, p] = await Promise.all([kit.branding(user.tenantId), orNotFound(pollDetail(user, id))]);
   const r = p.results;
@@ -48,7 +50,7 @@ export default async function PollPage({ params }: { params: Params }) {
   return (
     <div className="space-y-4 pb-8">
       <Header user={user} plant={plant} />
-      <BackLink href="/customers/drop/polls">← Drop polls</BackLink>
+      <BackLink href="/customers/drop/polls">← {app} polls</BackLink>
       <h1 className="text-xl font-bold break-words">{p.question}</h1>
       <p className="text-sm text-slate-600">
         {p.state === "open" ? "Open" : p.state === "scheduled" ? "Not open yet" : "Closed"} · {when(p.opens_at)} – {until(p.closes_at)} · {p.brands.join(", ")} · by {p.created_by}

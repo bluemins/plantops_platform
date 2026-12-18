@@ -109,7 +109,7 @@ describe("Drop polls", () => {
     const page = await pollsPage(p.owner);
     expect(page.polls).toEqual([expect.objectContaining({ id, state: "open", answers: 0, brands: ["Bluemins", "Mr.Charge"] })]);
     expect(page.brands).toEqual(["Bluemins", "Mr.Charge"]);
-    expect((await recentChanges(p.owner)).some((c) => c.text.includes("Drop poll published"))).toBe(true);
+    expect((await recentChanges(p.owner)).some((c) => c.text.includes("Customer app poll published"))).toBe(true);
   });
 
   it("a shop sees open, unanswered polls of its brands only", async () => {

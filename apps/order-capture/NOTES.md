@@ -1425,3 +1425,11 @@ map gets the same button. `LeafletMap` props `pcHeight`, `overlay`. No migration
 Owner saw only dots in full screen (v0.107.7). Cause: the map box's className changed with full screen, so React wiped
 the classes Leaflet adds (`leaflet-container` …) and the page's `img { max-width: 100% }` squeezed the tiles to nothing.
 Fix: the map box's classes never change; only the box around it changes size. No migration.
+
+### 2026-12-18 — Staff screens say "Bluemins Connect" instead of "Drop" (v0.111.1)
+Owner 2026-12-18 (`docs/CONNECT_VERSION_PLAN.md` C0 row 6 / C2). The customer app's name on staff screens comes from the
+plant's `DROP_APPS` entry: optional `"name"`, empty = `"<brand> Connect"` (plant 001: "Bluemins Connect"; no Railway
+change). `appNameOf(tenantId)` in `src/server/drop/config.ts`; the Drop card view and Select's setup carry it. Page titles,
+front-page / Customers links, the customer's card, Select say the name; texts shared by every plant (notification kinds in
+`packages/types`, Recent changes lines, refusal messages, reward notes, "App phones") say "customer app". Code names,
+routes, tables and access rows unchanged. No migration; SSO token unchanged. Tests: Sales 1,893 (wording updated).
