@@ -63,6 +63,9 @@ export const t = {
     profileAsk: "Tell us about your shop",
     profileLink: "Shop profile",
     schemeTitle: "Scheme running",
+    askTitle: "Offers for your business",
+    askText: "What kind of business are you? Tap one to see the offers for you.",
+    askFail: "Not saved. Check the internet and try again.",
     scheme: (product: string, every: number, free: number) => `${product}: every ${every} box, ${free} free`,
     schemeTill: (d: string) => `Till ${d}. Order in the app to get it.`,
   },
@@ -79,6 +82,7 @@ export const t = {
     later: "Later",
     saved: "Saved. Thank you!",
     missing: "Fill in the business kind, name, your name and place.",
+    kindFixed: "To change it, please call us.",
   },
   returns: {
     report: "Report damaged boxes",

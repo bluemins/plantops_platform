@@ -2,14 +2,14 @@ import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { NotificationInput } from "@plantops/types";
 import { schema, withTenant, type OcTx } from "../db";
-import { BUSINESS_TYPES, type BusinessType } from "../schema";
+import { BUSINESS_TYPES, BUSINESS_WORD, businessTypeOf, type BusinessType } from "../schema";
 import { kit } from "../kit";
 import { audit } from "../audit";
 import { requireAccess } from "../access";
 import { badRequest, conflict, notFound } from "../http";
 import type { OcUser } from "../session";
 import { formatRef } from "@/lib/ref";
-import { dropLimit } from "./api";
+import { DropError, dropLimit } from "./api";
 import type { AppSession } from "./session";
 import type { DropApp } from "./config";
 import { customerOfPhone } from "./shops";
@@ -71,28 +71,24 @@ export const ProfileInput = z
   })
   .strict();
 
-export const BUSINESS_WORD: Record<BusinessType, string> = {
-  hotel: "Hotel",
-  restaurant: "Restaurant",
-  banquet: "Banquet hall",
-  catering: "Catering",
-  shop: "Retail shop",
-  canteen: "Canteen",
-  other: "Other",
-};
+export { BUSINESS_WORD };
 
-export type AppProfile = { business_type: BusinessType | null; shop_name: string; contact_name: string; place: string; landmark: string; saved: boolean };
+/** type_locked: Sales already holds the shop's kind of business, so the app can't change it (schemes go by it; staff
+ *  change it in Sales). Owner 2026-12-18: a shop sees its type's scheme only once it has told us its type. */
+export type AppProfile = { business_type: BusinessType | null; type_locked: boolean; shop_name: string; contact_name: string; place: string; landmark: string; saved: boolean };
 
 /** What the profile screen shows: the last save, else what Sales holds (a new shop's placeholder names left empty). */
 export async function appProfile(s: AppSession): Promise<AppProfile> {
   const t = s.app.tenantId;
   return withTenant(t, async (tx) => {
     const [p] = await tx.select().from(appProfiles).where(and(eq(appProfiles.tenantId, t), eq(appProfiles.customerId, s.customerId))).orderBy(desc(appProfiles.createdAt), desc(appProfiles.id)).limit(1);
-    if (p) return { business_type: p.businessType, shop_name: p.shopName, contact_name: p.contactName, place: p.place, landmark: p.landmark ?? "", saved: true };
     const [c] = await tx.select().from(customers).where(and(eq(customers.tenantId, t), eq(customers.id, s.customerId)));
+    const salesType = businessTypeOf(c?.customerType);
+    const unchecked = (await uncheckedSignups(tx, t, [s.customerId])).size > 0;
+    const type_locked = !!salesType && !unchecked;
+    if (p) return { business_type: salesType ?? p.businessType, type_locked, shop_name: p.shopName, contact_name: p.contactName, place: p.place, landmark: p.landmark ?? "", saved: true };
     const isNew = !!(await tx.select({ id: appSignups.id }).from(appSignups).where(and(eq(appSignups.tenantId, t), eq(appSignups.customerId, s.customerId))))[0];
-    const type = c?.customerType && (BUSINESS_TYPES as readonly string[]).includes(c.customerType) ? (c.customerType as BusinessType) : null;
-    return { business_type: type, shop_name: isNew ? "" : (c?.name ?? ""), contact_name: "", place: !c || c.place === NO_PLACE ? "" : c.place, landmark: c?.deliveryLandmark ?? "", saved: false };
+    return { business_type: salesType, type_locked, shop_name: isNew ? "" : (c?.name ?? ""), contact_name: "", place: !c || c.place === NO_PLACE ? "" : c.place, landmark: c?.deliveryLandmark ?? "", saved: false };
   });
 }
 
@@ -104,12 +100,31 @@ export async function saveProfile(s: AppSession, input: z.infer<typeof ProfileIn
   return withTenant(t, async (tx) => {
     await tx.insert(appProfiles).values({ tenantId: t, customerId: s.customerId, sessionId: s.sessionId, businessType: input.business_type, shopName: input.shop_name, contactName: input.contact_name, place: input.place, landmark, createdAt: now });
     const filled = (await uncheckedSignups(tx, t, [s.customerId])).size > 0;
+    const [c] = await tx.select({ type: customers.customerType }).from(customers).where(and(eq(customers.tenantId, t), eq(customers.id, s.customerId)));
     if (filled)
       await tx
         .update(customers)
         .set({ name: input.shop_name, place: input.place, customerType: input.business_type, deliveryLandmark: landmark && landmark.length >= 2 ? landmark : null, updatedAt: now })
         .where(and(eq(customers.tenantId, t), eq(customers.id, s.customerId)));
+    // an existing shop's kind of business fills Sales' type only while Sales has none (the scheme goes by it)
+    else if (!businessTypeOf(c?.type))
+      await tx.update(customers).set({ customerType: input.business_type, updatedAt: now }).where(and(eq(customers.tenantId, t), eq(customers.id, s.customerId)));
     await tx.insert(schema.auditLog).values({ tenantId: t, actor: `drop-app:${s.customerId}`, action: "customer.app_profile", target: s.customerId, details: { by: s.app.name, name: input.shop_name, place: input.place, business: BUSINESS_WORD[input.business_type], contact: input.contact_name, filled } });
+    return { ok: true as const };
+  });
+}
+
+export const TypeInput = z.object({ business_type: z.enum(BUSINESS_TYPES) }).strict();
+
+/** Home's one-tap "what kind of business are you?" (to see the offers). Only while Sales holds no business type. */
+export async function saveType(s: AppSession, type: BusinessType, now = new Date()) {
+  const t = s.app.tenantId;
+  dropLimit(`drop-type:${t}:${s.customerId}`, 10, 24 * 60 * 60_000);
+  return withTenant(t, async (tx) => {
+    const [c] = await tx.select({ type: customers.customerType }).from(customers).where(and(eq(customers.tenantId, t), eq(customers.id, s.customerId)));
+    if (businessTypeOf(c?.type)) throw new DropError(409, "type_set", "Your kind of business is already saved. To change it, please call us.");
+    await tx.update(customers).set({ customerType: type, updatedAt: now }).where(and(eq(customers.tenantId, t), eq(customers.id, s.customerId)));
+    await tx.insert(schema.auditLog).values({ tenantId: t, actor: `drop-app:${s.customerId}`, action: "customer.app_type", target: s.customerId, details: { by: s.app.name, business: BUSINESS_WORD[type] } });
     return { ok: true as const };
   });
 }

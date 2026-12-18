@@ -91,13 +91,15 @@ export function ProfileView({ profile, back, save }: { profile: Profile; back: (
                 key={k}
                 type="button"
                 aria-pressed={kind === k}
-                onClick={() => setKind(k)}
-                className={`h-11 rounded-full px-4 text-sm font-bold ${kind === k ? "bg-brand text-on-brand" : "border border-line bg-white text-ink"}`}
+                disabled={profile.type_locked && kind !== k}
+                onClick={() => !profile.type_locked && setKind(k)}
+                className={`h-11 rounded-full px-4 text-sm font-bold ${kind === k ? "bg-brand text-on-brand" : "border border-line bg-white text-ink"} disabled:opacity-40`}
               >
                 {t.profile.kinds[k]}
               </button>
             ))}
           </div>
+          {profile.type_locked && <p className="text-[13px] text-muted">{t.profile.kindFixed}</p>}
         </div>
         <div className="card flex flex-col gap-3 p-4">
           {label(t.profile.shopName, shop, setShop, 60)}

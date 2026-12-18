@@ -212,7 +212,7 @@ describe("Drop Home", () => {
     const q = await shopPlant();
     const r = await homeOf(q.app, q.token);
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ shop: { name: "Shree Stores" }, orders: [], dues: [{ brand: "Bluemins", paise: 0 }], boxes: null, support: null, points: null, news: null, tier: "standard", schemes: [], new_shop: false, elite: null });
+    expect(r.body).toEqual({ shop: { name: "Shree Stores" }, orders: [], dues: [{ brand: "Bluemins", paise: 0 }], boxes: null, support: null, points: null, news: null, tier: "standard", schemes: [], scheme_ask: false, new_shop: false, elite: null });
   });
 
   it("another plant's app never reads this shop; an ended session is refused", async () => {

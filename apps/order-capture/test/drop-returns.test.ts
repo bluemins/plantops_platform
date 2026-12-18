@@ -25,6 +25,7 @@ import { POST as verifyRoute } from "@/app/api/app/v1/login/verify/route";
 import { GET as formRoute } from "@/app/api/app/v1/order-form/route";
 import { POST as ordersRoute } from "@/app/api/app/v1/orders/route";
 import { GET as profileGet, POST as profilePost } from "@/app/api/app/v1/profile/route";
+import { POST as typeRoute } from "@/app/api/app/v1/profile/type/route";
 import { POST as returnsRoute } from "@/app/api/app/v1/returns/route";
 import { POST as photoRoute } from "@/app/api/app/v1/returns/[id]/photos/route";
 import { recentChanges } from "@/server/audit";
@@ -128,13 +129,17 @@ describe("schemes", () => {
   it("owner only; one at a time per product; End now", async () => {
     const p = await appPlant();
     const today = istToday();
-    await expect(addScheme(p.desk, { sku_id: b1.id, every: 12, free: 1, starts_on: today, ends_on: "2099-01-01" })).rejects.toMatchObject({ status: 403 });
-    const s = await addScheme(p.owner, { sku_id: b1.id, every: 12, free: 1, starts_on: today, ends_on: "2099-01-01" });
-    await expect(addScheme(p.owner, { sku_id: b1.id, every: 6, free: 1, starts_on: today, ends_on: "2099-01-01" })).rejects.toMatchObject({ status: 409 });
-    await expect(addScheme(p.owner, { sku_id: b500.id, every: 1, free: 5, starts_on: today, ends_on: "2099-01-01" })).rejects.toMatchObject({ status: 400 });
-    expect((await listSchemes(p.owner))[0]).toMatchObject({ product: b1.name, every: 12, free: 1, state: "running" });
+    await expect(addScheme(p.desk, { sku_id: b1.id, every: 12, free: 1, starts_on: today, ends_on: "2099-01-01", customer_types: ["shop"] })).rejects.toMatchObject({ status: 403 });
+    const s = await addScheme(p.owner, { sku_id: b1.id, every: 12, free: 1, starts_on: today, ends_on: "2099-01-01", customer_types: ["shop"] });
+    await expect(addScheme(p.owner, { sku_id: b1.id, every: 6, free: 1, starts_on: today, ends_on: "2099-01-01", customer_types: ["shop"] })).rejects.toMatchObject({ status: 409 });
+    await expect(addScheme(p.owner, { sku_id: b500.id, every: 1, free: 5, starts_on: today, ends_on: "2099-01-01", customer_types: ["shop"] })).rejects.toMatchObject({ status: 400 });
+    expect((await listSchemes(p.owner))[0]).toMatchObject({ product: b1.name, every: 12, free: 1, types: ["shop"], state: "running" });
+    // another type may have its own scheme on the same product and days
+    await expect(addScheme(p.owner, { sku_id: b1.id, every: 6, free: 1, starts_on: today, ends_on: "2099-01-01", customer_types: ["hotel", "shop"] })).rejects.toMatchObject({ status: 409 });
+    await addScheme(p.owner, { sku_id: b1.id, every: 6, free: 1, starts_on: today, ends_on: "2099-01-01", customer_types: ["hotel"] });
+    await expect(addScheme(p.owner, { sku_id: b1.id, every: 6, free: 1, starts_on: today, ends_on: "2099-01-01", customer_types: [] })).rejects.toThrow();
     await endScheme(p.owner, s.id);
-    expect((await listSchemes(p.owner))[0]!.state).toBe("ended");
+    expect((await listSchemes(p.owner)).find((x) => x.id === s.id)!.state).toBe("ended");
     const words = (await recentChanges(p.owner)).map((c) => c.text);
     expect(words.some((t) => t.startsWith("Scheme added: Bluemins 1L"))).toBe(true);
     expect(words.some((t) => t.startsWith("Scheme ended now"))).toBe(true);
@@ -142,8 +147,14 @@ describe("schemes", () => {
 
   it("a Standard shop's app order gets the free boxes; the shop sees the scheme but never a rate; Elite gets none", async () => {
     const p = await appPlant();
-    await addScheme(p.owner, { sku_id: b1.id, every: 12, free: 1, starts_on: istToday(), ends_on: "2099-01-01" });
+    await addScheme(p.owner, { sku_id: b1.id, every: 12, free: 1, starts_on: istToday(), ends_on: "2099-01-01", customer_types: ["shop"] });
     const c = await shop(p);
+    // no kind of business told yet: no scheme, Home asks; one tap tells it
+    expect((await call(formRoute, "order-form", p.app, c.token)).body.schemes).toEqual([]);
+    expect((await call(homeRoute, "home", p.app, c.token)).body).toMatchObject({ schemes: [], scheme_ask: true });
+    expect((await call(typeRoute, "profile/type", p.app, c.token, { business_type: "shop" })).status).toBe(200);
+    expect((await call(typeRoute, "profile/type", p.app, c.token, { business_type: "hotel" })).body.error.code).toBe("type_set");
+    expect((await call(homeRoute, "home", p.app, c.token)).body.scheme_ask).toBe(false);
     const form = await call(formRoute, "order-form", p.app, c.token);
     expect(form.body.schemes).toEqual([{ sku_id: b1.id, product: b1.name, every: 12, free: 1, ends_on: "2099-01-01" }]);
     const home = await call(homeRoute, "home", p.app, c.token);
@@ -160,7 +171,15 @@ describe("schemes", () => {
     // staff orders are not touched by a scheme
     const staff = await createOrder(p.desk, OrderInput.parse({ request_key: key(), customer: { phone: (await shop(p)).phone }, lines: [{ sku_id: b1.id, quantity: 24, rate: "85" }] }));
     expect(staff.lines.some((l) => l.free)).toBe(false);
+    // a shop of another kind doesn't get the shops' scheme; an existing shop's profile fills an empty type
+    const h = await shop(p);
+    await call(profilePost, "profile", p.app, h.token, { business_type: "hotel", shop_name: "Hotel Sai", contact_name: "Ramesh", place: "Bijepur" });
+    expect((await call(formRoute, "order-form", p.app, h.token)).body.schemes).toEqual([]);
+    expect((await call(profileGet, "profile", p.app, h.token)).body).toMatchObject({ business_type: "hotel", type_locked: true });
+    expect((await call(homeRoute, "home", p.app, h.token)).body.scheme_ask).toBe(false);
     const e = await shop(p, "elite");
+    await call(typeRoute, "profile/type", p.app, e.token, { business_type: "shop" });
+    expect((await call(homeRoute, "home", p.app, e.token)).body.scheme_ask).toBe(false);
     expect((await call(formRoute, "order-form", p.app, e.token)).body.schemes).toEqual([]);
     const eo = await call(ordersRoute, "orders", p.app, e.token, { request_key: key(), lines: [{ sku_id: b1.id, quantity: 24 }], wanted_date: day(p.app), wanted_half: "any" });
     expect(eo.body.lines[0].free).toBe(0);
@@ -280,7 +299,7 @@ describe("new shops (one login screen)", () => {
     expect(platform.notifications.some((x) => x.body.kind === "order_capture.app_signup")).toBe(true);
     const token = r.verify!.body.token as string;
     const empty = await call(profileGet, "profile", p.app, token);
-    expect(empty.body).toEqual({ business_type: null, shop_name: "", contact_name: "", place: "", landmark: "", saved: false });
+    expect(empty.body).toEqual({ business_type: null, shop_name: "", contact_name: "", place: "", landmark: "", saved: false, type_locked: false });
     expect((await call(homeRoute, "home", p.app, token)).body).toMatchObject({ tier: "standard", new_shop: true });
     expect((await call(profilePost, "profile", p.app, token, { business_type: "hotel", shop_name: "Hotel Sai Palace", contact_name: "Ramesh Sahu", place: "Barpali", landmark: "Near bus stand" })).status).toBe(200);
     const [cid] = (await asOwner(`select id from order_capture.customers where tenant_id = $1 and phone = '9876500002'`, [p.tenantId])).rows as { id: string }[];

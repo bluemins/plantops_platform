@@ -22,6 +22,7 @@ import { productMatcher } from "./products";
 import type { AppSession } from "./session";
 import { shopSchemes, type AppScheme } from "./orders";
 import { uncheckedSignups } from "./signup";
+import { runningSchemeProducts, shopType } from "../schemes";
 
 const { billLines, orderLines, orders, zohoContacts } = schema;
 
@@ -43,6 +44,9 @@ export type Home = {
   tier: "standard" | "elite";
   /** 0.8: schemes running today on the shop's brands (Standard; Elite: empty) */
   schemes: AppScheme[];
+  /** Standard, no kind of business told yet, and a scheme is running on its products for some type: Home asks for the
+   *  type to show the offers (owner, 2026-12-18) */
+  scheme_ask: boolean;
   /** 0.9: signed up in the app and staff haven't called yet (their first delivery waits for that call) */
   new_shop: boolean;
   /** Elite only (null for Standard): what they owe in all (the statement's closing; < 0 = advance), last delivery, last payment */
@@ -83,8 +87,13 @@ export async function home(s: AppSession, now = new Date()): Promise<Home> {
       return p && shown.has(brandKey(p.brand)) ? [{ sku: { id: k.id, name: p.name } }] : [];
     });
     const schemes = await shopSchemes(tx, s, offered, now);
+    let schemeAsk = false;
+    if (s.tier === "standard" && !(await shopType(tx, t, s.customerId))) {
+      const running = await runningSchemeProducts(tx, t, today);
+      schemeAsk = offered.some((x) => running.has(x.sku.id));
+    }
     const newShop = (await uncheckedSignups(tx, t, [s.customerId])).size > 0;
-    return { schemes, newShop, matcher, rows, L, dueOf, os, ol, bl, zohoUntil: zUntil, points };
+    return { schemes, schemeAsk, newShop, matcher, rows, L, dueOf, os, ol, bl, zohoUntil: zUntil, points };
   });
 
   const productOf = data.matcher.of;
@@ -156,6 +165,7 @@ export async function home(s: AppSession, now = new Date()): Promise<Home> {
     news: null,
     tier: s.tier,
     schemes: data.schemes,
+    scheme_ask: data.schemeAsk,
     new_shop: data.newShop,
     elite: s.tier === "elite" ? eliteHome(data, productOf) : null,
   };

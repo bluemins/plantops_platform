@@ -149,7 +149,7 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
   await asApp(tenantId, `insert into order_capture.return_request_files (tenant_id, request_id, storage_key, content_type, size_bytes, sha256) values ('${tenantId}', '${ret}', 'rk/${randomUUID()}', 'image/jpeg', 100, repeat('b', 64))`);
   await asApp(tenantId, `insert into order_capture.return_decisions (tenant_id, request_id, kind, boxes, by_user, by_name) values ('${tenantId}', '${ret}', 'replace', 1, '${who}', 'Sujata')`);
   await asApp(tenantId, `insert into order_capture.return_replacements (tenant_id, request_id, order_id, version) values ('${tenantId}', '${ret}', '${order}', 1)`);
-  await asApp(tenantId, `insert into order_capture.schemes (tenant_id, sku_id, every_qty, free_qty, starts_on, ends_on, created_by, created_by_name) values ('${tenantId}', '${sku1l}', 12, 1, '2026-12-01', '2026-12-31', '${who}', 'Sujata')`);
+  await asApp(tenantId, `insert into order_capture.schemes (tenant_id, sku_id, every_qty, free_qty, starts_on, ends_on, customer_types, created_by, created_by_name) values ('${tenantId}', '${sku1l}', 12, 1, '2026-12-01', '2026-12-31', array['shop'], '${who}', 'Sujata')`);
   await asApp(tenantId, `insert into order_capture.app_signups (tenant_id, customer_id) values ('${tenantId}', '${customer}')`);
   await asApp(tenantId, `insert into order_capture.app_profiles (tenant_id, customer_id, session_id, business_type, shop_name, contact_name, place) values ('${tenantId}', '${customer}', '${session}', 'hotel', 'Hotel Sai', 'Ramesh', 'Barpali')`);
   await asApp(tenantId, `insert into order_capture.app_signup_checks (tenant_id, customer_id, kind, by_user, by_name) values ('${tenantId}', '${customer}', 'accepted', '${who}', 'Sujata')`);

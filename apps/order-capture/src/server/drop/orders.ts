@@ -22,7 +22,7 @@ import { kit } from "../kit";
 import { newOrderNotification } from "../notify";
 import { lastRates, pendingOrderOf, saveOrder, type OrderBy, type SavedOrder } from "../orders";
 import { activeProducts, effectiveRates } from "../rates";
-import { activeSchemes, schemeLines } from "../schemes";
+import { activeSchemes, schemeLines, shopType } from "../schemes";
 import { DropError, dropLimit } from "./api";
 import type { DropApp } from "./config";
 import { productMatcher } from "./products";
@@ -119,7 +119,8 @@ export type AppScheme = { sku_id: string; product: string; every: number; free: 
 /** The schemes a shop sees: running today, on its products; none for Elite (owner, 2026-12-18). */
 export async function shopSchemes(tx: OcTx, s: AppSession, list: { sku: { id: string; name: string } }[], now = new Date()): Promise<AppScheme[]> {
   if (s.tier === "elite") return [];
-  const active = await activeSchemes(tx, s.app.tenantId, istDate(now));
+  // only the shop's own customer type's schemes; no type told yet = none (owner, 2026-12-18)
+  const active = await activeSchemes(tx, s.app.tenantId, istDate(now), await shopType(tx, s.app.tenantId, s.customerId));
   return list.flatMap((x) => {
     const sc = active.get(x.sku.id);
     return sc ? [{ sku_id: x.sku.id, product: x.sku.name, every: sc.every, free: sc.free, ends_on: sc.ends_on }] : [];
@@ -200,7 +201,7 @@ export async function appCreateOrder(s: AppSession, input: z.infer<typeof AppOrd
     for (const l of input.lines) if (!byId.has(l.sku_id)) throw new DropError(409, "not_offered", "A product isn't available in the app right now. Please reload.");
     const last = await lastRates(tx, t, s.customerId);
     // the scheme's free boxes are added by themselves on Standard / new shops' app orders (owner, 2026-12-18)
-    const active = s.tier === "elite" ? new Map() : await activeSchemes(tx, t, istDate(now));
+    const active = s.tier === "elite" ? new Map() : await activeSchemes(tx, t, istDate(now), await shopType(tx, t, s.customerId));
     return { byId, last, active };
   });
   const ids = new Map([...prepared.byId].map(([id, x]) => [id, { name: x.sku.name, size: sizeLabel(x.sku.volume_ml) }]));

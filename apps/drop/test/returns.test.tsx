@@ -38,6 +38,24 @@ describe("schemes", () => {
   });
 });
 
+describe("scheme for the shop's kind of business", () => {
+  it("Home asks for the kind of business with one tap; the Profile shows it fixed once set", async () => {
+    const picked: string[] = [];
+    draw(<HomeView home={{ ...HOME, schemes: [], scheme_ask: true, new_shop: false }} goPoints={() => {}} askType={async (k) => void picked.push(k)} />);
+    expect(screen.getByText("Offers for your business")).toBeTruthy();
+    fireEvent.click(screen.getByText("Restaurant"));
+    await waitFor(() => expect(picked).toEqual(["restaurant"]));
+    cleanup();
+    draw(<HomeView home={HOME} goPoints={() => {}} />);
+    expect(screen.queryByText("Offers for your business")).toBeNull();
+    cleanup();
+    const set: Profile = { business_type: "hotel", type_locked: true, shop_name: "Hotel Sai", contact_name: "Ramesh", place: "Barpali", landmark: "", saved: true };
+    draw(<ProfileView profile={set} back={() => {}} save={async () => undefined} />);
+    expect(screen.getByText("To change it, please call us.")).toBeTruthy();
+    expect((screen.getByText("Restaurant") as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
 describe("new shop", () => {
   it("welcome card with the profile button", () => {
     let opened = 0;

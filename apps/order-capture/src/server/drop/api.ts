@@ -25,6 +25,7 @@ export type DropCode =
   | "not_offered"
   | "not_allowed"
   | "order_pending"
+  | "type_set"
   | "unavailable";
 
 export class DropError extends Error {

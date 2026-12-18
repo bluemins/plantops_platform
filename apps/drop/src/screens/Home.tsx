@@ -1,5 +1,6 @@
 import { CircleCheck, ChevronRight, MessageCircle, Phone, Plus, RotateCcw } from "lucide-react";
-import { call, type Home } from "../api";
+import { useState } from "react";
+import { BUSINESS_TYPES, call, type BusinessType, type Home } from "../api";
 import { EmptyJarArt, GiftDrop, ProductIcon, TruckArt, WavingDrop, kindOf } from "../art";
 import { day, longDay, num, rupees, PRIVACY_URL, telLink, waLink } from "../format";
 import { useLoad } from "../load";
@@ -20,10 +21,43 @@ export type GoOrder = (again: boolean) => void;
 export function HomeScreen({ token, onEnded, goPoints, nav, leftover, goOrder, goProfile }: { token: string; onEnded: () => void; goPoints: () => void; nav: EliteNav; leftover: Leftover; goOrder?: GoOrder; goProfile?: () => void }) {
   const { s, reload } = useLoad(() => call<Home>("/api/app/v1/home", { token }), onEnded);
   if (s.state !== "ready") return <Status s={s} retry={reload} />;
-  return <HomeView home={s.data} goPoints={goPoints} nav={nav} leftover={leftover} goOrder={goOrder} goProfile={goProfile} />;
+  const askType = async (business_type: BusinessType) => {
+    const r = await call("/api/app/v1/profile/type", { token, body: { business_type } });
+    if (r.ok || r.status === 409) return reload();
+    return t.home.askFail;
+  };
+  return <HomeView home={s.data} goPoints={goPoints} nav={nav} leftover={leftover} goOrder={goOrder} goProfile={goProfile} askType={askType} />;
 }
 
-export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date().getHours(), goOrder, goProfile }: { home: Home; goPoints: () => void; nav?: EliteNav; leftover?: Leftover; hour?: number; goOrder?: GoOrder; goProfile?: () => void }) {
+/** Owner 2026-12-18: a Standard shop sees its type's scheme only once it has told us its type; asked here, one tap. */
+function SchemeAsk({ askType }: { askType?: (k: BusinessType) => Promise<string | void> }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function pick(k: BusinessType) {
+    if (!askType) return;
+    setBusy(true);
+    setError(undefined);
+    const err = await askType(k);
+    setBusy(false);
+    if (err) setError(err);
+  }
+  return (
+    <div className="card card-lift flex flex-col gap-2 border-2 border-good p-4">
+      <p className="text-[13px] font-bold tracking-wide text-good uppercase">{t.home.askTitle}</p>
+      <p className="text-sm">{t.home.askText}</p>
+      <div className="flex flex-wrap gap-2">
+        {BUSINESS_TYPES.map((k) => (
+          <button key={k} type="button" disabled={busy} onClick={() => pick(k)} className="h-11 rounded-full border border-line bg-white px-4 text-sm font-bold text-ink disabled:opacity-50">
+            {t.profile.kinds[k]}
+          </button>
+        ))}
+      </div>
+      {error && <p className="text-sm font-semibold text-red-700">{error}</p>}
+    </div>
+  );
+}
+
+export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date().getHours(), goOrder, goProfile, askType }: { home: Home; goPoints: () => void; nav?: EliteNav; leftover?: Leftover; hour?: number; goOrder?: GoOrder; goProfile?: () => void; askType?: (k: BusinessType) => Promise<string | void> }) {
   const boxes = home.boxes ? Object.entries(home.boxes)[0] : null;
   const allZero = home.dues.every((d) => d.paise <= 0);
   const elite = home.tier === "elite" && home.elite ? home.elite : null;
@@ -51,6 +85,7 @@ export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date
             )}
           </div>
         )}
+        {home.scheme_ask && <SchemeAsk askType={askType} />}
         {(home.schemes ?? []).map((sc) => (
           <div key={sc.sku_id} className="card flex flex-col gap-1 border-2 border-good p-4">
             <p className="text-[13px] font-bold tracking-wide text-good uppercase">{t.home.schemeTitle}</p>

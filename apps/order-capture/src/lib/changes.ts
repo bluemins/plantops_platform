@@ -1,6 +1,7 @@
 // "Recent changes": audit rows in plain words for the owner ("Rates: 500ml unit box → case").
 import { NOT_REASON_TEXT } from "./leads";
 import { rateText } from "./rates";
+import { BUSINESS_WORD, type BusinessType } from "./business-type";
 
 const NOT_INTERESTED: Record<string, string> = NOT_REASON_TEXT;
 
@@ -36,6 +37,8 @@ export function describeChange(action: string, details: Record<string, unknown>)
       return `Added customer ${show(details.name)}, ${show(details.place)} (${phone(details.phone)})${details.from === "call" ? " from a phone call" : ""}${details.from_app ? ": signed up in the customer app" : ""}`;
     case "customer.app_profile":
       return `Shop profile from the customer app: ${show(details.name)}, ${show(details.business)}, ${show(details.place)} (contact ${show(details.contact)})${details.filled ? "; filled in the customer" : ""}`;
+    case "customer.app_type":
+      return `Kind of business from the customer app: ${show(details.business)}`;
     case "signup.accept":
       return `New shop from the customer app accepted after a call: ${show(details.name)}, ${show(details.place)}`;
     case "signup.reject": {
@@ -49,7 +52,7 @@ export function describeChange(action: string, details: Record<string, unknown>)
     case "return.decline":
       return `Damaged boxes ${show(details.ref)} (${show(details.name)}) turned down: ${show(details.reason)}`;
     case "scheme.add":
-      return `Scheme added: ${show(details.product)}, every ${show(details.every)} get ${show(details.free)} free, ${show(details.from)} to ${show(details.till)}`;
+      return `Scheme added: ${show(details.product)}, every ${show(details.every)} get ${show(details.free)} free, ${show(details.from)} to ${show(details.till)}${Array.isArray(details.types) ? `, for ${(details.types as string[]).map((t) => BUSINESS_WORD[t as BusinessType] ?? t).join(", ")}` : ""}`;
     case "scheme.end":
       return `Scheme ended now: ${show(details.product)} (every ${show(details.every)} get ${show(details.free)} free)`;
     case "lead.order":

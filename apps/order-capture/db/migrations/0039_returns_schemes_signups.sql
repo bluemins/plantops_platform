@@ -86,6 +86,9 @@ create table order_capture.schemes (
   free_qty        integer not null check (free_qty between 1 and 50),     -- … M free (one product, one order)
   starts_on       date not null,
   ends_on         date not null,
+  -- who it is for (owner 2026-12-18: "will differ as per customer type"); a shop sees it only once its type is known
+  customer_types  text[] not null check (cardinality(customer_types) between 1 and 7
+                    and customer_types <@ array['hotel', 'restaurant', 'banquet', 'catering', 'shop', 'canteen', 'other']),
   created_by      uuid not null,
   created_by_name text not null check (length(trim(created_by_name)) between 1 and 100),
   created_at      timestamptz not null default now(),

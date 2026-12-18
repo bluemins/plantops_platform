@@ -143,6 +143,17 @@ the next order.
   a running scheme ("every 12 boxes, 1 free") adds free lines when the app order is saved, per product, per full step
   (24 → 2); staff orders and the bot don't get them (only orders from the app); the owner sets them on Rates → Schemes.
 - ✅ **Schemes for Standard and new shops** (my recommendation); Elite never (their prices are agreed by hand).
+- ✅ **A scheme is per customer type** (owner, 2026-12-18: "will differ as per customer type… shown to the shop only
+  if he/she has filled the customer type… asked on the home page itself"; "the owner gets a page where he will update
+  the scheme as per the customer type, applicable to all the users of that category"). *Effect:* Rates → Schemes ticks
+  one or more types (Hotel, Restaurant, Banquet hall, Catering, Retail shop, Canteen, Other) and shows a "By customer
+  type" list with the customers of each type; one scheme per product and type at a time; a Standard shop sees a scheme
+  and gets its free boxes only when Sales' customer type is that type. A shop with no type gets nothing and Home asks
+  "What kind of business are you?" with one tap, only while some scheme is running on its products. Migration 0039
+  gains one column (`schemes.customer_types`), not applied yet.
+- ✅ **Once Sales holds a shop's type, the app can't change it** (my choice, owner away). *Why:* the type decides the
+  scheme, so a shop could otherwise switch to whichever type has the best offer; staff change it on the customer's
+  page. The Shop profile fills an empty type; a new shop's profile sets it until staff have called.
 - ✅ **New shop = a customer at once, first order held** (my recommendation): its orders are saved like any order but
   Mark delivered is refused until staff press "Accepted after call"; "Not a real shop" switches it off, logs it out
   and cancels its pending orders with the reason.

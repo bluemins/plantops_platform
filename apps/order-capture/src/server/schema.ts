@@ -1351,6 +1351,7 @@ export const schemes = oc.table("schemes", {
   freeQty: integer("free_qty").notNull(),
   startsOn: date("starts_on").notNull(),
   endsOn: date("ends_on").notNull(),
+  customerTypes: text("customer_types").array().$type<BusinessType[]>().notNull(),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
@@ -1358,8 +1359,8 @@ export const schemes = oc.table("schemes", {
   endedByName: text("ended_by_name"),
 });
 
-export const BUSINESS_TYPES = ["hotel", "restaurant", "banquet", "catering", "shop", "canteen", "other"] as const;
-export type BusinessType = (typeof BUSINESS_TYPES)[number];
+export { BUSINESS_TYPES, BUSINESS_WORD, businessTypeOf, type BusinessType } from "@/lib/business-type";
+import type { BusinessType } from "@/lib/business-type";
 
 export const appSignups = oc.table("app_signups", {
   id: uuid("id").primaryKey().defaultRandom(),

@@ -42,6 +42,8 @@ export type Home = {
   schemes?: AppScheme[];
   /** 0.9: signed up in the app; staff will call before the first delivery */
   new_shop?: boolean;
+  /** Standard, no kind of business told yet, and a scheme is running for some type: Home asks for it */
+  scheme_ask?: boolean;
   /** Elite only: what the shop owes in all (< 0 = advance), the last delivery and payment */
   elite?: { balance: number; last_delivery: { date: string; text: string } | null; last_payment: { date: string; number: string; amount: number } | null } | null;
 };
@@ -133,7 +135,7 @@ export type ReturnReason = "leaking" | "broken" | "seal" | "dirty" | "other";
 export type ReturnSent = { id: string; ref: string; product: string; boxes: number; order: string };
 export const BUSINESS_TYPES = ["hotel", "restaurant", "banquet", "catering", "shop", "canteen", "other"] as const;
 export type BusinessType = (typeof BUSINESS_TYPES)[number];
-export type Profile = { business_type: BusinessType | null; shop_name: string; contact_name: string; place: string; landmark: string; saved: boolean };
+export type Profile = { business_type: BusinessType | null; type_locked?: boolean; shop_name: string; contact_name: string; place: string; landmark: string; saved: boolean };
 
 /** One photo as the raw body (already shrunk on the phone). */
 export async function uploadPhoto(path: string, token: string, blob: Blob): Promise<ApiResult<{ ok: true }>> {

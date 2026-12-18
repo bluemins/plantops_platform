@@ -1,10 +1,11 @@
 // Schemes (Bluemins Connect 0.8; owner, 2026-12-18; migration 0039): "Bluemins 1L: 2 free on every 24 boxes, till 31 Jan".
-//   * The owner sets one per product at a time (Rates → Schemes): every N paid boxes of that product in one order → M
-//     free. A saved scheme never changes; "End now" ends it (the only update the table allows), then a new one.
+//   * The owner sets one per product and customer type at a time (Rates → Schemes): every N paid boxes of that product
+//     in one order → M free, for the types ticked (owner 2026-12-18: "will differ as per customer type"). A shop sees a
+//     scheme, and gets its free boxes, only once its type is known (the type it gave in the app, else Sales' own). A saved scheme never changes; "End now" ends it (the only update the table allows), then a new one.
 //   * Shown on the app's Home and order screen to Standard and new shops; Elite never (owner).
 //   * On an app order of such a shop the free boxes are added by themselves when it is saved (owner: automatically),
 //     as free lines worth the line's rate. Staff and WhatsApp orders are not touched (my recommendation, on the mock-up).
-import { and, asc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, arrayContains, arrayOverlaps, asc, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { requireAccess } from "./access";
 import { audit } from "./audit";
@@ -12,6 +13,7 @@ import { schema, withTenant, type OcTx } from "./db";
 import { badRequest, conflict, notFound } from "./http";
 import { activeProducts } from "./rates";
 import type { OcUser } from "./session";
+import { BUSINESS_TYPES, BUSINESS_WORD, businessTypeOf, type BusinessType } from "./schema";
 
 const { schemes } = schema;
 const IST = "Asia/Kolkata";
@@ -28,14 +30,47 @@ export interface ActiveScheme {
 /** Free boxes a paid quantity earns: every 24 → 2 (48 → 4; 23 → 0). */
 export const schemeFree = (qty: number, s: { every: number; free: number }) => Math.floor(qty / s.every) * s.free;
 
-/** The schemes running today (started, not past their last day, not ended), one per product. */
-export async function activeSchemes(tx: OcTx, tenantId: string, today = istToday()): Promise<Map<string, ActiveScheme>> {
+/** A shop's customer type for schemes: Sales' type when it is one of the business kinds, else null (not told yet). */
+export async function shopType(tx: OcTx, tenantId: string, customerId: string): Promise<BusinessType | null> {
+  const [c] = await tx.select({ t: schema.customers.customerType }).from(schema.customers).where(and(eq(schema.customers.tenantId, tenantId), eq(schema.customers.id, customerId)));
+  return businessTypeOf(c?.t);
+}
+
+const running = (tenantId: string, today: string) => and(eq(schemes.tenantId, tenantId), isNull(schemes.endedAt), lte(schemes.startsOn, today), gte(schemes.endsOn, today));
+
+/** The schemes running today for this customer type, one per product. No type = none. */
+export async function activeSchemes(tx: OcTx, tenantId: string, today: string, type: BusinessType | null): Promise<Map<string, ActiveScheme>> {
+  if (!type) return new Map();
   const rows = await tx
     .select()
     .from(schemes)
-    .where(and(eq(schemes.tenantId, tenantId), isNull(schemes.endedAt), lte(schemes.startsOn, today), gte(schemes.endsOn, today)))
+    .where(and(running(tenantId, today), arrayContains(schemes.customerTypes, [type])))
     .orderBy(asc(schemes.createdAt));
   return new Map(rows.map((r) => [r.skuId, { id: r.id, sku_id: r.skuId, every: r.everyQty, free: r.freeQty, ends_on: r.endsOn }]));
+}
+
+/** Switched-on customers per business type (null = no business type yet: they see no scheme), for the Schemes page. */
+export async function typeCounts(user: OcUser): Promise<Map<BusinessType | null, number>> {
+  requireAccess(user, "schemes_view");
+  return withTenant(user.tenantId, async (tx) => {
+    const rows = await tx
+      .select({ t: schema.customers.customerType, n: sql<number>`count(*)::int` })
+      .from(schema.customers)
+      .where(and(eq(schema.customers.tenantId, user.tenantId), eq(schema.customers.active, true)))
+      .groupBy(schema.customers.customerType);
+    const out = new Map<BusinessType | null, number>();
+    for (const r of rows) {
+      const k = businessTypeOf(r.t);
+      out.set(k, (out.get(k) ?? 0) + r.n);
+    }
+    return out;
+  });
+}
+
+/** Products with a scheme running today for any type (to ask a shop without a type for it). */
+export async function runningSchemeProducts(tx: OcTx, tenantId: string, today = istToday()): Promise<Set<string>> {
+  const rows = await tx.select({ sku: schemes.skuId }).from(schemes).where(running(tenantId, today));
+  return new Set(rows.map((r) => r.sku));
 }
 
 /** The scheme's free lines for an order's paid lines (one per product that earns some). */
@@ -56,6 +91,7 @@ export interface SchemeRow {
   free: number;
   starts_on: string;
   ends_on: string;
+  types: BusinessType[];
   by: string;
   at: string;
   ended: { by: string; at: string } | null;
@@ -76,6 +112,7 @@ export async function listSchemes(user: OcUser, today = istToday()): Promise<Sch
         free: r.freeQty,
         starts_on: r.startsOn,
         ends_on: r.endsOn,
+        types: r.customerTypes,
         by: r.createdByName,
         at: r.createdAt.toISOString(),
         ended: r.endedAt ? { by: r.endedByName!, at: r.endedAt.toISOString() } : null,
@@ -93,6 +130,7 @@ export const SchemeInput = z
     free: z.number().int().min(1).max(50),
     starts_on: z.string().regex(YMD),
     ends_on: z.string().regex(YMD),
+    customer_types: z.array(z.enum(BUSINESS_TYPES)).min(1, "Tick at least one customer type").max(7),
   })
   .strict();
 
@@ -104,15 +142,16 @@ export async function addScheme(user: OcUser, input: z.infer<typeof SchemeInput>
   if (input.free >= input.every * 2) throw badRequest("That gives more free boxes than paid ones. Check the numbers.");
   const product = (await activeProducts(user.tenantId)).find((p) => p.id === input.sku_id);
   if (!product) throw badRequest("Pick an active product");
+  const types = [...new Set(input.customer_types)];
   return withTenant(user.tenantId, async (tx) => {
     await tx.execute(sqlLock(user.tenantId));
-    const open = await tx.select().from(schemes).where(and(eq(schemes.tenantId, user.tenantId), eq(schemes.skuId, input.sku_id), isNull(schemes.endedAt), gte(schemes.endsOn, input.starts_on), lte(schemes.startsOn, input.ends_on)));
-    if (open.length) throw conflict(`${product.name} already has a scheme on those days. End it first.`);
+    const open = await tx.select().from(schemes).where(and(eq(schemes.tenantId, user.tenantId), eq(schemes.skuId, input.sku_id), isNull(schemes.endedAt), gte(schemes.endsOn, input.starts_on), lte(schemes.startsOn, input.ends_on), arrayOverlaps(schemes.customerTypes, types)));
+    if (open.length) throw conflict(`${product.name} already has a scheme on those days for ${open.flatMap((o) => o.customerTypes).filter((t) => types.includes(t)).map((t) => BUSINESS_WORD[t]).join(", ")}. End it first.`);
     const [row] = await tx
       .insert(schemes)
-      .values({ tenantId: user.tenantId, skuId: input.sku_id, everyQty: input.every, freeQty: input.free, startsOn: input.starts_on, endsOn: input.ends_on, createdBy: user.userId, createdByName: user.name })
+      .values({ tenantId: user.tenantId, skuId: input.sku_id, everyQty: input.every, freeQty: input.free, startsOn: input.starts_on, endsOn: input.ends_on, customerTypes: types, createdBy: user.userId, createdByName: user.name })
       .returning({ id: schemes.id });
-    await audit(tx, user, "scheme.add", row!.id, { product: product.name, every: input.every, free: input.free, from: input.starts_on, till: input.ends_on });
+    await audit(tx, user, "scheme.add", row!.id, { product: product.name, every: input.every, free: input.free, from: input.starts_on, till: input.ends_on, types });
     return { id: row!.id };
   });
 }

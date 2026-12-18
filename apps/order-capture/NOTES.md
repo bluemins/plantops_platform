@@ -1489,7 +1489,15 @@ mock-up https://claude.ai/artifact/TbCyDxMN2PwiW8GuoTLr6R; one login screen and 
   banquet, catering, canteen, other; push kind `return_decided` + tab `deliveries`. FORCE RLS, `order_app` SELECT + INSERT.
 - **Schemes** (`src/server/schemes.ts`; Rates → Schemes, owner; support reads): every N paid boxes of one product in one
   order → M free (`schemeFree`), only orders from the app of non-Elite shops (`schemeLines` in `appCreateOrder`), worth
-  the line's rate; one per product at a time; shown on the app's Home and order screen. Audit `scheme.add` / `scheme.end`.
+  the line's rate; one per product **and customer type** at a time; shown on the app's Home and order screen. Audit
+  `scheme.add` (with the types) / `scheme.end`.
+- **Per customer type** (owner 2026-12-18): `schemes.customer_types` (≥ 1 of `BUSINESS_TYPES`, `src/lib/business-type.ts`).
+  A shop's type = Sales' `customer_type` when it is a business kind (`shopType`); none = no scheme, no free boxes, and Home's
+  `scheme_ask` (Standard, a scheme running on its products for any type) shows one-tap chips → `POST
+  /api/app/v1/profile/type` (only while Sales holds no business type, else 409 `type_set`; audit `customer.app_type`). The
+  Shop profile fills an empty type too; after that the app shows it fixed (`type_locked`) and staff change it in Sales.
+  Rates → Schemes: type ticks on the form, "For …" on each scheme, and "By customer type" (running / later schemes and the
+  switched-on customers of each type, plus those with no type).
 - **Damaged boxes** (`src/server/returns.ts`): Elite `POST /api/app/v1/returns` (a delivered order within 7 days, a charged
   product, ≤ the boxes delivered, 10 a day) + `POST /api/app/v1/returns/<id>/photos` (raw image, 3 within 30 minutes);
   Elite Deliveries carry `ref`, `sku_id` per charged line, `can_report`, `returns`. Staff `/returns` (owner, Order desk
