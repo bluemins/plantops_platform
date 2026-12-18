@@ -95,12 +95,12 @@ shown first.
 | Release | What | Who | Owner's priority | Old phase | Database change |
 |---|---|---|---|---|---|
 | **0.7** | Tab "Payments" → **"Ledger"** | Elite | high | C3 follow-up | none |
-| 0.7 | **Certificates** tab (Document Store's "Show on public website" documents, PDF in the app) | Elite (proposed: Standard too, it is public already) | high | C5 Quality brought forward | none |
+| 0.7 | **Certificates** tab (Document Store's "Show on public website" documents, PDF in the app) | Elite only (owner) | high | C5 Quality brought forward | none |
 | 0.7 | **Order from the app**: Order again / New order through `saveOrder`, one pending order per customer, tag "Connect"; no prices for Standard | Elite + Standard | high | C8 brought forward | small (see next row) |
-| 0.7 | **Delivery schedule request** on the order: wanted day (+ morning / afternoon), shown to staff on the order and the Pending list | Standard (proposed: Elite too) | high | new | Sales: column on orders |
+| 0.7 | **Delivery schedule request** on the order: wanted day (+ morning / afternoon), shown to staff on the order and the Pending list | Elite + Standard (owner) | high | new | Sales: column on orders |
 | **0.8** | **Damaged boxes return request**: product, boxes, photos, from a delivery → staff see it on the customer and the next order, replace with free boxes or turn down with a reason | Elite | high | new (was planned inside C6) | Sales: request table + photos (Sales storage exists) |
 | 0.8 | **Active scheme** card (e.g. "1L: 2 free on 24, till 31 Jan"), set by the owner per brand with an end date; shown on Home and the order screen | Standard | high | C5 (part) | Sales: schemes table |
-| **0.9** | **New shops get the Standard app** | new shops | high | C4 changed | depends on the owner's answer (open question) |
+| **0.9** | **New shops get the Standard app** | new shops (full Standard at once; first order accepted by staff) | high | C4 changed | Sales: sign-up / first-order hold (decided when building) |
 | later | Complaint from the app | Elite + Standard | normal | C6 | Complaint Box `0002` |
 | later | GST invoice PDF on an Elite delivery (PlantOps tax invoices from 8 Dec 2026 only) | Elite | normal | C3 follow-up | none |
 | later | Free boxes shown more clearly (today: FREE tag per delivery line) | Elite | normal | C3 follow-up | none |
@@ -110,6 +110,18 @@ shown first.
 the two that need small Sales tables (0.8), then new shops, which first needs the open question settled. Damaged-box
 returns are kept in Sales (not Complaint Box) so they can come before the general complaint feature and be replaced on
 the next order.
+
+**Decided by the owner (2026-12-18), on the list above:**
+- ✅ **New shops get the full Standard app straight away** (overrules my recommendation "Standard after a staff call",
+  and C4's "products + enquiry only"). *Effect:* anyone who signs up with a WhatsApp code can order; **their first order
+  waits for staff to call and accept it before delivery**; C4's enquiry form is no longer needed, sign-up makes a new
+  customer (or a lead until accepted, decided when building). Privacy page and Play Data safety change before that
+  release (people not yet customers).
+- ✅ **Certificates tab for Elite only** (overrules my recommendation "everyone"). *Effect:* Standard and new shops don't
+  get the tab; the documents stay public on bluemins.life.
+- ✅ **Delivery request = a wanted day + morning / afternoon on each app order** (my recommendation): one column on
+  orders; staff see it on the order and the Pending list. No standing weekly schedule.
+- ✅ **Elite and Standard both get the delivery request** (my recommendation): it comes with ordering.
 
 ### C0 — Public name "Bluemins Connect" everywhere
 The app's name is **Bluemins Connect** (owner, 2026-12-12 / 2026-12-18). "Drop" stays only inside the code. Rule for
