@@ -88,6 +88,26 @@ need product and quality content first (C5), so C4 + C5 ship together as 1.0.
 
 ## 4. The phases
 
+### Owner's new list (2026-12-18), "useful things first": PROPOSED order, waiting for the owner's OK
+The owner asked for these after 0.6.0 went live, with the most useful first. Proposed releases (each: mock-up first,
+migration shown first):
+
+| Release | What | From the owner's list | Old phase | Database change |
+|---|---|---|---|---|
+| **0.7** | **Order from the app**, Elite + Standard: Order again / New order through `saveOrder`, one pending order per customer, tag "Connect", no prices for Standard | Elite + Standard "Order from app" | C8 brought forward | probably none (like bot orders) |
+| 0.7 | Small Elite fixes: tab "Payments" → **"Ledger"**; free boxes shown clearly (today: a small FREE tag per delivery line) | Elite | C3 follow-up | none |
+| 0.7 | **Certificates** tab (Document Store's "Show on public website" documents) | Elite (proposed: everyone, it is public already) | C5 Quality brought forward | none |
+| 0.7 | **GST invoice PDF** on an Elite delivery (PlantOps tax invoices only, from 8 Dec 2026; Zoho ones not held) | Elite | C3 follow-up | none |
+| **0.8** | **Complaint from the app** + **damaged boxes (return request)**: issue type "Damaged boxes" with product, boxes, photos → Complaint Box; replies shown in the app | Elite + Standard complaint; Elite damage return | C6 brought forward | Complaint Box `0002` |
+| **0.9** | **Active scheme** card (e.g. 1L 2 free on 24) set by the owner, brands and end date | Standard | C5 (part) | small Sales table |
+| 0.9 | **Delivery schedule request** (preferred days / time), shown to staff on the customer and New order | Standard | new | Sales: one column / table |
+| 0.9 | **Shop details from the shop**: shop name, photos, location → staff approve before Sales changes | Standard | new | Sales: change-request table + files |
+| later | New shops (C4) | "already get what Standard gets" | C4 | as C4 |
+
+*Why this order:* ordering in the app saves the most phone calls and serves both shop kinds; the 0.7 extras need no
+database change; complaints and returns come next because a damaged box costs money each time; the 0.9 items help
+staff but nobody waits on them today.
+
 ### C0 — Public name "Bluemins Connect" everywhere
 The app's name is **Bluemins Connect** (owner, 2026-12-12 / 2026-12-18). "Drop" stays only inside the code. Rule for
 every public text: **say only what the app does in the version shops can install today** (no "order in the app" before
