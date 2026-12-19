@@ -1535,3 +1535,14 @@ took only `quantity`, so every app order got 400 "Invalid request", Elite and St
 - Why the tests missed it: the app's test checked `qty`, Sales' test sent `quantity`. `test/drop-orders.test.ts` now
   sends the body exactly as the app does. The app's other forms were compared with Sales and match.
 - No migration; platform and SSO token unchanged.
+
+## 2026-12-19 — Weekly polls open by themselves (v0.115.0)
+
+Owner 2026-12-19; rules, questions and why: `docs/CONNECT_POLLS.md`.
+- `src/lib/poll-bank.ts` (pure): the 16 questions, order (least asked, then the list), next Monday, top answer. Never change
+  or reuse a `key`: saved polls point to it.
+- `src/server/drop/weekly-polls.ts`: `weeklyPolls` (page), `setWeekly` (owner; on / off, skip / use; append-only
+  `poll_auto_changes`, newest counts), `openWeeklyPoll` (called by `runPushJob` before the pushes are queued).
+- A weekly poll is an ordinary row in `polls` with `bank_key` + `bank_week`; a unique index allows one per plant per week.
+- Access: existing `drop_polls` / `drop_polls_view`. Recent changes: switched on / off, skipped / used again, published.
+- Migration `0040_weekly_polls.sql`. Tests: `test/weekly-polls.test.ts`.

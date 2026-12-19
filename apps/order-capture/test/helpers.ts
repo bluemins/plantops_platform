@@ -158,6 +158,7 @@ export async function seedPlant(tenantId: string, refNo = 1, phone = "9876543210
     values ('${tenantId}', '2026-11-01', '2026-11-01', '[{"sku_id": "${sku1l}", "label": "1ltr", "points": 800}]', '${who}', 'Sujata')`);
   const redemption = await one(`insert into order_capture.points_redemptions (tenant_id, customer_id, sku_id, label, points, year_end, asked_by_phone, request_key, order_id, added_by, added_by_name, added_at)
     values ('${tenantId}', '${customer}', '${sku1l}', '1ltr', 800, '2028-01-31', '${phone}', 'rk-${randomUUID()}', '${order}', '${who}', 'Atharv', now()) returning id`);
+  await asApp(tenantId, `insert into order_capture.poll_auto_changes (tenant_id, kind, changed_by, changed_by_name) values ('${tenantId}', 'on', '${who}', 'Sujata')`);
   // Drop polls (0014): a poll and the customer's answer
   const poll = await one(`insert into order_capture.polls (tenant_id, question, choices, brands, opens_at, closes_at, created_by, created_by_name)
     values ('${tenantId}', 'Which size sells most?', '{1L,500ml}', '{Bluemins}', now() - interval '1 day', now() + interval '6 days', '${who}', 'Sujata') returning id`);
@@ -244,7 +245,7 @@ export const TABLES = [
   "app_access_changes", "app_devices", "app_login_codes", "app_phone_changes", "app_profiles", "app_push_outbox", "app_sessions", "app_signup_checks", "app_signups",
   "attendance_sends", "audit_log", "bank_accounts", "bank_balance_files", "bank_balances", "bill_adjustments", "bill_edits", "bill_lines", "bill_settings", "bills", "books_settings", "call_attended", "call_events", "cash_closes", "cash_entries", "cash_vehicles", "collection_lines", "collection_posts", "customer_brand_changes", "customer_comments", "customer_consents", "customer_locations", "customer_messages", "customer_persons", "customers",
   "expense_categories", "gst_filed_months", "ignored_number_changes", "invoice_format_settings", "invoice_series", "invoice_signatures", "jar_customers", "jar_imports", "jar_month_lines", "lead_events", "morning_report_marks", "morning_reports", "notification_outbox", "opening_stock", "order_events", "order_lines", "orders", "other_expense_files", "other_expenses", "payment_allocations",
-  "payment_promises", "payments", "places", "points_redemptions", "points_settings", "poll_answers", "polls", "product_rates",
+  "payment_promises", "payments", "places", "points_redemptions", "points_settings", "poll_answers", "poll_auto_changes", "polls", "product_rates",
   "purchase_bill_files", "purchase_bill_lines", "purchase_bills", "purchase_imports", "purchase_items",
   "reminder_groups", "repeat_expenses", "return_decisions", "return_replacements", "return_request_files", "return_requests", "schemes", "staff_cash_spends", "stock_prices", "support_views", "van_credit_lines", "van_credit_posts", "van_report_lines", "van_reports", "vendor_payment_allocations", "vendor_payments", "vendors", "whatsapp_leads", "zoho_contacts", "zoho_imports",
 ];

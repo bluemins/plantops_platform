@@ -606,6 +606,21 @@ export const polls = oc.table("polls", {
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
+  /** 0040: from the weekly list (src/lib/poll-bank.ts) and the Monday it was opened for; null = the owner's own poll */
+  bankKey: text("bank_key"),
+  bankWeek: date("bank_week"),
+});
+
+/** 0040: weekly polls on / off, a question skipped / used again. Append-only, the newest counts. */
+export const pollAutoChanges = oc.table("poll_auto_changes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: uuid("tenant_id").notNull(),
+  kind: text("kind").$type<"on" | "off" | "skip" | "use">().notNull(),
+  bankKey: text("bank_key"),
+  changedBy: uuid("changed_by").notNull(),
+  changedByName: text("changed_by_name").notNull(),
+  seq: bigint("seq", { mode: "number" }).generatedAlwaysAsIdentity(),
+  createdAt: ts("created_at").notNull().defaultNow(),
 });
 
 export const pollAnswers = oc.table("poll_answers", {

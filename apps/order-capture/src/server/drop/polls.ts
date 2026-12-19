@@ -1,6 +1,7 @@
 // Drop polls on the server (docs/CUSTOMER_APP_PHASE_PLAN.md "Polls tab", Phase 4; rules: src/lib/polls.ts).
 //   * owner: new poll (never edited after), close early, results split by place and buying size, CSV with each shop's
 //     real boxes; support reads
+//   * weekly polls (src/server/drop/weekly-polls.ts) are ordinary polls here, marked with their list question
 //   * the app: open polls of the shop's brands not answered yet, and answering once (poll points decided when saved)
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -9,6 +10,7 @@ import { brandKey } from "@/lib/brand";
 import { shiftMonths } from "@/lib/customer-page";
 import { addDays } from "@/lib/customer-insights";
 import { settingOn, startDateOf } from "@/lib/points";
+import { bankPoll, topAnswer } from "@/lib/poll-bank";
 import { answerPoints, OTHER, pollResults, pollState, REASON_TEXT, sizeOf, SIZE_LABEL, weekStart as weekStartOf, type PollReason } from "@/lib/polls";
 import { requireAccess } from "../access";
 import { audit } from "../audit";
@@ -44,19 +46,21 @@ export async function pollsPage(user: OcUser, now = new Date()) {
     const rows = await tx.select().from(polls).where(eq(polls.tenantId, user.tenantId)).orderBy(desc(polls.opensAt)).limit(200);
     const counts = rows.length
       ? await tx
-          .select({ pollId: pollAnswers.pollId, n: sql<number>`count(*)::int` })
+          .select({ pollId: pollAnswers.pollId, choice: pollAnswers.choice, n: sql<number>`count(*)::int` })
           .from(pollAnswers)
           .where(and(eq(pollAnswers.tenantId, user.tenantId), inArray(pollAnswers.pollId, rows.map((r) => r.id))))
-          .groupBy(pollAnswers.pollId)
+          .groupBy(pollAnswers.pollId, pollAnswers.choice)
       : [];
-    const n = new Map(counts.map((c) => [c.pollId, c.n]));
     const brands = app ? [app.brand, ...(await brandChoices(tx, user.tenantId, app.brand))] : [];
     return {
       set_up: app !== null,
       main_brand: app?.brand ?? null,
       brands,
       today: istToday(),
-      polls: rows.map((p) => ({ id: p.id, question: p.question, state: stateOf(p, now), opens_at: p.opensAt.toISOString(), closes_at: p.closesAt.toISOString(), brands: p.brands, answers: n.get(p.id) ?? 0 })),
+      polls: rows.map((p) => {
+        const top = topAnswer(p.choices, counts.filter((c) => c.pollId === p.id));
+        return { id: p.id, question: p.question, state: stateOf(p, now), opens_at: p.opensAt.toISOString(), closes_at: p.closesAt.toISOString(), brands: p.brands, weekly: p.bankKey !== null, answers: top?.total ?? 0, top };
+      }),
     };
   });
 }
@@ -155,6 +159,8 @@ export async function pollDetail(user: OcUser, id: string, now = new Date()) {
       closes_at: p.closesAt.toISOString(),
       closed_early_by: p.closedEarlyByName,
       created_by: p.createdByName,
+      weekly: p.bankKey !== null,
+      why: p.bankKey ? (bankPoll(p.bankKey, p.brands[0]!)?.why ?? null) : null,
       window,
       results,
     };

@@ -25,6 +25,7 @@ import { ledgerTotals } from "@/lib/ledger";
 import { money } from "@/lib/money";
 import { partyFacts, partyScope } from "../ledger";
 import type { PushKind, PushTab } from "../schema";
+import { openWeeklyPoll } from "./weekly-polls";
 
 const { appDevices, appPushOutbox, appSessions, orders, orderLines, pointsRedemptions, polls, pollAnswers } = schema;
 
@@ -303,10 +304,11 @@ export async function sendWaiting(tenantId: string, max = BATCH, now = new Date(
   return out;
 }
 
-/** The push job (every 5 minutes): new polls queued, then each plant's waiting pushes sent. */
+/** The push job (every 5 minutes): this week's poll opened when it is time, new polls queued, then each plant's waiting pushes sent. */
 export async function runPushJob(now = new Date()) {
   const plants = new Set(dropApps().map((a) => a.tenantId));
   let queued = 0;
+  for (const t of plants) await openWeeklyPoll(t, now).catch((err) => console.error("[order-capture] Weekly poll failed:", (err as Error).message));
   for (const t of plants) queued += await queuePolls(t, now).catch((err) => (console.error("[order-capture] Drop poll pushes failed:", (err as Error).message), 0));
   const waiting = await orderDb().execute<{ id: string }>(sql`select t as id from order_capture.app_push_tenants() t`).catch(() => ({ rows: [] as { id: string }[] }));
   for (const r of waiting.rows) plants.add(r.id);

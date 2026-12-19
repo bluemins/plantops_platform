@@ -97,6 +97,10 @@ export function describeChange(action: string, details: Record<string, unknown>)
     }
     case "drop.poll_add":
       return `Customer app poll published: "${show(details.question)}" (${show(details.opens_on)} to ${show(details.closes_on)})`;
+    case "drop.poll_auto":
+      return details.on ? "Weekly polls switched on: one question opens by itself every Monday" : "Weekly polls switched off";
+    case "drop.poll_skip":
+      return `Weekly poll question ${details.skip ? "skipped" : "used again"}: "${show(details.question)}"`;
     case "drop.poll_close":
       return `Customer app poll closed early: "${show(details.question)}"`;
     case "export.poll_csv":

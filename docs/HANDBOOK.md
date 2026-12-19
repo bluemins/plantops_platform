@@ -409,7 +409,7 @@ for each row below:
 | 10 | Floor Stock evening | `https://stock.bluemins.life/api/cron/evening` | every day | 17, 18, 19, 20, 21, 22, 23 | 1 |
 | 11 | Attendance morning | `https://attendance.bluemins.life/api/cron/morning` | every day | 8, 9, 10, 11 | 1 |
 | 12 | Order Capture reminders (WhatsApp reorder reminders; sends nothing unless `ORDER_REMINDERS=on`) | `https://orders.bluemins.life/api/cron/reminders` | every day | 10 | 30 |
-| 13 | Drop push (sends the Drop app's waiting phone notifications) | `https://orders.bluemins.life/api/cron/drop-push` | every day | every hour | every 5 minutes |
+| 13 | Drop push (sends the customer app's waiting phone notifications; on Mondays from 10:00 also opens the weekly poll, if switched on) | `https://orders.bluemins.life/api/cron/drop-push` | every day | every hour | every 5 minutes |
 | 14 | Sales Day report (owners' 9 pm notification; plants with a cash book; v0.79.0) | `https://orders.bluemins.life/api/cron/day-report` | every day | 21 | 0 |
 | 15 | Sales morning report (owners' 8:30 am notification; plants in `PLANT_ANSWERS_PLANTS`; safe to run twice; v0.90.0) | `https://orders.bluemins.life/api/cron/morning-report` | every day | 8 | 30 |
 

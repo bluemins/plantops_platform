@@ -25,8 +25,23 @@ shows each answer with the shop's place and boxes bought, so answers can be chec
 | 12 | Do you keep water bottles cold for customers? | Yes, in a fridge · Yes, in a cooler · No, but I want to · No | no | Cold water sells more. "No, but I want to" = a possible cooler scheme. |
 | 13 | Does your shop sell 20 litre jars? | Yes, Bluemins · Yes, another brand · No, but customers ask · No | no | 20 L demand at shops (Connect C9). |
 | 14 | Which new product would you like from Bluemins? | 2 litre bottle · 5 litre can · Soda · Flavoured water · Nothing new | yes | Wish list. Only acted on when several shops in different places ask. |
-| 15 | How much do you earn on one box of 1 litre (24 bottles)? | Under ₹20 · ₹20–40 · ₹40–60 · Over ₹60 · Prefer not to say | no | Shop margin, so price and schemes stay worth it for them. Asked late, once shops trust the app. |
+| 15 | How much do you earn on one box of 1 litre ? | Under ₹20 · ₹20–40 · ₹40–60 · Over ₹60 · Prefer not to say | no | Shop margin, so price and schemes stay worth it for them. Asked late, once shops trust the app. |
 | 16 | How likely are you to tell another shop to stock Bluemins? | Very likely · Likely · Not sure · Not likely | yes | Overall feeling. "Very likely" shops = ask them for a referral (Connect C4 new shops). |
+
+## They open by themselves (owner, 2026-12-19: "I am ok with the Automatic option"; Sales v0.115.0)
+
+Mock-up: https://claude.ai/artifact/1BdhKUP5APS75AHovr7PdJ. The list is in `apps/order-capture/src/lib/poll-bank.ts`
+(this table in code; "Bluemins" is the plant's app brand there, so any plant can use it).
+
+- **The owner switches it on once** (Customers → Bluemins Connect polls → Weekly polls → Switch on). *Why off at first:* shops
+  get a notification, so it starts only when the owner says so.
+- **Every Monday at 10 am** the next question opens, with the usual "New poll" push; it closes when Sunday ends. *Why:* the
+  points rule counts one poll per Monday–Sunday week, and two weekly polls are never open together.
+- **No new timed job:** the existing 5-minute push job opens it (10 am to 8 pm, if the job was late). Never twice a week.
+- **Skip** a question / **Use** it again. A week in which the owner opens a poll of their own gets no weekly one.
+- **Answers:** the polls list says "Most said: 1 litre (6 of 9)"; a weekly poll's page says why we ask.
+- Points start on 1 Jan 2027, so polls before that earn none (the push then just says "New poll").
+- Question 15 doesn't say how many bottles are in a box: that differs per product.
 
 ## Answers and feedback
 

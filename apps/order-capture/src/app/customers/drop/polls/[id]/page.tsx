@@ -56,6 +56,12 @@ export default async function PollPage({ params }: { params: Params }) {
         {p.state === "open" ? "Open" : p.state === "scheduled" ? "Not open yet" : "Closed"} · {when(p.opens_at)} – {until(p.closes_at)} · {p.brands.join(", ")} · by {p.created_by}
         {p.closed_early_by ? ` · closed early by ${p.closed_early_by}` : ""}
       </p>
+      {p.why && (
+        <section className="rounded-2xl bg-sky-50 p-4 text-sm">
+          <h2 className="font-semibold">Why we ask</h2>
+          <p>{p.why}</p>
+        </section>
+      )}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="font-semibold">{r.total} {r.total === 1 ? "answer" : "answers"}</h2>
         <Bars labels={r.labels} counts={r.counts} total={r.total} />

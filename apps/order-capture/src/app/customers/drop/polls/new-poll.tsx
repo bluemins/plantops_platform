@@ -43,7 +43,7 @@ export function NewPoll({ brands, main, today }: { brands: string[]; main: strin
     return (
       <div className="space-y-2">
         <button type="button" className="min-h-12 w-full rounded-xl border border-dashed border-(--brand) font-semibold text-(--brand)" onClick={() => setOpen(true)}>
-          + New poll
+          + New poll of your own
         </button>
         <button type="button" className="min-h-11 w-full text-sm font-semibold text-(--brand)" onClick={fillSample}>
           Fill in a sample poll

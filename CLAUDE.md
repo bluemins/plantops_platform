@@ -2886,3 +2886,13 @@ only took `quantity`, so every app order got "Invalid request" (Elite too). Sale
 once Sales is deployed. **App 0.9.1** (versionCode 10): sends `quantity`, and Order again / New order are the first card on
 Home (were below the schemes and the empty order card). No migration; platform and SSO token unchanged. A Sales test sends
 the app's exact order body. **Next:** deploy Sales, upload 0.9.1, one real order from a phone, then Publish.
+
+### 2026-12-19 — Bluemins Connect: weekly polls open by themselves (v0.115.0) — built, not deployed
+Owner 2026-12-19 ("I am ok with the Automatic option"; mock-up https://claude.ai/artifact/1BdhKUP5APS75AHovr7PdJ). The 16
+questions of `docs/CONNECT_POLLS.md` are in Sales (`src/lib/poll-bank.ts`). Customers → Connect polls → **Weekly polls**:
+the owner switches it on once (off at first); every Monday 10 am the next question opens with the "New poll" push and
+closes when Sunday ends, then the list starts again. Skip / Use a question; a week with the owner's own poll gets no weekly
+one. The polls list shows the top answer, a weekly poll's page why we ask. The existing 5-minute push job opens it (no new
+cron job). Sales migration `0040_weekly_polls.sql` (`poll_auto_changes` append-only, FORCE RLS; `polls.bank_key` /
+`bank_week`, one a week). Platform, app and SSO token unchanged. **Deploy:** migration `0040`, then `order-capture` (with
+v0.114.2); then the owner switches it on.
