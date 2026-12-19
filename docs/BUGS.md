@@ -17,7 +17,6 @@ it; Claude adds to it when asked ("add this to the bugs") or when something is f
 | ID | Pri | Where | Issue | Status / next step |
 |---|---|---|---|---|
 | B-01 | P1 | Timed jobs | Jobs started hours late on GitHub; moved to cron-job.org 2026-10-18 | **waiting check.** Claude: start times of the timed alerts are within 5 min of their hour over a week, then close |
-| B-27 | P1 | Bluemins Connect 0.9.0 / Sales | 2026-12-19: no shop (Standard or Elite) can send an order from the app: "Invalid request". The app sends each line's boxes as `qty`, Sales only took `quantity`; each side's tests used its own word | **fix live 2026-12-19 (Sales v0.114.2, `1040e99`), not yet confirmed by a real order:** Sales takes both words, so 0.9.0 works too; a test now sends the app's exact order. App 0.9.1 (code 10) sends the right word and puts the order buttons first on Home. **Next:** upload 0.9.1, the owner sends one order from the phone before Publish |
 | B-02 | P2 | Document Store | Email dropped; expiry alerts go by app only, so people must have phone notifications on | Code live (v0.25.1). **Owner:** everyone who must hear about expiries turns on phone notifications; one document expired since 31 Mar 2026 (renew or archive) |
 | B-17 | P2 | Order Capture, Complaint Box, Attendance, Floor Stock | An alert that couldn't reach the platform waits until the module's next timed job (next morning for Order Capture / Complaint Box) | **Owner to answer:** hourly resend route called by cron-job.org (no new service, no schema) |
 | B-09 | P2 | All | No uptime check | Error log live (v0.25.5). **Owner:** make the UptimeRobot account (once a day per address) |
@@ -38,6 +37,7 @@ it; Claude adds to it when asked ("add this to the bugs") or when something is f
 
 | ID | Where | Issue | Closed |
 |---|---|---|---|
+| B-27 | Bluemins Connect 0.9.0 / Sales | Orders from the app refused ("Invalid request"): the app sent each line as `qty`, Sales only took `quantity` | 2026-12-19: Sales v0.114.2 (`1040e99`) takes both; app 0.9.1 (code 10) sends the right word. The owner's test order from the phone went through |
 | B-19 | Bot (Railway) | Container stopped 20:11 IST on 2026-10-24 (`SIGTERM`), next start 21:59: were customers left without an answer? | 2026-10-24: Twilio Debugger shows no 11200 (webhook unreachable) in that window, so no customer message failed |
 | B-20 | Bot (Railway) | `BOT_ORDERS=on` saved in Railway but never deployed: bot stayed in pilot mode 19:34–22:21 IST on 2026-10-24, other customers' orders went to the Sheet as leads | 2026-10-24: deployed (`605e3992`). Rule: after a variable change click Deploy / Redeploy, never Restart, and read the startup line |
 | B-03 | Platform | People log in many times a day | 2026-11-13: fixed (owner) |
