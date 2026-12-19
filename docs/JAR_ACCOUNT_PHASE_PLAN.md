@@ -2,7 +2,7 @@
 
 Asked by the owner 2026-12-19: "Dues of 20L which I have imported to PlantOps is confusing for me. I do not want that to mix up
 with other products." Mock-up (approved): https://claude.ai/artifact/N5692HV8Ww8LWf6SxgV3mJ.
-**Status:** built 2026-12-19 as v0.116.0; **not live yet** (ask the owner: migration `0041`, then Sales, then the platform).
+**Status:** built 2026-12-19 as v0.116.0; **live the same day** (`fe7ff9d`, migration `0041` applied first). Next: the owner opens 20 L → Buys both and checks those payments.
 
 ## What was confusing
 The 20 L dues (`OB20-…` opening dues, `J20-…` month dues) were stored as bills, so Sales added them to Bills, Accounts desk,
