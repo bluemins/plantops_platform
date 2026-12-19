@@ -10,6 +10,8 @@
 //   back to a date before they were cancelled.
 // - "As of" a date: only bills dated up to it, and only payments / adjustments dated up to it, count.
 // - Aging by due date (Zoho's way; a bill without one is due on its bill date) or by bill date; bands of 15 or 30 days.
+// - Items (owner, 2026-12-19): the bills that have a ticked item, each with its WHOLE amount: payments are made on a
+//   bill, not on an item. Opening balances have no items, so they drop out.
 // - Salesperson and vehicle belong to a bill, not to a customer. With either as a filter or a grouping, Customer
 //   Balances works per bill (what those bills still owe); advances can't be split that way and are left out.
 import { billStatus, BILL_STATUS_LABEL, type BillStatus } from "./ledger";
@@ -89,6 +91,8 @@ export type RecBill = Party & {
   total: bigint;
   salesperson: string | null;
   vehicle: string | null;
+  /** the items sold on it (same keys as Sales by Item); only read when the item filter needs them */
+  items?: string[];
 };
 export type RecPayment = Party & { id: string; payment_date: string; amount: bigint };
 /** what settled part of a bill: a payment's allocation (a negative row undoes one) or an adjustment (no payment) */
@@ -96,13 +100,14 @@ export type RecSettle = { bill_id: string; payment_id: string | null; amount: bi
 /** Only bills and payments that are not cancelled, and only settles between those. */
 export type RecData = { bills: RecBill[]; payments: RecPayment[]; settles: RecSettle[] };
 
-export type RecFilter = { salesperson?: string; place?: string; vehicle?: string };
+export type RecFilter = { salesperson?: string; place?: string; vehicle?: string; items?: string[] };
 
 const norm = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
 const same = (a: string | null, b: string) => (b === NOT_MENTIONED ? !a?.trim() : norm(a) === norm(b));
 const placeOk = (f: RecFilter, x: { place: string | null }) => !f.place || same(x.place, f.place);
 const billOk = (f: RecFilter, b: RecBill) =>
-  placeOk(f, b) && (!f.salesperson || same(b.salesperson, f.salesperson)) && (!f.vehicle || same(b.vehicle, f.vehicle));
+  placeOk(f, b) && (!f.salesperson || same(b.salesperson, f.salesperson)) && (!f.vehicle || same(b.vehicle, f.vehicle)) &&
+  (!f.items?.length || !!b.items?.some((k) => f.items!.includes(k)));
 
 /** The choices for the filter drop-downs: what the plant's bills have. */
 export function recChoices(d: RecData) {
@@ -209,6 +214,9 @@ const byMoneyDesc = (i: number) => (a: RecRow, b: RecRow) => {
   return x === y ? a.label.localeCompare(b.label, "en", { sensitivity: "base" }) : x > y ? -1 : 1;
 };
 
+const ITEM_NOTE = "Items: bills that have a ticked item, counted with the whole bill amount (a payment is for a bill, not for one item). Opening balances have no items, so they are left out.";
+const itemNote = (f: RecFilter) => (f.items?.length ? [ITEM_NOTE] : []);
+
 export const dmy = (d: string) => d.split("-").reverse().join("-");
 
 // ---------- 1. Customer Balances ----------
@@ -218,7 +226,7 @@ export const SHOW_LABEL: Record<Show, string> = { owe: "Customers who owe", nonz
 
 export function customerBalances(d: RecData, o: { from: string; to: string; filter: RecFilter; group: RecGroup; show: Show }): RecTable {
   const group = GROUPS_FOR.balances.includes(o.group) ? o.group : "none";
-  const perBill = !!o.filter.salesperson || !!o.filter.vehicle || group === "salesperson" || group === "vehicle";
+  const perBill = !!o.filter.salesperson || !!o.filter.vehicle || !!o.filter.items?.length || group === "salesperson" || group === "vehicle";
   type Acc = { party: Party; gx: RecBill | Party; opening: bigint; billed: bigint; received: bigint };
   const accs = new Map<string, Acc>();
   const acc = (party: Party, gx: RecBill | Party) => {
@@ -271,7 +279,8 @@ export function customerBalances(d: RecData, o: { from: string; to: string; filt
     "Received includes amounts closed in Zoho without a payment (credit notes). A minus balance is an advance: paid ahead of bills.",
   ];
   if (perBill)
-    notes.push("Salesperson and vehicle belong to a bill, so this shows what those bills owe. Advances (money paid ahead of a bill) are left out.");
+    notes.push("Items, salesperson and vehicle belong to a bill, so this shows what those bills owe. Advances (money paid ahead of a bill) are left out.");
+  notes.push(...itemNote(o.filter));
   return {
     firstHead: "Customer",
     heads: ["Opening balance", "Billed", "Received", "Closing balance"],
@@ -314,7 +323,7 @@ export function advancesAsOf(d: RecData, asOf: string, filter: RecFilter): bigin
 
 /** advances are per customer: not shown when the report is filtered by a bill's salesperson or vehicle */
 const advanceFor = (d: RecData, asOf: string, filter: RecFilter): bigint | null => {
-  if (filter.salesperson || filter.vehicle) return null;
+  if (filter.salesperson || filter.vehicle || filter.items?.length) return null;
   const adv = advancesAsOf(d, asOf, filter);
   return adv > 0n ? adv : null;
 };
@@ -347,7 +356,7 @@ export function agingSummary(d: RecData, o: AgingOptions): RecTable {
     right: [true, true, true, true, true, true, true],
     ...assemble(rows, ["count", "money", "money", "money", "money", "money", "money"], group !== "none"),
     empty: `Nothing was due on ${dmy(o.asOf)}.`,
-    notes: [o.basis === "due" ? "Age counted from each bill's due date (a bill without one: its bill date). Current = not yet due." : "Age counted from each bill's date."],
+    notes: [o.basis === "due" ? "Age counted from each bill's due date (a bill without one: its bill date). Current = not yet due." : "Age counted from each bill's date.", ...itemNote(o.filter)],
     advance: advanceFor(d, o.asOf, o.filter),
   };
 }
@@ -370,7 +379,7 @@ export function agingDetails(d: RecData, o: AgingOptions): RecTable {
     right: [false, false, false, true, false, true, true],
     ...assemble(rows, ["blank", "blank", "blank", "blank", "blank", "money", "money"], group !== "none"),
     empty: `Nothing was due on ${dmy(o.asOf)}.`,
-    notes: [o.basis === "due" ? "Age counted from each bill's due date (a bill without one: its bill date)." : "Age counted from each bill's date."],
+    notes: [o.basis === "due" ? "Age counted from each bill's due date (a bill without one: its bill date)." : "Age counted from each bill's date.", ...itemNote(o.filter)],
     advance: advanceFor(d, o.asOf, o.filter),
   };
 }
@@ -411,6 +420,6 @@ export function billDetails(d: RecData, o: { from: string; to: string; today: st
     right: [false, false, false, false, true, true],
     ...assemble(rows, ["blank", "blank", "blank", "blank", "money", "money"], group !== "none"),
     empty: "No bills in this period.",
-    notes: ["Status and what is still due are as of today. Opening balances imported from Zoho are the OB-… bills."],
+    notes: ["Status and what is still due are as of today. Opening balances imported from Zoho are the OB-… bills.", ...itemNote(o.filter)],
   };
 }

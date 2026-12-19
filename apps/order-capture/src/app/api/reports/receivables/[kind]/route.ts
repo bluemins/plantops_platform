@@ -14,12 +14,13 @@ export const GET = handle(async (req, ctx: Ctx) => {
   if (!(REC_KINDS as readonly string[]).includes(k)) throw notFound();
   const kind = k as RecKind;
   const user = await requireApiUser();
-  const p = readRecParams(kind, Object.fromEntries(new URL(req.url).searchParams));
-  const { table: t } = await receivablesReport(user, p);
+  const sp = new URL(req.url).searchParams;
+  const p = readRecParams(kind, Object.fromEntries(sp), undefined, sp.getAll("item"));
+  const { table: t, choices } = await receivablesReport(user, p);
   const aging = kind === "aging" || kind === "aging-details";
   const when = aging ? `as of ${p.date}` : `${p.from} to ${p.to}`;
   const rows: unknown[][] = [
-    [REC_TITLE[kind], when, "amounts with GST"],
+    [REC_TITLE[kind], when, "amounts with GST", ...(p.items.length ? [`bills with: ${p.items.map((k) => choices.items.find((x) => x.key === k)?.label ?? "unknown item").join(", ")}`] : [])],
     [...(t.grouped ? ["Group"] : []), t.firstHead, ...t.heads],
   ];
   for (const g of t.groups) {

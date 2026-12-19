@@ -87,6 +87,11 @@ recommendations approved the same day ("build").
   `src/server/reports.ts` (`receivablesData`, `readRecParams`, `receivablesReport`), `/reports?section=receivables`,
   `/reports/receivables/<balances|aging|aging-details|bills>`, `/api/reports/receivables/<kind>` (CSV). Owner only
   (support reads). No migration; platform and SSO token unchanged.
+- **Item filter + one-page print (2026-12-19, v0.115.2):** Owner 2026-12-19 ("item wise filter", "the PDF should come in one page"). All four Receivables reports: an **Items** tick list
+  (same as Sales by Item), page + CSV; counts the **whole bill** of every bill that has a ticked item, because payments are
+  made on a bill, not on an item (opening balances, free boxes and advances drop out; the report says so). **Print** has its
+  own sheet: one A4 page whenever readable (two columns side by side from about 75 customers, up to about 220; longer
+  reports run on to more pages, text never smaller).
 
 ## 7. Order to Payment (built 2026-11-10, v0.57.0)
 Asked by the owner 2026-11-10 ("what stage each transaction is at; for some we haven't received the payment"). Mock-up

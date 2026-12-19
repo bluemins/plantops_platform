@@ -22,6 +22,8 @@ import { requirePageUser } from "@/server/session";
 import { Header } from "../../../header";
 import { PrintButton } from "../../../ledger-forms";
 import { BackLink } from "../../../parts";
+import { ItemFilter } from "../../item-filter";
+import { PrintSheet } from "../print-sheet";
 
 type Props = { params: Promise<{ kind: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const field = "min-h-10 rounded-lg border border-slate-300 bg-white px-2 text-sm";
@@ -38,28 +40,34 @@ export default async function ReceivablesReportPage({ params, searchParams }: Pr
   const kind = k as RecKind;
   const user = await requirePageUser(`/reports/receivables/${kind}`);
   if (!can(user, "reports")) redirect("/");
-  const sp = Object.fromEntries(Object.entries(await searchParams).map(([a, b]) => [a, Array.isArray(b) ? b[0] : b]));
-  const p = readRecParams(kind, sp);
+  const raw = await searchParams;
+  const sp = Object.fromEntries(Object.entries(raw).map(([a, b]) => [a, Array.isArray(b) ? b[0] : b]));
+  const p = readRecParams(kind, sp, undefined, ([] as string[]).concat(raw.item ?? []));
   const [plant, { table: t, choices }] = await Promise.all([kit.branding(user.tenantId), receivablesReport(user, p)]);
-  const { kind: _k, ...rest } = p;
-  const query = new URLSearchParams(Object.entries(rest).map(([a, b]) => [a, String(b)]).filter(([, v]) => v !== "")).toString();
+  const { kind: _k, items, ...rest } = p;
+  const qs = new URLSearchParams(Object.entries(rest).map(([a, b]) => [a, String(b)]).filter(([, v]) => v !== ""));
+  for (const x of items) qs.append("item", x);
+  const query = qs.toString();
+  const itemNames = items.map((k) => choices.items.find((x) => x.key === k)?.label ?? "unknown item");
   const aging = kind === "aging" || kind === "aging-details";
   // column widths: names wide, numbers and dates narrow; the table never squeezes below the sum of the minimums
   const min = (h: string) => (h === "Customer" ? 190 : /date|^date$/i.test(h) ? 96 : h === "Age" || h === "Status" ? 104 : h === "Bills" ? 56 : 104);
   const firstMin = t.firstHead === "Customer" ? 210 : 140;
   const gridCols = `minmax(${firstMin}px, 2fr) ${t.heads.map((h) => `minmax(${min(h)}px, ${h === "Customer" ? 2 : 1}fr)`).join(" ")}`;
   const tableMin = firstMin + t.heads.reduce((s, h) => s + min(h), 0) + 16 * t.heads.length + 32;
-  const filters = [p.salesperson && `salesperson: ${p.salesperson}`, p.place && `place: ${p.place}`, p.vehicle && `vehicle: ${p.vehicle}`].filter(Boolean).join(" · ");
+  const filters = [itemNames.length && `bills with: ${itemNames.join(", ")}`, p.salesperson && `salesperson: ${p.salesperson}`, p.place && `place: ${p.place}`, p.vehicle && `vehicle: ${p.vehicle}`].filter(Boolean).join(" · ");
+  const sub = `${aging ? `As of ${dmy(p.date)}` : `From ${dmy(p.from)} to ${dmy(p.to)}`} · ${t.count} ${t.firstHead === "Customer" ? "customers" : "bills"} · amounts with GST${filters ? ` · ${filters}` : ""}`;
+  const advance = t.advance ? `Advances not yet used on a bill on ${dmy(p.date)}: ${money(t.advance)} (not taken off above).` : "";
 
   return (
     <div className="space-y-4 pb-8">
       <div className="print:hidden"><Header user={user} plant={plant} /></div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div>
-          <div className="print:hidden"><BackLink href="/reports?section=receivables">← Reports · Receivables</BackLink></div>
+          <BackLink href="/reports?section=receivables">← Reports · Receivables</BackLink>
           <h1 className="text-2xl font-bold">{REC_TITLE[kind]}</h1>
         </div>
-        <div className="flex gap-4 print:hidden">
+        <div className="flex gap-4">
           <a href={`/api/reports/receivables/${kind}?${query}`} className="min-h-10 text-sm font-semibold text-(--brand)">CSV</a>
           <PrintButton />
         </div>
@@ -110,6 +118,7 @@ export default async function ReceivablesReportPage({ params, searchParams }: Pr
             </select>
           </label>
         )}
+        <ItemFilter choices={choices.items} ticked={p.items} />
         <label className={label}>Salesperson
           <select name="salesperson" defaultValue={p.salesperson} className={field}>
             <option value="">All</option>
@@ -140,17 +149,16 @@ export default async function ReceivablesReportPage({ params, searchParams }: Pr
         {aging ? 'Date is used when "As of" is "Custom date".' : 'From / To are used when the period is "Custom dates".'}
       </p>
 
-      {/* wider than the page column on a PC (aging has 8 columns); phones scroll the table sideways; print = page width */}
-      <section className="relative rounded-2xl border border-slate-200 bg-white lg:left-1/2 lg:w-[min(1200px,calc(100vw-2rem))] lg:-translate-x-1/2 print:static print:w-full print:translate-x-0">
+      {/* wider than the page column on a PC (aging has 8 columns); phones scroll the table sideways; print has its own sheet below */}
+      <section className="relative rounded-2xl border border-slate-200 bg-white lg:left-1/2 lg:w-[min(1200px,calc(100vw-2rem))] lg:-translate-x-1/2 print:hidden">
         <div className="space-y-0.5 py-4 text-center">
           <p className="text-sm text-slate-500">{plant?.name}</p>
           <p className="text-lg font-bold">{REC_TITLE[kind]}</p>
           <p className="text-sm text-slate-500">
-            {aging ? `As of ${dmy(p.date)}` : `From ${dmy(p.from)} to ${dmy(p.to)}`} · {t.count} {t.firstHead === "Customer" ? "customers" : "bills"} · amounts with GST
-            {filters ? ` · ${filters}` : ""}
+            {sub}
           </p>
         </div>
-        <p className="px-4 pb-2 text-xs text-slate-500 sm:hidden print:hidden">Swipe the table sideways to see every column →</p>
+        <p className="px-4 pb-2 text-xs text-slate-500 sm:hidden">Swipe the table sideways to see every column →</p>
         <div className="overflow-x-auto">
           <div className="text-sm" style={{ minWidth: tableMin }}>
             <div className="grid gap-x-4 border-y border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold tracking-wide text-slate-600" style={{ gridTemplateColumns: gridCols }}>
@@ -186,11 +194,12 @@ export default async function ReceivablesReportPage({ params, searchParams }: Pr
         </div>
       </section>
       {t.advance ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-3 text-sm">
+        <p className="rounded-xl border border-slate-200 bg-white p-3 text-sm print:hidden">
           Advances not yet used on a bill on {dmy(p.date)}: <b>{money(t.advance)}</b>. They are not taken off above (see Customer Balances).
         </p>
       ) : null}
-      {t.notes.map((n) => <p key={n} className="text-xs text-slate-500">{n}</p>)}
+      {t.notes.map((n) => <p key={n} className="text-xs text-slate-500 print:hidden">{n}</p>)}
+      <PrintSheet table={t} plant={plant?.name} title={REC_TITLE[kind]} sub={sub} notes={[advance, ...t.notes].filter(Boolean).join(" ")} show={show} />
     </div>
   );
 }

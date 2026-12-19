@@ -2900,3 +2900,11 @@ v0.114.2); then the owner switches it on.
 ### 2026-12-19 — Reports: "Avg price" on Sales by Item (v0.115.1) — live 2026-12-19 (`d266328`)
 Owner 2026-12-19. A new column (screen, print, CSV): amount ÷ quantity sold, before / with GST as chosen, free boxes left
 out. No migration; platform and SSO token unchanged. Notes: `apps/order-capture/NOTES.md`.
+
+### 2026-12-19 — Receivables: item filter + print on one page (v0.115.2) — built, not deployed
+Owner 2026-12-19 ("item wise filter", "the PDF should come in one page"). All four Receivables reports: an **Items** tick list
+(same as Sales by Item), page + CSV; counts the **whole bill** of every bill that has a ticked item, because payments are
+made on a bill, not on an item (opening balances, free boxes and advances drop out; the report says so). **Print** has its
+own sheet: one A4 page whenever readable (two columns side by side from about 75 customers, up to about 220; longer
+reports run on to more pages, text never smaller). No migration; platform and SSO token
+unchanged. Notes: `apps/order-capture/NOTES.md`.

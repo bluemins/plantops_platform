@@ -159,6 +159,20 @@ describe("Receivables on real rows", () => {
     expect(bills.count).toBe(3); // Sri ram's bill, Uttam's Zoho bill and opening balance; Krupalu's is paid, the cancelled one left out
   });
 
+  it("item filter: the whole bill of every bill with that item; opening balances and advances drop out", async () => {
+    const { choices } = await receivablesReport(a.owner, rec("balances"));
+    const key = `s:${b500.id}`;
+    expect(choices.items.map((x) => x.key)).toContain(key);
+    const all = (await receivablesReport(a.owner, rec("bills"))).table;
+    const some = (await receivablesReport(a.owner, readRecParams("bills", {}, undefined, [key]))).table;
+    expect(some.count).toBeGreaterThan(0);
+    expect(some.count).toBeLessThan(all.count);
+    const byId = new Map(all.groups.flatMap((g) => g.rows.map((r) => [r.key, r.cells])));
+    for (const r of some.groups.flatMap((g) => g.rows)) expect(r.cells).toEqual(byId.get(r.key));
+    expect((await receivablesReport(a.owner, readRecParams("aging", {}, undefined, [key]))).table.advance).toBeNull();
+    expect((await receivablesReport(a.owner, readRecParams("bills", {}, undefined, ["n:nothing"]))).table.count).toBe(0);
+  });
+
   it("owner only (support reads); Accounts, Order desk and staff are refused; plant B sees nothing", async () => {
     expect((await receivablesReport(a.support, rec("aging"))).table.count).toBe(2);
     for (const who of [acct, a.desk, a.staff]) expect((await refused(() => receivablesReport(who, rec("aging")))).status).toBe(403);

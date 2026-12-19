@@ -1552,3 +1552,14 @@ Owner 2026-12-19; rules, questions and why: `docs/CONNECT_POLLS.md`.
 Owner 2026-12-19. Next to the existing columns, on items, group lines, the total and the CSV: amount ÷ quantity sold
 (`avgPrice` in `src/lib/report.ts`). Follows the before / with GST filter; free boxes left out, so a scheme doesn't make
 the price look lower; "—" when only free boxes. Sales by Customer unchanged. No migration; platform and SSO token unchanged.
+
+## 2026-12-19 — Receivables: item filter + print on one page (v0.115.2)
+Owner 2026-12-19 ("item wise filter", "the PDF should come in one page"). All four Receivables reports: an **Items** tick list
+(same as Sales by Item), page + CSV; counts the **whole bill** of every bill that has a ticked item, because payments are
+made on a bill, not on an item (opening balances, free boxes and advances drop out; the report says so). **Print** has its
+own sheet: one A4 page whenever readable (two columns side by side from about 75 customers, up to about 220; longer
+reports run on to more pages, text never smaller).
+- Code: `src/lib/receivables.ts` (`RecFilter.items`), `billItems` in `src/server/reports.ts`, `src/app/reports/item-filter.tsx`,
+  `src/app/reports/receivables/print-sheet.tsx`, layout rules `src/lib/print-fit.ts`. Aging with two columns cuts long names.
+- Checked: PDFs made with headless Chrome from made-up rows (40 / 100 / 199 customers = 1 page, 400 = 3). Not yet on the live copy.
+- Tests: `test/print-fit.test.ts`, item cases in `test/receivables-lib.test.ts` and `test/reports.test.ts`.

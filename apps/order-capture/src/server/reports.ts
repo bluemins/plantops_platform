@@ -70,6 +70,8 @@ export type ReportParams = {
 
 const pick = <T extends string>(list: readonly T[], v: string | undefined, fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 
+const itemKeys = (many: string[], one?: string) => [...new Set((many.length ? many : one ? [one] : []).map((x) => x.slice(0, 210)).filter(Boolean))].slice(0, 100);
+
 /** The report's settings from the address (?period=prev_month&breakdown=month…); anything unknown falls back. */
 export function readParams(q: Record<string, string | undefined>, today = istToday(), items: string[] = []): ReportParams {
   const period = pick(PERIODS, q.period, "prev_month");
@@ -85,7 +87,7 @@ export function readParams(q: Record<string, string | undefined>, today = istTod
     place: (q.place ?? "").slice(0, 200),
     vehicle: (q.vehicle ?? "").slice(0, 30),
     // ?item=…&item=… (the Item tick boxes); a single ?item= also works
-    items: [...new Set((items.length ? items : q.item ? [q.item] : []).map((x) => x.slice(0, 210)).filter(Boolean))].slice(0, 100),
+    items: itemKeys(items, q.item),
   };
 }
 
@@ -172,10 +174,12 @@ export type RecParams = {
   salesperson: string;
   place: string;
   vehicle: string;
+  /** the ticked items' keys, [] = all */
+  items: string[];
 };
 
 /** The settings from the address; anything unknown falls back. `date` = the "as of" day the report uses. */
-export function readRecParams(kind: RecKind, q: Record<string, string | undefined>, today = istToday()): RecParams {
+export function readRecParams(kind: RecKind, q: Record<string, string | undefined>, today = istToday(), items: string[] = []): RecParams {
   const period = pick(PERIODS, q.period, "this_month");
   const { from, to } = periodDates(period, today, { from: q.from, to: q.to });
   const as_of = pick(AS_OFS, q.as_of, "today");
@@ -194,6 +198,7 @@ export function readRecParams(kind: RecKind, q: Record<string, string | undefine
     salesperson: (q.salesperson ?? "").slice(0, 100),
     place: (q.place ?? "").slice(0, 200),
     vehicle: (q.vehicle ?? "").slice(0, 30),
+    items: itemKeys(items, q.item),
   };
 }
 
@@ -251,11 +256,33 @@ export async function receivablesData(tenantId: string): Promise<RecData> {
   });
 }
 
+/** Which items each bill has (paid lines, not free boxes), keyed and named as in Sales by Item. */
+async function billItems(tenantId: string) {
+  const names = new Map((await kit.products(tenantId)).map((p) => [p.id, p.name]));
+  const { rows } = await withTenant(tenantId, (tx) =>
+    tx.execute<{ bill_id: string; sku_id: string | null; item_name: string }>(sql`
+      select distinct l.bill_id, l.sku_id, l.item_name
+        from order_capture.bill_lines l
+        join order_capture.bills b on b.tenant_id = l.tenant_id and b.id = l.bill_id and b.cancelled_at is null
+       where l.tenant_id = ${tenantId} and not l.free and not ${sql.raw(OPENING_SQL("b"))}`),
+  );
+  const byBill = new Map<string, string[]>();
+  const labels = new Map<string, string>();
+  for (const r of rows) {
+    const key = r.sku_id ? `s:${r.sku_id}` : `n:${r.item_name.toLowerCase()}`;
+    byBill.set(r.bill_id, [...(byBill.get(r.bill_id) ?? []), key]);
+    if (!labels.has(key)) labels.set(key, (r.sku_id && names.get(r.sku_id)) || r.item_name);
+  }
+  const items = [...labels].map(([key, label]) => ({ key, label })).sort((x, y) => x.label.localeCompare(y.label, "en", { sensitivity: "base", numeric: true }));
+  return { byBill, items };
+}
+
 /** Owner (support reads): one Receivables report with its filters. */
 export async function receivablesReport(user: OcUser, p: RecParams, today = istToday()) {
   requireAccess(user, "reports");
-  const d = await receivablesData(user.tenantId);
-  const filter = { salesperson: p.salesperson || undefined, place: p.place || undefined, vehicle: p.vehicle || undefined };
+  const [d, sold] = await Promise.all([receivablesData(user.tenantId), billItems(user.tenantId)]);
+  for (const b of d.bills) b.items = sold.byBill.get(b.id);
+  const filter = { salesperson: p.salesperson || undefined, place: p.place || undefined, vehicle: p.vehicle || undefined, items: p.items.length ? p.items : undefined };
   const aging = { asOf: p.date, basis: p.basis, interval: p.interval, filter, group: p.group };
   const table =
     p.kind === "balances"
@@ -265,7 +292,7 @@ export async function receivablesReport(user: OcUser, p: RecParams, today = istT
         : p.kind === "aging-details"
           ? agingDetails(d, aging)
           : billDetails(d, { from: p.from, to: p.to, today, status: p.status, filter, group: p.group });
-  return { table, choices: recChoices(d) };
+  return { table, choices: { ...recChoices(d), items: sold.items } };
 }
 
 /** For the dashboard's Reports card (owner): last month's sales before GST and the change on the month before. */

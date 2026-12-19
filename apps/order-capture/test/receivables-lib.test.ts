@@ -143,3 +143,14 @@ describe("Bill Details", () => {
     ]);
   });
 });
+
+describe("item filter", () => {
+  const withItems: RecData = { ...data, bills: data.bills.map((b) => (b.id === "A1" ? { ...b, items: ["s:1l", "s:500"] } : b.id === "A2" ? { ...b, items: ["s:500"] } : b)) };
+  const run = (items: string[]) =>
+    customerBalances(withItems, { from: "2026-10-01", to: "2026-10-31", filter: { items }, group: "none", show: "all" }).groups.flatMap((g) => g.rows.map((r) => [r.label, ...r.cells.map((c) => Number(c) / 100)]));
+  it("whole bills with the item, and only what was paid on them", () => {
+    expect(run(["s:1l"])).toEqual([["Sri ram hotel", 1000, 0, 1000, 0]]);
+    expect(run(["s:500"])).toEqual([["Sri ram hotel", 1000, 500, 1200, 300]]);
+    expect(run(["s:none"])).toEqual([]);
+  });
+});
