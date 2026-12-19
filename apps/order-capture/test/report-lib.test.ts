@@ -109,6 +109,16 @@ describe("average price", () => {
     expect(avgPrice(buildReport(lines, base).total)).toBe(10000n);
     expect(avgPrice(buildReport(lines, { ...base, amount: "with" }).total)).toBe(11800n);
   });
+  it("per customer: across all their products, or one product with the item filter", () => {
+    const lines = [
+      line({ customer_key: "c:a", qty: qtyOf("10"), before: 900 }),
+      line({ customer_key: "c:a", item_key: "s:500", qty: qtyOf("10"), before: 1300 }),
+      line({ customer_key: "c:b", customer_name: "B", qty: qtyOf("5"), before: 425 }),
+    ];
+    const avgs = (items?: string[]) => buildReport(lines, { ...base, kind: "customer", items }).groups[0]!.rows.map((x) => [x.key, avgPrice(x)]);
+    expect(avgs()).toEqual([["c:a", 11000n], ["c:b", 8500n]]);
+    expect(avgs(["s:1l"])).toEqual([["c:a", 9000n], ["c:b", 8500n]]);
+  });
 });
 
 describe("Sales by Customer", () => {

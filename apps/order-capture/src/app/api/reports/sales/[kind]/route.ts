@@ -28,11 +28,11 @@ export const GET = handle(async (req, ctx: Ctx) => {
   const nums = (c: Cell) =>
     kind === "item"
       ? broken ? [...c.amounts.map(rupees), qty(c), ...free(c), avg(c), rupees(c.amount)] : [qty(c), ...free(c), avg(c), rupees(c.amount)]
-      : broken ? [String(c.bills), ...c.amounts.map(rupees), rupees(c.amount)] : [String(c.bills), rupees(c.before), rupees(c.with_gst)];
+      : broken ? [String(c.bills), ...c.amounts.map(rupees), avg(c), rupees(c.amount)] : [String(c.bills), avg(c), rupees(c.before), rupees(c.with_gst)];
   const heads =
     kind === "item"
       ? broken ? [...r.buckets.map((b) => b.label), "Quantity", ...(hasFree ? ["Free"] : []), "Avg price", "Total"] : ["Quantity", ...(hasFree ? ["Free"] : []), "Avg price", "Amount"]
-      : broken ? ["Bills", ...r.buckets.map((b) => b.label), "Total"] : ["Bills", "Sales", "Sales with GST"];
+      : broken ? ["Bills", ...r.buckets.map((b) => b.label), "Avg price", "Total"] : ["Bills", "Avg price", "Sales", "Sales with GST"];
   const grouped = r.group !== "none";
   const rows: unknown[][] = [
     [kind === "item" ? "Sales by Item" : "Sales by Customer", `${p.from} to ${p.to}`, p.amount === "with" ? "with GST" : "before GST"],

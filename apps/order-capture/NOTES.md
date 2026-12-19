@@ -1563,3 +1563,8 @@ reports run on to more pages, text never smaller).
   `src/app/reports/receivables/print-sheet.tsx`, layout rules `src/lib/print-fit.ts`. Aging with two columns cuts long names.
 - Checked: PDFs made with headless Chrome from made-up rows (40 / 100 / 199 customers = 1 page, 400 = 3). Not yet on the live copy.
 - Tests: `test/print-fit.test.ts`, item cases in `test/receivables-lib.test.ts` and `test/reports.test.ts`.
+
+## 2026-12-19 — Sales by Customer: "Avg price" column (v0.115.3)
+
+Owner 2026-12-19. Same rule as Sales by Item (`avgPrice`), on customers, group lines, the total and the CSV. It is across
+every product the customer bought, so a note says to pick one item to compare customers. No migration.

@@ -53,16 +53,16 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
         ? [...c.amounts.map(m), qtyText(c.qty), ...free(c), avg(c), m(c.amount)]
         : [qtyText(c.qty), ...free(c), avg(c), m(c.amount)]
       : broken
-        ? [String(c.bills), ...c.amounts.map(m), m(c.amount)]
-        : [String(c.bills), m(c.before), m(c.with_gst)];
+        ? [String(c.bills), ...c.amounts.map(m), avg(c), m(c.amount)]
+        : [String(c.bills), avg(c), m(c.before), m(c.with_gst)];
   const heads =
     kind === "item"
       ? broken
         ? [...r.buckets.map((b) => b.label), "Quantity", ...(hasFree ? ["Free"] : []), "Avg price", "Total"]
         : ["Quantity", ...(hasFree ? ["Free"] : []), "Avg price", "Amount"]
       : broken
-        ? ["Bills", ...r.buckets.map((b) => b.label), "Total"]
-        : ["Bills", "Sales", "Sales with GST"];
+        ? ["Bills", ...r.buckets.map((b) => b.label), "Avg price", "Total"]
+        : ["Bills", "Avg price", "Sales", "Sales with GST"];
   const firstCols = kind === "item" ? ["Item", "SKU"] : ["Customer"];
   const gridCols = `minmax(180px, 2.4fr) ${kind === "item" ? "minmax(90px, 1.2fr) " : ""}repeat(${heads.length}, minmax(96px, 1fr))`;
   const salespersonLink = (name: string) => `/reports/sales/item?${new URLSearchParams({ ...Object.fromEntries(new URLSearchParams(query)), salesperson: name, group: "none" })}`;
@@ -191,7 +191,8 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
       <p className="text-xs text-slate-500">
         Rows by PlantOps product (Zoho&apos;s different names for one product code count as one). Salesperson and vehicle as typed on each bill; Zoho
         bills have no vehicle.
-        {kind === "item" && ` Avg price = amount ÷ quantity sold, ${amountWord}; free boxes are not counted.`}
+        {` Avg price = amount ÷ quantity sold, ${amountWord}; free boxes are not counted.`}
+        {kind === "customer" && " It is across every product the customer bought; pick one item above to compare customers on the same product."}
       </p>
     </div>
   );
