@@ -2923,7 +2923,7 @@ wrong one with a reason. **20 L has no bills, only dues** (owner). Sales migrati
 `collection_lines.account`). Summary view `jar`; SSO token unchanged. **Deploy:** migration `0041`, then `order-capture`, then
 the platform. Later (TODO): import the other app's consumption report.
 
-### 2026-12-19 — 20 L tile: view only for everyone but the owner (v0.116.1) — built, not deployed
+### 2026-12-19 — 20 L tile: view only for everyone but the owner (v0.116.1) — live 2026-12-19 (`4b79a43`)
 Owner 2026-12-19 (the other 20 L app keeps the transactions). New right `jar_edit` (owner only, checked on the server): receive,
 post / turn down a 20 L collection, cancel, write off. Accounts and Marketing staff only look; Accounts still record cash
 collected on the day sheet (the cash box must match) and the owner posts it. No migration; platform and SSO token unchanged.
