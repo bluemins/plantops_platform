@@ -62,8 +62,9 @@ until the owner switches them on (Customers → Connect polls → Weekly polls).
 
 **Next session:**
 0. **Done 2026-12-19 (owner):** 0.9.1 on internal testing (10:59), a test order from the phone went through (B-27 closed).
-   **0.9.1 sent for Production review** the same day in place of 0.9.0 (Managed publishing on). Next: Google approves →
-   the owner presses Publish → step 3 (`new_shops`, after **0.9.1** is in Production).
+   **0.9.1 sent for Production review** the same day in place of 0.9.0 (Managed publishing on). **Published the same day** (the public Play
+   page shows 0.9.1) and `DROP_APPS` updated by the owner for `new_shops` (Sales `/health` no warnings; the value itself
+   can't be seen from outside). Next: the owner tests a number that is no customer (step 3).
 1. Finish the phone tests on 0.9.1 (internal testing copy = the Production build):
    - Elite: Ledger; Report damaged boxes with a photo → Sales → Damaged boxes → Replace with boxes.
    - Standard: Home asks the kind of business (only if Sales has no business type and a scheme runs on its products)
