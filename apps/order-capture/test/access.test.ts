@@ -112,6 +112,7 @@ const TABLE: [Action, boolean, boolean, boolean, boolean, boolean][] = [
   ["jar_payments", true, false, false, false, true],
   ["jar_check", true, false, false, false, true],
   ["payment_move", true, false, false, false, false],
+  ["jar_edit", true, false, false, false, false],
   // WhatsApp leads (docs/WHATSAPP_LEADS_PHASE_PLAN.md, L2)
   ["leads_view", true, true, false, false, true],
   ["returns_view", true, true, false, false, true],

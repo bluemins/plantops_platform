@@ -27,6 +27,7 @@ export default async function ToPostPage({ searchParams }: { searchParams: Searc
   const show = one((await searchParams).show) === "all" ? "all" : "waiting";
   const [plant, list, credits, waiting] = await Promise.all([kit.branding(user.tenantId), collectionsList(user, show), creditList(user, show), waitingCount(user)]);
   const post = can(user, "collection_post");
+  const postJar = can(user, "jar_edit"); // 20 L lines: the owner only (2026-12-19)
   return (
     <div className="space-y-4">
       <Header user={user} plant={plant} />
@@ -69,7 +70,8 @@ export default async function ToPostPage({ searchParams }: { searchParams: Searc
               {l.status === "posted" && <p className="text-sm text-green-800">Posted: {l.payment!.number}{l.payment!.customer !== l.customer.name ? ` on ${l.payment!.customer}` : ""}</p>}
               {l.status === "turned_down" && <p className="text-sm text-slate-600">Turned down by {l.turned_down!.by}: {l.turned_down!.reason}</p>}
               {l.status === "void" && <p className="text-sm text-slate-600">Cash book entry {l.entry} was cancelled.</p>}
-              {l.status === "waiting" && post && <PostActions id={l.id} customer={l.customer.name} amount={l.amount} both={l.both} account={l.account} />}
+              {l.status === "waiting" && post && l.account === "jar" && !postJar && <p className="text-sm text-slate-600">20 L money: the owner posts this.</p>}
+              {l.status === "waiting" && post && (l.account !== "jar" || postJar) && <PostActions id={l.id} customer={l.customer.name} amount={l.amount} both={l.both} account={l.account} />}
             </li>
           ))}
         </ul>

@@ -114,6 +114,7 @@ export type Action =
   | "jar_import" // bring the 20 L customers and what they owe in from the 20 L pending report (cash book C2)
   | "jar_view" // the 20 L tile: what each 20 L customer owes, their 20 L account (owner, 2026-12-19: apart from Sales; Marketing staff read)
   | "jar_payments" // the 20 L payments list
+  | "jar_edit" // change anything in 20 L (receive, post, cancel, write off): the owner only, the other 20 L app keeps the transactions (owner, 2026-12-19)
   | "jar_check" // customers with boxes AND 20 L: both accounts side by side
   | "payment_move" // move a payment to the customer's other account (owner only, with a reason)
   | "collection_post" // post a collection line from the cash book onto the customer's account (or turn it down)
@@ -229,6 +230,7 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   jar_view: ["owner", "accounts", "marketing", "support"],
   jar_payments: ["owner", "accounts", "support"],
   jar_check: ["owner", "support"],
+  jar_edit: ["owner"],
   payment_move: ["owner"],
   collection_post: ["owner", "accounts"],
   books_view: ["owner", "support"],
@@ -251,6 +253,7 @@ const LEDGER: Action[] = ["ledger_view", "bill_make", "payment_receive"];
 export function requireAccess(user: Actor, action: Action) {
   if (can(user, action)) return;
   if (user.who === "support") throw forbidden("PlantOps support view is read-only");
+  if (action === "jar_edit") throw forbidden("20 L is view only here: the other 20 L app keeps it. Only the owner can change it.");
   if (action === "cash_owner" || action === "books_view" || action === "books_edit") throw forbidden("Only the plant owner can do this");
   if (user.who === "desk" && LEDGER.includes(action)) throw forbidden("Bills and payments need the Accounts role. Ask the owner.");
   if (user.who === "desk") throw forbidden("Only the plant owner can do this");

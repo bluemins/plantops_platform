@@ -85,7 +85,7 @@ export default async function JarDuesPage({ searchParams }: { searchParams: Sear
               <div className="flex gap-2">
                 {tel && <a href={tel} className={btn}>Call</a>}
                 {wa && <a href={wa} target="_blank" rel="noopener noreferrer" className={btn}>WhatsApp</a>}
-                {can(user, "payment_receive") && <a href={`/jar/${c.customer_id}?receive=1`} className={btn}>Receive</a>}
+                {can(user, "jar_edit") && <a href={`/jar/${c.customer_id}?receive=1`} className={btn}>Receive</a>}
               </div>
             </li>
           );

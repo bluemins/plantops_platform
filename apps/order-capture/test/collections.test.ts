@@ -199,10 +199,10 @@ describe("20 L import and collections, in the database", () => {
     expect((await refused(() => postLine(p.desk, a!.id, { bill_ids: [] }))).status).toBe(403);
     expect((await refused(() => postLine(p.support, a!.id, { bill_ids: [] }))).status).toBe(403);
 
-    const pay = await postLine(p.accounts, a!.id, { bill_ids: [] });
+    const pay = await postLine(p.owner, a!.id, { bill_ids: [] });
     expect([pay.number, pay.amount, pay.mode, pay.bills]).toEqual(["P-0001", "200.00", "cash", ["OB20-3287"]]);
     expect(await due(p.owner, ekart)).toBe("300.00");
-    expect((await refused(() => postLine(p.accounts, a!.id, { bill_ids: [] }))).status).toBe(409);
+    expect((await refused(() => postLine(p.owner, a!.id, { bill_ids: [] }))).status).toBe(409);
 
     // the money was Ekart's, typed under Seth
     const other = await postLine(p.owner, b!.id, { customer_id: ekart, bill_ids: [] });
@@ -210,7 +210,7 @@ describe("20 L import and collections, in the database", () => {
     expect([await due(p.owner, ekart), await due(p.owner, seth)]).toEqual(["250.00", "80.00"]);
 
     expect(TurnDownInput.safeParse({ reason: "x" }).success).toBe(false); // a reason is needed (checked on every request)
-    await turnDownLine(p.accounts, c!.id, { reason: "typed twice" });
+    await turnDownLine(p.owner, c!.id, { reason: "typed twice" });
     expect((await refused(() => postLine(p.owner, c!.id, { bill_ids: [] }))).message).toMatch(/turned down/);
     expect((await collectionsList(p.owner)).waiting.count).toBe(0);
 

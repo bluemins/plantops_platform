@@ -39,7 +39,7 @@ export default async function JarAccountPage({ params, searchParams }: { params:
           <PhoneLink phone={a.customer.phone} plain={user.isSupport} /> · {a.customer.place}{a.customer.active ? "" : " · switched off"}
         </p>
         <p className="text-xs text-slate-500">{[`ref ${ref}`, ...new Set(a.refs.flatMap((r) => [r.group, r.pref]))].filter(Boolean).join(" · ")}</p>
-        {can(user, "customer_details") && <a href={`/customers/${id}`} className="text-sm font-semibold text-(--brand)">Change name, mobile or place ›</a>}
+        {can(user, "jar_edit") && <a href={`/customers/${id}`} className="text-sm font-semibold text-(--brand)">Change name, mobile or place ›</a>}
       </div>
 
       {a.boxes_due !== null && (
@@ -53,10 +53,10 @@ export default async function JarAccountPage({ params, searchParams }: { params:
         <p className="text-sm font-medium text-slate-600">Owes for 20 L</p>
         <p className={`text-4xl font-bold tracking-tight ${a.totals.due !== "0.00" ? "text-red-700" : "text-green-700"}`}>{a.totals.due !== "0.00" ? money(a.totals.due) : "Paid up"}</p>
         {a.totals.advance !== "0.00" && <p className="text-sm text-slate-600">{money(a.totals.advance)} paid ahead for 20 L</p>}
-        {a.totals.waiting !== "0.00" && <p className="text-sm font-semibold text-amber-800">{money(a.totals.waiting)} collected, not posted yet{can(user, "collection_post") && <> · <a href="/cash/post" className="text-(--brand)">To post ›</a></>}</p>}
+        {a.totals.waiting !== "0.00" && <p className="text-sm font-semibold text-amber-800">{money(a.totals.waiting)} collected, not posted yet{can(user, "jar_edit") && <> · <a href="/cash/post" className="text-(--brand)">To post ›</a></>}</p>}
       </Card>
 
-      {can(user, "payment_receive") && <div className="print:hidden"><ReceivePayment customerId={id} openBills={open} today={today} account="jar" startOpen={one(sp.receive) === "1"} /></div>}
+      {can(user, "jar_edit") && <div className="print:hidden"><ReceivePayment customerId={id} openBills={open} today={today} account="jar" startOpen={one(sp.receive) === "1"} /></div>}
 
       <section className="space-y-2 print:hidden">
         <H>20 L dues</H>
@@ -71,14 +71,14 @@ export default async function JarAccountPage({ params, searchParams }: { params:
                   <span className={`block text-xs font-semibold ${STATUS[d.status][1]}`}>{STATUS[d.status][0]}{d.status === "part_paid" ? `, ${money(d.due)} left` : ""}</span>
                 </span>
               </div>
-              {d.status !== "undone" && d.status !== "written_off" && can(user, "bill_cancel") && (
+              {d.status !== "undone" && d.status !== "written_off" && can(user, "jar_edit") && (
                 <CancelWithReason url={`/api/bills/${d.id}/cancel`} what="this due" effect="The customer no longer owes it. What was paid on it stays as 20 L money paid ahead." />
               )}
             </li>
           ))}
         </ul>
       </section>
-      {can(user, "write_off") && open.length > 0 && <div className="print:hidden"><WriteOff key={open.map((b) => b.id).join()} customerId={id} openBills={open} today={today} what="due" /></div>}
+      {can(user, "jar_edit") && open.length > 0 && <div className="print:hidden"><WriteOff key={open.map((b) => b.id).join()} customerId={id} openBills={open} today={today} what="due" /></div>}
 
       <section className="space-y-2 print:hidden">
         <H>20 L payments</H>
@@ -94,7 +94,7 @@ export default async function JarAccountPage({ params, searchParams }: { params:
                 </span>
                 <b className={`shrink-0 ${p.cancelled ? "line-through" : ""}`}>{money(p.amount)}</b>
               </div>
-              {!p.cancelled && !p.shared && can(user, "payment_cancel") && (
+              {!p.cancelled && !p.shared && can(user, "jar_edit") && (
                 <CancelWithReason url={`/api/payments/${p.id}/cancel`} what="payment" effect="The 20 L dues it paid are owed again." />
               )}
             </li>

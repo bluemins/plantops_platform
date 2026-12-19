@@ -1580,3 +1580,9 @@ Owner 2026-12-19. Decisions with why, and how it works: `docs/JAR_ACCOUNT_PHASE_
 - Made while building: month update and 20 L money paid ahead (plan, "How it works"); a 20 L payment sends no Connect push;
   "Cancel this due" on the customer's 20 L page (owner, Accounts) replaces cancelling the OB20 / J20 bill.
 - Tests: `test/jar-account.test.ts` (9), updated `jar-month`, `collections`, `access`.
+
+## 2026-12-19 — 20 L: view only for everyone but the owner (v0.116.1)
+
+Owner 2026-12-19, because the other 20 L app keeps the transactions. Access row `jar_edit` (owner), checked in `receiveInTx`,
+`cancelBill`, `cancelPayment` (also older payments that paid 20 L dues), `postLine` and `turnDownLine`; write-off was already
+owner-only. Accounts still save collections on the day sheet; a 20 L line waits for the owner. No migration.

@@ -5,14 +5,14 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ledgerCancelNotification, paymentNotification } from "@/server/notify";
-import { addCollection, collectionsList, collectionSearch, jarImport, jarPreview, postLine, type JarImportInput } from "@/server/collections";
+import { addCollection, collectionsList, collectionSearch, jarImport, jarPreview, postLine, turnDownLine, type JarImportInput } from "@/server/collections";
 import { startCashBook } from "@/server/cash";
 import { createCustomer, listCustomers } from "@/server/customers";
 import { deskCustomerDues } from "@/server/accounts-desk";
 import { jarAccount, jarCheck, jarCsvRows, jarDueOf, jarList, jarOwed, jarTile, movePayment } from "@/server/jar-account";
 import { monthImport, monthPreview, monthUndo } from "@/server/jar-month";
 import { readJarSheet } from "@/lib/jar-import";
-import { account, billsList, cancelPayment, paymentsList, receivePayment, writeOff } from "@/server/ledger";
+import { account, billsList, cancelBill, cancelPayment, paymentsList, receivePayment, writeOff } from "@/server/ledger";
 import { asOwner, auditRows, ocUser, plant, refused } from "./helpers";
 
 const HEAD = ["Ref. No.", "Customer Name", "Payment Preference", "Status", "Mobile No.", "Group", "Total Due"];
@@ -67,6 +67,27 @@ describe("20 L kept apart from the boxes", () => {
     expect((await jarAccount(s.p.owner, s.ekart)).boxes_due).toBeNull();
   });
 
+  it("20 L is view only for everyone but the owner: no payment, cancel or write-off by Accounts (owner, 2026-12-19)", async () => {
+    const s = await setup();
+    const p = await s.pay(s.ekart, "100", "jar");
+    const mixed = await s.pay(s.fancy, "60"); // an older payment for boxes that also paid 20 L, from before the two accounts
+    const due20 = (await jarAccount(s.p.owner, s.fancy)).dues[0]!.id;
+    await asOwner(`update order_capture.payment_allocations set bill_id = $2 where payment_id = $1`, [mixed.id, due20]);
+    const box = await s.pay(s.plain, "10");
+    const give = { customer_id: s.ekart, amount: "5", payment_date: DAY, mode: "cash" as const };
+    for (const u of [s.accounts, s.marketing, s.p.desk, s.p.support]) {
+      expect((await refused(() => receivePayment(u, { ...give, account: "jar" }))).status).toBe(403);
+      expect((await refused(() => cancelBill(u, due20, { reason: "not mine" }))).status).toBe(403);
+      for (const id of [p.id, mixed.id]) expect((await refused(() => cancelPayment(u, id, { reason: "not mine" }))).status).toBe(403);
+      expect((await refused(() => writeOff(u, s.fancy, { bill_ids: [due20], written_off_on: DAY, reason: "not mine" }))).status).toBe(403);
+    }
+    expect((await refused(() => receivePayment(s.accounts, { ...give, account: "jar" }))).message).toMatch(/view only/);
+    expect((await jarList(s.accounts)).totals!.due).toBe("420.00"); // they still see it: 400 + 20
+    // boxes are unchanged: Accounts take and cancel payments
+    await receivePayment(s.accounts, { ...give, customer_id: s.plain });
+    await cancelPayment(s.accounts, box.id, { reason: "typed twice" });
+  });
+
   it("a payment stays in its own account: 20 L money never pays a box bill, and the rest is 20 L paid ahead", async () => {
     const s = await setup();
     const p = await s.pay(s.fancy, "100", "jar");
@@ -103,20 +124,27 @@ describe("20 L kept apart from the boxes", () => {
     expect(["50.00", "200.00", "100.00", "30.00"].map((x) => [at(x).account, at(x).both])).toEqual([["jar", true], ["sales", true], ["jar", false], ["sales", false]]);
     expect((await jarList(s.p.owner)).totals!.waiting).toBe("150.00"); // the box money isn't 20 L money
     expect((await jarTile(s.p.tenantId)).badges.map((b) => b.text)).toEqual(["2 customers", "2 owe", "2 to post"]);
-    for (const x of ["50.00", "200.00", "100.00"]) await postLine(s.accounts, at(x).id, { bill_ids: [] });
+    // 20 L is view only for everyone but the owner (2026-12-19): Accounts post the boxes lines only
+    for (const x of ["50.00", "100.00"]) {
+      expect((await refused(() => postLine(s.accounts, at(x).id, { bill_ids: [] }))).message).toMatch(/view only/);
+      expect((await refused(() => postLine(s.accounts, at(x).id, { bill_ids: [], customer_id: s.plain }))).status).toBe(403);
+      expect((await refused(() => turnDownLine(s.accounts, at(x).id, { reason: "not mine" }))).status).toBe(403);
+    }
+    for (const x of ["50.00", "200.00", "100.00"]) await postLine(x === "200.00" ? s.accounts : s.p.owner, at(x).id, { bill_ids: [] });
     expect([(await s.box(s.fancy)).due, (await s.jar(s.fancy)).due, (await s.jar(s.ekart)).due]).toEqual(["650.00", "30.00", "400.00"]);
     // posted on the other account after all (picked again when posting), and on another customer who buys both: asked
     await addCollection(s.accounts, { cash_date: DAY, lines: [line(s.fancy, "10", "jar"), line(s.ekart, "5")] }, DAY);
     const more = (await collectionsList(s.accounts)).lines;
-    await postLine(s.accounts, more.find((l) => l.amount === "10.00")!.id, { bill_ids: [], account: "sales" });
+    await postLine(s.p.owner, more.find((l) => l.amount === "10.00")!.id, { bill_ids: [], account: "sales" });
     expect((await s.box(s.fancy)).due).toBe("640.00");
     const five = more.find((l) => l.amount === "5.00")!.id;
-    expect((await refused(() => postLine(s.accounts, five, { customer_id: s.fancy, bill_ids: [] }))).message).toMatch(/Choose which one/);
+    expect((await refused(() => postLine(s.p.owner, five, { customer_id: s.fancy, bill_ids: [] }))).message).toMatch(/Choose which one/);
     // a line from before the split: no account kept, so posting asks
     await asOwner(`update order_capture.collection_lines set account = null, customer_id = $2 where id = $1`, [five, s.fancy]);
     expect((await collectionsList(s.accounts)).lines.find((l) => l.id === five)!.account).toBeNull();
     expect((await refused(() => postLine(s.accounts, five, { bill_ids: [] }))).message).toMatch(/Choose which one/);
-    await postLine(s.accounts, five, { bill_ids: [], account: "jar" });
+    expect((await refused(() => postLine(s.accounts, five, { bill_ids: [], account: "jar" }))).status).toBe(403);
+    await postLine(s.p.owner, five, { bill_ids: [], account: "jar" });
     expect((await s.jar(s.fancy)).due).toBe("25.00");
   });
 

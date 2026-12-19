@@ -723,9 +723,11 @@ Design and decisions: `docs/CUSTOMER_PAGE_PHASE_PLAN.md`.
   reason (owner, Order desk); it stays on record. Needs https, so it works on the live address, not the LAN one.
 
 ### 20 L tile (v0.116.0)
-Design and decisions: `docs/JAR_ACCOUNT_PHASE_PLAN.md`. 20 L customers and what they owe, apart from Sales (boxes). Owner and
-Accounts work in it; Marketing staff only see the dues. The tile shows only when the plant has 20 L customers.
-- **Dues:** who owes for 20 L, most first; Call / WhatsApp / **Receive**. **Customers:** everyone, with "Also buys boxes".
+Design and decisions: `docs/JAR_ACCOUNT_PHASE_PLAN.md`. 20 L customers and what they owe, apart from Sales (boxes). **Only
+the owner can change anything** (v0.116.1: the other 20 L app keeps the transactions); Accounts look at dues, customers and
+payments, Marketing staff at the dues. Cash collected from a 20 L customer still goes on the day sheet; the owner posts it in
+Cash → To post. The tile shows only when the plant has 20 L customers.
+- **Dues:** who owes for 20 L, most first; Call / WhatsApp / **Receive** (owner). **Customers:** everyone, with "Also buys boxes".
   **Payments:** 20 L money only. A customer's page: dues, payments, 20 L statement (print). There are no 20 L bills.
 - **A customer who buys both** has two accounts under one name. Each page links to the other. A payment is for one of them;
   if they pay for both, enter two amounts.

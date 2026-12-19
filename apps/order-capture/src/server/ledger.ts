@@ -629,6 +629,7 @@ export async function hasJar(tx: OcTx, tenantId: string, customerId: string) {
 export async function receiveInTx(tx: OcTx, user: OcUser, input: Omit<z.infer<typeof ReceivePaymentInput>, "account"> & { account?: LedgerAccount }) {
   const amount = paise(input.amount);
   const into = input.account ?? "sales";
+  if (into === "jar") requireAccess(user, "jar_edit");
   {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('order_capture.payment'), hashtext(${user.tenantId}))`);
     const scope = await partyScope(tx, user.tenantId, { kind: "customer", id: input.customer_id });
@@ -697,6 +698,7 @@ export async function cancelBill(user: OcUser, id: string, input: z.infer<typeof
   return withTenant(user.tenantId, async (tx) => {
     const [b] = await tx.select().from(bills).where(and(eq(bills.tenantId, user.tenantId), eq(bills.id, id))).for("update");
     if (!b) throw notFound("Bill not found");
+    if (isJarBill(b)) requireAccess(user, "jar_edit");
     if (b.cancelledAt) throw conflict(`${b.number} is already cancelled.`);
     await refuseCancelIfFiled(tx, user.tenantId, b);
     const reversed = await reverseAllocations(tx, user, { billId: id });
@@ -715,6 +717,14 @@ export async function cancelPayment(user: OcUser, id: string, input: z.infer<typ
   return withTenant(user.tenantId, async (tx) => {
     const [p] = await tx.select().from(payments).where(and(eq(payments.tenantId, user.tenantId), eq(payments.id, id))).for("update");
     if (!p) throw notFound("Payment not found");
+    if (!can(user, "jar_edit")) {
+      // an older payment that also paid 20 L dues counts as 20 L money too
+      const paidJar = await tx.execute(sql`
+        select 1 from order_capture.payment_allocations a join order_capture.bills b on b.tenant_id = a.tenant_id and b.id = a.bill_id
+         where a.tenant_id = ${user.tenantId} and a.payment_id = ${id}::uuid and b.source in ('opening', 'jar_month')
+         group by a.bill_id having sum(a.amount) <> 0 limit 1`);
+      if (p.account === "jar" || paidJar.rows.length) requireAccess(user, "jar_edit");
+    }
     if (p.cancelledAt) throw conflict(`Payment ${p.number} is already cancelled.`);
     await reverseAllocations(tx, user, { paymentId: id });
     await tx

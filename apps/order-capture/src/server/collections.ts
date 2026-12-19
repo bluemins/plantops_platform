@@ -346,13 +346,14 @@ async function waitingLine(tx: OcTx, t: string, id: string) {
   return l;
 }
 
-/** Owner, Accounts: make the waiting line a payment on the customer's account (Receive payment's rules). */
+/** Owner, Accounts (a 20 L line: the owner only): make the waiting line a payment on the customer's account (Receive payment's rules). */
 export async function postLine(user: OcUser, id: string, input: z.infer<typeof PostInput>) {
   requireAccess(user, "collection_post");
   return withTenant(user.tenantId, async (tx) => {
     const t = user.tenantId;
     await lineLock(tx, t);
     const l = await waitingLine(tx, t, id);
+    if (l.account === "jar") requireAccess(user, "jar_edit");
     const to = input.customer_id ?? l.customer.id;
     const other = to !== l.customer.id;
     const [target] = other ? await tx.select({ name: customers.name }).from(customers).where(and(eq(customers.tenantId, t), eq(customers.id, to))) : [{ name: l.customer.name }];
@@ -382,6 +383,7 @@ export async function turnDownLine(user: OcUser, id: string, input: z.infer<type
     const t = user.tenantId;
     await lineLock(tx, t);
     const l = await waitingLine(tx, t, id);
+    if (l.account === "jar") requireAccess(user, "jar_edit");
     await tx.insert(collectionPosts).values({ tenantId: t, lineId: id, outcome: "turned_down", reason: input.reason, createdBy: user.userId, createdByName: user.name });
     await audit(tx, user, "collection.turn_down", id, { customer: l.customer.name, amount: l.amount, entry: l.entry, reason: input.reason });
     return { ok: true };

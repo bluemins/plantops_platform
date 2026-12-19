@@ -44,3 +44,13 @@ either kind, so 20 L money could clear a box bill and the other way round.
 - **Promise to pay** (Accounts desk) is for box dues only.
 - **Profit & Loss and the income charts never had 20 L income** (the imported dues were never sales); money received shows in
   cash flow.
+
+## Follow-up (owner, 2026-12-19, v0.116.1): view only for everyone but the owner
+**Decision:** "for 20L tile its readonly for everyone other than the owner". **Why:** the 20 L transactions are already kept in
+the other 20 L app; staff typing them here too would make the two apps disagree.
+- New right `jar_edit` (owner only), checked on the server: receive a 20 L payment, post or turn down a 20 L collection line,
+  cancel a 20 L due or payment (also an older payment that paid boxes and 20 L), write off. Accounts and Marketing staff see
+  what they saw before, without those buttons.
+- **Kept (made while building):** Accounts still record cash collected from a 20 L customer on the day sheet, because the cash
+  box must match. The line waits in Cash → To post with "20 L money: the owner posts this"; 20 L dues change only when the owner
+  posts it.
