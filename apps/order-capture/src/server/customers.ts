@@ -13,6 +13,7 @@ import { clean, NAME_MAX, NAME_MIN, PHONE_TYPED_MAX, PLACE_MAX, PLACE_MIN } from
 import { can, requireAccess } from "./access";
 import { latestLocations } from "./customer-details";
 import { listBalances, writtenOffBy } from "./ledger";
+import { ONLY_JAR } from "./jar-sql";
 import { audit } from "./audit";
 import { latestConsents, recordConsent } from "./consent";
 import { customerOfPhone, extraPhoneOwner } from "./drop/shops";
@@ -82,12 +83,14 @@ const firstLetter = sql<string>`case when upper(left(btrim(${customers.name}), 1
 const pinNow = sql`(select l.kind from order_capture.customer_locations l
   where l.tenant_id = ${customers.tenantId} and l.customer_id = ${customers.id} order by l.created_at desc limit 1)`;
 
-export async function listCustomers(user: OcUser, opts: { q?: string; showOff?: boolean; limit?: number; letter?: Letter; onlyIds?: string[]; loc?: "yes" | "no" } = {}) {
+export async function listCustomers(user: OcUser, opts: { q?: string; showOff?: boolean; limit?: number; letter?: Letter; onlyIds?: string[]; loc?: "yes" | "no"; withJar?: boolean } = {}) {
   requireAccess(user, "view_customers");
   const q = (opts.q ?? "").trim();
   const digits = normalisePhone(q) ?? q.replace(/\D/g, "");
   return withTenant(user.tenantId, async (tx) => {
-    const where = [eq(customers.tenantId, user.tenantId)];
+    // 20 L customers who never bought boxes have their own tile (owner, 2026-12-19): not on this list (New order still finds them: withJar)
+    const mine = opts.withJar ? eq(customers.tenantId, user.tenantId) : and(eq(customers.tenantId, user.tenantId), sql`not ${ONLY_JAR("customers")}`)!;
+    const where = [mine];
     if (!opts.showOff) where.push(eq(customers.active, true));
     // the brand filter: only these customers (none = an empty list)
     if (opts.onlyIds) where.push(opts.onlyIds.length ? inArray(customers.id, opts.onlyIds) : sql`false`);
@@ -110,7 +113,7 @@ export async function listCustomers(user: OcUser, opts: { q?: string; showOff?: 
     const [counts] = await tx
       .select({ total: sql<number>`count(*)::int`, off: sql<number>`count(*) filter (where not ${customers.active})::int` })
       .from(customers)
-      .where(eq(customers.tenantId, user.tenantId));
+      .where(mine);
     const shown = rows.slice(0, limit);
     // what each customer owes: owner only (and support, read-only); never sent to anyone else
     const balances = can(user, "ledger_totals") ? await listBalances(tx, user.tenantId, shown.map((c) => c.id)) : null;
@@ -122,11 +125,18 @@ export async function listCustomers(user: OcUser, opts: { q?: string; showOff?: 
       const [n] = await tx
         .select({ active: sql<number>`count(*)::int`, pinned: sql<number>`count(*) filter (where ${pinNow} = 'set')::int` })
         .from(customers)
-        .where(and(eq(customers.tenantId, user.tenantId), eq(customers.active, true)));
+        .where(and(mine, eq(customers.active, true)));
       const now = await latestLocations(tx, user.tenantId, shown.map((c) => c.id));
       locations = { pinned: n?.pinned ?? 0, active: n?.active ?? 0, at: Object.fromEntries([...now].map(([id, l]) => [id, l.at])) };
     }
-    return { customers: await views(tx, user.tenantId, shown), more: rows.length > limit, total: counts?.total ?? 0, off: counts?.off ?? 0, balances, writtenOff, letters, locations };
+    // a search may be for a 20 L customer: say so instead of "no customer matches"
+    const text = `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
+    const jar =
+      q && !opts.withJar && can(user, "jar_view")
+        ? ((await tx.execute<{ n: number }>(sql`select count(*)::int as n from order_capture.customers c where c.tenant_id = ${user.tenantId} and ${ONLY_JAR("c")}
+            and (c.name ilike ${text} or c.place ilike ${text} or (${digits.length >= 3} and c.phone like ${`%${digits}%`}))`)).rows[0]?.n ?? 0)
+        : 0;
+    return { jarFound: jar, customers: await views(tx, user.tenantId, shown), more: rows.length > limit, total: counts?.total ?? 0, off: counts?.off ?? 0, balances, writtenOff, letters, locations };
   });
 }
 

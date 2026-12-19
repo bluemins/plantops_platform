@@ -7,6 +7,9 @@ provide the **20 L customer list as an Excel sheet**; jar payments are credited 
 Status: **see section 0.**
 
 ## 0. Status and handover (2026-11-12 end of day, read this first)
+**Changed 2026-12-19 (v0.116.0): Cash → 20 L is now its own launcher tile** (dues, customers, payments, month update; 20 L money
+kept apart from boxes). `docs/JAR_ACCOUNT_PHASE_PLAN.md` wins over what this file says about 20 L dues, "bills" and posting.
+
 **Live: Sales v0.68.0** (`production` = `f650a1a`). Plan for everything left: **section 9** (approved by the owner
 2026-11-12; it wins over the older outline in sections 3–7). Each step: plan → **ask before its migration** → tests →
 `next build` → notes → deploy only when the owner says.

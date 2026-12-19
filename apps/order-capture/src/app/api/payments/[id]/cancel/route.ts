@@ -12,6 +12,6 @@ export const POST = handle(async (req, ctx: Ctx) => {
   const user = await requireApiUser();
   const id = uuidParam((await ctx.params).id);
   const done = await cancelPayment(user, id, await readJson(req, CancelInput));
-  after(() => kit.notify(user.tenantId, ledgerCancelNotification(user, "payment", id, { number: done.number, customer: done.customer, amount: done.amount, reason: done.reason })));
+  after(() => kit.notify(user.tenantId, ledgerCancelNotification(user, "payment", id, { number: done.number, customer: done.customer, amount: done.amount, account: done.account, reason: done.reason })));
   return json({ ok: true });
 });

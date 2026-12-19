@@ -262,9 +262,9 @@ export function jarMonthPlan(sheet: JarSheet, known: Map<string, KnownJar>, allR
       } else rows.push({ ...base, action: "left", reason: "mixed" });
       continue;
     }
-    if (S < 0n) rows.push({ ...base, action: "flagged", reason: "negative" });
+    if (diff === 0n) rows.push({ ...base, action: "matches", reason: null });
+    else if (S < 0n) rows.push({ ...base, action: "flagged", reason: "negative" });
     else if (diff < 0n) rows.push({ ...base, action: "flagged", reason: "lower" });
-    else if (diff === 0n) rows.push({ ...base, action: "matches", reason: null });
     else if (c?.action === "leave") rows.push({ ...base, action: "left", reason: null });
     else rows.push({ ...base, action: "billed", reason: null, bill: rupees(diff) });
   }

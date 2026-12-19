@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { Card } from "@plantops/ui";
 import { GST_STATES } from "@plantops/types";
-import { TERMS_LABEL, type BillTerms } from "@/lib/ledger";
+import { isJarBill, TERMS_LABEL, type BillTerms } from "@/lib/ledger";
 import { money } from "@/lib/money";
 import { can } from "@/server/access";
 import { kit } from "@/server/kit";
@@ -32,6 +32,8 @@ export default async function BillPage({ params }: { params: Params }) {
   const user = await requirePageUser(`/bills/${id}`);
   if (!can(user, "account_view")) redirect("/");
   const [plant, b] = await Promise.all([kit.branding(user.tenantId), orNotFound(billDetail(user, id))]);
+  // a 20 L due isn't a bill (owner, 2026-12-19): its own tile shows it
+  if (isJarBill(b) && b.party?.kind === "customer") redirect(`/jar/${b.party.id}`);
   const [story, editForm] = await Promise.all([salesBillStory(user, b), !b.cancelled && can(user, "bill_edit") ? billEditForm(user, b.id) : null]);
   const partyHref = b.party ? (b.party.kind === "customer" ? `/customers/${b.party.id}` : `/customers/z/${b.party.id}`) : null;
   return (
@@ -43,7 +45,7 @@ export default async function BillPage({ params }: { params: Params }) {
         <BillBadge status={b.status} due={money(b.due)} />
       </div>
       <p className="text-sm text-slate-600">
-        {plant?.name} · {b.source === "opening" ? `Opening balance brought in by ${b.created_by}` : b.source === "jar_month" ? `20 L month bill brought in by ${b.created_by}` : b.opening_balance ? "Opening balance from Zoho" : b.source === "zoho" ? "Imported from Zoho" : `Made by ${b.created_by}`} · {day(b.bill_date)}
+        {plant?.name} · {b.opening_balance ? "Opening balance from Zoho" : b.source === "zoho" ? "Imported from Zoho" : `Made by ${b.created_by}`} · {day(b.bill_date)}
         {b.due_date ? ` · due ${day(b.due_date)}` : ""}{b.terms ? ` (${TERMS_LABEL[b.terms as BillTerms]})` : ""}
       </p>
 
@@ -84,7 +86,7 @@ export default async function BillPage({ params }: { params: Params }) {
       </Card>
 
       <Card className="space-y-2">
-        {b.lines.length === 0 && <p className="text-sm text-slate-500">{b.source === "opening" ? "What the customer owed before PlantOps (from the list it was brought in from)." : b.source === "jar_month" ? "20 L deliveries for the month, from the 20 L report's Remaining (see the note)." : b.opening_balance ? "What the customer owed before Zoho." : "No lines."}</p>}
+        {b.lines.length === 0 && <p className="text-sm text-slate-500">{b.opening_balance ? "What the customer owed before Zoho." : "No lines."}</p>}
         {b.lines.map((l) => (
           <div key={l.line_no} className={`flex justify-between gap-3 text-sm ${l.free ? "rounded-lg bg-green-50 px-2 py-1" : ""}`}>
             <span className="break-words">

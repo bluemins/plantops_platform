@@ -43,6 +43,10 @@ function TileNumbers({ url }: { url: string }) {
       live = false;
     };
   }, [url]);
+  return <Numbers s={s} />;
+}
+
+function Numbers({ s }: { s?: Summary }) {
   if (!s) return <span className="inline-block h-5 w-24 animate-pulse rounded-full bg-slate-100" />;
   if (s.state === "unavailable") return <Badge text="Numbers unavailable right now" className="bg-slate-100 text-slate-500" />;
   if (!s.badges.length) return <Badge text="All clear" className={TONES.ok} />;
@@ -177,7 +181,26 @@ export function extraCards(roles: readonly string[], tiles: readonly Tile[]) {
     marketing: !owner && salesOpen && roles.includes("marketing_staff") && roles.some((r) => r === "order_desk" || r === "accounts" || r === "delivery_staff"),
     // owners and Accounts: the Accounts desk card (owner, 2026-11-23); Marketing staff too, view-only desk (owner, 2026-12-09)
     accountsDesk: salesOpen && (owner || roles.includes("accounts") || roles.includes("marketing_staff")),
+    // 20 L: the same people; hidden by itself when the plant has no 20 L customers (owner, 2026-12-19)
+    jar: salesOpen && (owner || roles.includes("accounts") || roles.includes("marketing_staff")),
   };
+}
+
+/**
+ * 20 L (owner, 2026-12-19): the 20 L customers and their dues, kept apart from Sales; opened inside the Sales app. Shown
+ * only once the numbers say the plant has 20 L customers, so other plants never see it.
+ */
+export function JarCard({ summaryUrl, openHref }: { summaryUrl: string; openHref: string }) {
+  const [s, setS] = useState<Summary>();
+  useEffect(() => {
+    let live = true;
+    api<Summary>(summaryUrl).then((r) => live && setS(r.ok ? r.data : { state: "unavailable" }));
+    return () => {
+      live = false;
+    };
+  }, [summaryUrl]);
+  if (!s || (s.state !== "unavailable" && !s.badges.length)) return null;
+  return <OwnerCard icon="🫙" title="20 L" text="20 L customers, dues and payments" summary={s} openHref={openHref} />;
 }
 
 /** Accounts desk (owner, 2026-11-23): order stages and customer dues for the Accounts staff, opened in Sales. */
@@ -227,7 +250,7 @@ export function BoardCard() {
   return <OwnerCard icon="📝" title="Plant board" text="Everyone can write · plan the next day" summaryUrl="/api/board/summary" openHref="/board" />;
 }
 
-function OwnerCard({ icon, title, text, summaryUrl, openHref }: { icon: string; title: string; text: string; summaryUrl: string; openHref: string }) {
+function OwnerCard({ icon, title, text, summaryUrl = "", summary, openHref }: { icon: string; title: string; text: string; summaryUrl?: string; /** numbers already fetched */ summary?: Summary; openHref: string }) {
   return (
     <a href={openHref} className="block h-full">
       <Card className="flex h-full items-center justify-between gap-3 border-(--brand) hover:bg-slate-50">
@@ -236,7 +259,7 @@ function OwnerCard({ icon, title, text, summaryUrl, openHref }: { icon: string; 
             <span aria-hidden="true">{icon}</span> {title}
           </span>
           <span className="block text-sm text-slate-500">{text}</span>
-          <TileNumbers url={summaryUrl} />
+          {summary ? <Numbers s={summary} /> : <TileNumbers url={summaryUrl} />}
         </span>
         <span aria-hidden="true" className="text-xl text-(--brand)">→</span>
       </Card>

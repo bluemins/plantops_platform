@@ -6,7 +6,7 @@ import { noSalespersonBills } from "@/server/bill-edit";
 import { gstQueue, salespeople } from "@/server/bill-make";
 import { waitingCount } from "@/server/calls-tab";
 import { kit } from "@/server/kit";
-import { BILL_FILTERS, BILL_KINDS, billsList, type BillFilter, type BillKind } from "@/server/ledger";
+import { BILL_FILTERS, billsList, type BillFilter } from "@/server/ledger";
 import { requirePageUser } from "@/server/session";
 import { FindBillBox } from "../bill-story";
 import { Header } from "../header";
@@ -16,7 +16,6 @@ import { BillBadge, GstTag, SectionTabs } from "../parts";
 type Search = Promise<Record<string, string | string[] | undefined>>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 const LABEL: Record<BillFilter, string> = { open: "Due", overdue: "Overdue", paid: "Paid", written_off: "Written off", cancelled: "Cancelled", all: "All" };
-const KIND_LABEL: Record<BillKind, string> = { all: "All bills", jar: "20 L (OB20 / J20)", other: "Other bills" };
 const field ="min-h-12 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base focus:border-(--brand) focus:outline-none";
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -26,8 +25,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
   if (!can(user, "ledger_view")) redirect("/");
   const sp = await searchParams;
   const show = (BILL_FILTERS.find((x) => x === one(sp.show)) ?? "open") as BillFilter;
-  const kind = (BILL_KINDS.find((x) => x === one(sp.kind)) ?? "all") as BillKind;
-  const f = { show, kind, q: one(sp.q).slice(0, 100), from: one(sp.from), to: one(sp.to) };
+  const f = { show, q: one(sp.q).slice(0, 100), from: one(sp.from), to: one(sp.to) };
   // "No salesperson" (owner 2026-12-05): bills saved without one, to set them (Edit bill details)
   const nosp = one(sp.nosp) === "1";
   const editor = can(user, "bill_edit");
@@ -40,7 +38,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
     nosp && editor ? salespeople(user.tenantId) : Promise.resolve([]),
   ]);
   const gstWaiting = gst.not_sent.length + gst.sent.length;
-  const link = (s: BillFilter, k: BillKind = kind) => `/bills?${new URLSearchParams({ show: s, ...(k !== "all" ? { kind: k } : {}), ...(f.q ? { q: f.q } : {}), ...(f.from ? { from: f.from } : {}), ...(f.to ? { to: f.to } : {}) })}`;
+  const link = (s: BillFilter) => `/bills?${new URLSearchParams({ show: s, ...(f.q ? { q: f.q } : {}), ...(f.from ? { from: f.from } : {}), ...(f.to ? { to: f.to } : {}) })}`;
   const chip = (on: boolean) => `inline-flex min-h-10 items-center rounded-full border px-4 text-sm font-semibold ${on ? "border-(--brand) bg-(--brand-soft) text-(--brand)" : "border-slate-300 bg-white text-slate-700"}`;
   return (
     <div className="space-y-4">
@@ -76,13 +74,6 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
           </a>
         ))}
       </nav>
-      <nav aria-label="Kind of bill" className="flex flex-wrap gap-2">
-        {BILL_KINDS.map((k) => (
-          <a key={k} href={link(show, k)} aria-current={k === kind ? "page" : undefined} className={chip(k === kind)}>
-            {KIND_LABEL[k]}
-          </a>
-        ))}
-      </nav>
       {(missing.count > 0 || nosp) && (
         <nav aria-label="Salesperson" className="flex flex-wrap gap-2">
           <a href={nosp ? link(show) : "/bills?nosp=1"} aria-current={nosp ? "page" : undefined} className={chip(nosp)}>
@@ -92,7 +83,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
       )}
       {nosp ? (
         <>
-          <p className="text-sm text-slate-600">Bills saved without a salesperson (not cancelled; opening balances and 20 L bills left out), newest first.</p>
+          <p className="text-sm text-slate-600">Bills saved without a salesperson (not cancelled; opening balances left out), newest first.</p>
           {missing.bills.length === 0 ? (
             <p className="text-sm text-slate-500">Every bill has a salesperson.</p>
           ) : editor ? (
@@ -109,7 +100,6 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
       ) : (<>
       <form method="get" className="space-y-2">
         <input type="hidden" name="show" value={show} />
-        {kind !== "all" && <input type="hidden" name="kind" value={kind} />}
         <input name="q" defaultValue={f.q} className={field} placeholder="Search bill no., GST invoice no., name or mobile" />
         <div className="grid grid-cols-2 gap-2">
           <label className="text-sm">From<input type="date" name="from" defaultValue={f.from} className={field} /></label>
@@ -126,7 +116,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Search
               <span className="min-w-0">
                 <span className="block font-semibold break-words">{b.name}{b.gst && <GstTag />}</span>
                 <span className="block text-sm text-slate-500">
-                  {b.number}{b.source === "jar_month" ? " · 20 L month" : b.opening_balance ? " · opening balance" : b.source === "zoho" ? " · Zoho" : ""}{b.order_ref ? ` · ${b.order_ref}` : ""} · {day(b.bill_date)}
+                  {b.number}{b.opening_balance ? " · opening balance" : b.source === "zoho" ? " · Zoho" : ""}{b.order_ref ? ` · ${b.order_ref}` : ""} · {day(b.bill_date)}
                 </span>
               </span>
               <span className="shrink-0 text-right">

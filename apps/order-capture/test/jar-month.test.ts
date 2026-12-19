@@ -6,10 +6,11 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { jarMonthPlan, monthEnd, monthNumber, readJarSheet, type KnownJar } from "@/lib/jar-import";
-import { jarImport, jarList, jarPreview, type JarImportInput } from "@/server/collections";
+import { jarImport, jarPreview, type JarImportInput } from "@/server/collections";
 import { createCustomer } from "@/server/customers";
+import { jarAccount, jarList } from "@/server/jar-account";
 import { monthHistory, monthImport, monthLines, monthPreview, monthUndo, type MonthInput } from "@/server/jar-month";
-import { account, billsList, receivePayment, type BillKind } from "@/server/ledger";
+import { account, billsList, receivePayment } from "@/server/ledger";
 import { asOwner, auditRows, ocUser, plant, refused } from "./helpers";
 
 afterEach(() => vi.restoreAllMocks());
@@ -69,7 +70,7 @@ describe("the month update, in the database", () => {
       const pv = await monthPreview(p.owner, i, today);
       return monthImport(p.owner, { ...i, expect: { billed: pv.counts.billed, total: pv.totals.billed } }, today);
     };
-    const due = async (cust: string) => (await account(p.owner, { kind: "customer", id: cust })).totals.due;
+    const due = async (cust: string) => (await jarAccount(p.owner, cust)).totals.due;
     return { p, fancy, ekart, input, bring, due };
   }
   const NOV = (ekart: number, padma: number, fancy: number, extra: unknown[][] = []) => [
@@ -81,7 +82,7 @@ describe("the month update, in the database", () => {
 
   it("bills what the report shows more (after a payment in PlantOps), matches the rest, leaves Fancy (also buys boxes) to the owner", async () => {
     const s = await setup();
-    await receivePayment(s.p.owner, { customer_id: s.ekart, amount: "200", payment_date: "2026-10-20", mode: "cash", bill_ids: [] });
+    await receivePayment(s.p.owner, { customer_id: s.ekart, account: "jar", amount: "200", payment_date: "2026-10-20", mode: "cash", bill_ids: [] });
     expect(await s.due(s.ekart)).toBe("300.00");
     const pv = await monthPreview(s.p.owner, s.input(NOV(900, 280, 150, [row(4000, "New Shop", 9437000001, 70)])), TODAY);
     expect(pv.rows.map((r) => [r.ref, r.action, r.plantops, r.bill, r.mixed])).toEqual([
@@ -95,11 +96,8 @@ describe("the month update, in the database", () => {
     const bill = (await asOwner(`select number, source, bill_date::text, due_date::text, total::text, ref_no, order_id from order_capture.bills where tenant_id = $1 and source = 'jar_month'`, [s.p.tenantId])).rows;
     expect(bill).toEqual([{ number: "J20-3287-2026-10", source: "jar_month", bill_date: "2026-10-31", due_date: "2026-10-31", total: "600.00", ref_no: null, order_id: null }]);
     expect(await s.due(s.ekart)).toBe("900.00");
-    // Bills list "20 L" filter: the OB20 opening dues + the J20 month bill, never the box bill B-0001 (owner, 2026-12-05)
-    const nums = async (kind: BillKind) => (await billsList(s.p.owner, { show: "all", kind })).bills.map((b) => b.number).sort();
-    expect(await nums("jar")).toEqual(["J20-3287-2026-10", "OB20-000123811", "OB20-1521", "OB20-3287"]);
-    expect(await nums("other")).toEqual(["B-0001"]);
-    expect((await nums("all")).length).toBe(5);
+    // the Bills list is boxes only: 20 L has its own tile (owner, 2026-12-19)
+    expect((await billsList(s.p.owner, { show: "all" })).bills.map((b) => b.number)).toEqual(["B-0001"]);
     expect((await jarList(s.p.owner)).customers.find((c) => c.customer_id === s.ekart)!.due).toBe("900.00");
     const hist = await monthHistory(s.p.owner);
     expect(hist.map((h) => [h.month, h.live, h.undone])).toEqual([["2026-10", 1, false]]);
@@ -116,7 +114,8 @@ describe("the month update, in the database", () => {
     const i = s.input([row(3287, "Ekart Logistics Bijepur", 9658363636, 400), row("#000123811/ Nov-2024", "Padmalochan Mirdha Bijepur", 9938819283, -20), row(1521, "Seth Fancy Bijepur", "8114733613", 150)], "2026-10", { choices: { "1521": { action: "bill", amount: "70" } } });
     const r = await s.bring(i);
     expect(r).toMatchObject({ billed: 1, billed_total: "70.00", flagged: 2 });
-    expect(await s.due(s.fancy.id)).toBe("1000.00"); // 850 box bill + 80 opening + 70 typed
+    expect(await s.due(s.fancy.id)).toBe("150.00"); // 80 opening + 70 typed; the 850 box bill is another account
+    expect((await account(s.p.owner, { kind: "customer", id: s.fancy.id })).totals.due).toBe("850.00");
     expect(await s.due(s.ekart)).toBe("500.00");
   });
 
@@ -128,7 +127,7 @@ describe("the month update, in the database", () => {
     expect(again.message).toMatch(/already imported/);
     // a payment on the month bill blocks the undo
     const bill = ((await asOwner(`select id from order_capture.bills where tenant_id = $1 and source = 'jar_month'`, [s.p.tenantId])).rows[0] as { id: string }).id;
-    await receivePayment(s.p.owner, { customer_id: s.ekart, amount: "100", payment_date: "2026-11-11", mode: "cash", bill_ids: [bill] });
+    await receivePayment(s.p.owner, { customer_id: s.ekart, account: "jar", amount: "100", payment_date: "2026-11-11", mode: "cash", bill_ids: [bill] });
     expect((await refused(() => monthUndo(s.p.owner, "2026-10", { reason: "wrong file" }))).message).toMatch(/J20-3287-2026-10/);
     const pay = ((await asOwner(`select id from order_capture.payments where tenant_id = $1 order by created_at desc limit 1`, [s.p.tenantId])).rows[0] as { id: string }).id;
     const { cancelPayment } = await import("@/server/ledger");

@@ -14,6 +14,7 @@ import { audit } from "./audit";
 import { schema, withTenant, type OcTx } from "./db";
 import { badRequest, notFound } from "./http";
 import { lastRates } from "./orders";
+import { ONLY_JAR } from "./jar-sql";
 import { activeProducts, effectiveRates, type RateView } from "./rates";
 import type { OcUser } from "./session";
 
@@ -186,11 +187,11 @@ export interface BrandIndex {
  */
 export async function customerBrandIndex(user: OcUser, opts: { showOff?: boolean } = {}): Promise<BrandIndex> {
   requireAccess(user, "view_customers");
-  return brandIndexOf(user.tenantId, opts);
+  return brandIndexOf(user.tenantId, { ...opts, noJar: true });
 }
 
 /** The same index without an access check: callers check their own row first (the Shop map: map_view). */
-export async function brandIndexOf(tenantId: string, opts: { showOff?: boolean } = {}): Promise<BrandIndex> {
+export async function brandIndexOf(tenantId: string, opts: { showOff?: boolean; noJar?: boolean } = {}): Promise<BrandIndex> {
   const products = await activeProducts(tenantId);
   return withTenant(tenantId, async (tx) => {
     const user = { tenantId };
@@ -199,6 +200,7 @@ export async function brandIndexOf(tenantId: string, opts: { showOff?: boolean }
     const labels = await labelsOf(tx, user.tenantId, rates, null);
     const where = [eq(customers.tenantId, user.tenantId)];
     if (!opts.showOff) where.push(eq(customers.active, true));
+    if (opts.noJar) where.push(sql`not ${ONLY_JAR("customers")}`); // the customer list: 20 L customers have their own tile
     const rows = await tx.select({ id: customers.id }).from(customers).where(and(...where));
     // the name shown on a chip: as on Rates, else as first seen on a customer
     const shown = new Map(rates.filter((r) => r.brand).map((r) => [key(r.brand), r.brand]));

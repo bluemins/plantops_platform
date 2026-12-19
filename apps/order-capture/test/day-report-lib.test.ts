@@ -21,6 +21,7 @@ const facts = (over: Partial<DayFacts> = {}): DayFacts => ({
     { mode: "upi", customer: "Sahu Stores", amount: 850_000n },
     { mode: "cash", customer: "Ravi", amount: 120_000n },
   ],
+  jarPayments: [],
   vans: [{ vehicle: "Mini", person: "Dillip", sales: 600_000n, notPaid: 80_000n, handedIn: 500_000n, difference: -15_000n, costs: 25_000n }],
   purchases: { bills: 1, total: 2_640_000n, paid: 1_500_000n },
   sales: 4_865_000n,

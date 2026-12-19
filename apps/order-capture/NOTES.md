@@ -1568,3 +1568,15 @@ reports run on to more pages, text never smaller).
 
 Owner 2026-12-19. Same rule as Sales by Item (`avgPrice`), on customers, group lines, the total and the CSV. It is across
 every product the customer bought, so a note says to pick one item to compare customers. No migration.
+
+## 2026-12-19 — 20 L tile: 20 L dues apart from the boxes (v0.116.0)
+
+Owner 2026-12-19. Decisions with why, and how it works: `docs/JAR_ACCOUNT_PHASE_PLAN.md`.
+- New pages `/jar` (Dues), `/jar/customers`, `/jar/payments`, `/jar/month`, `/jar/import`, `/jar/check` (Buys both),
+  `/jar/<customer>`; `src/server/jar-account.ts`, `src/server/jar-sql.ts`. Cash loses its "20 L" tab.
+- Sales leaves 20 L out of bills, payments, balances, customer list, Accounts desk, Receivables, day report, answers, CSVs.
+- Migration `0041_jar_account.sql`: `payments.account` (+ UPDATE grant on that column only), `collection_lines.account`.
+- Access rows `jar_view`, `jar_payments`, `jar_check`, `payment_move`. Audit `payment.move`. Summary view `jar` (platform card).
+- Made while building: month update and 20 L money paid ahead (plan, "How it works"); a 20 L payment sends no Connect push;
+  "Cancel this due" on the customer's 20 L page (owner, Accounts) replaces cancelling the OB20 / J20 bill.
+- Tests: `test/jar-account.test.ts` (9), updated `jar-month`, `collections`, `access`.

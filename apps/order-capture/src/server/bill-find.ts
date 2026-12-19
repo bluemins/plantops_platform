@@ -9,6 +9,7 @@ import { PROMISE_LABEL, promiseStates } from "@/lib/promises";
 import { formatRef } from "@/lib/ref";
 import { can, requireAccess } from "./access";
 import { withTenant } from "./db";
+import { PAYMENT_PART } from "./jar-sql";
 import { istToday, type BillDetail } from "./ledger";
 import { allPromises } from "./promises";
 import type { PurchaseBillDetail } from "./purchases";
@@ -241,9 +242,9 @@ async function billPromise(user: OcUser, b: BillDetail, today: string): Promise<
   if (!promises.length) return null;
   const pays = await withTenant(user.tenantId, (tx) =>
     tx.execute<{ payment_date: string; amount: string }>(sql`
-      select p.payment_date::text, p.amount::text from order_capture.payments p
+      select p.payment_date::text, ${PAYMENT_PART("p", "sales")}::numeric(18, 2)::text as amount from order_capture.payments p
         left join order_capture.zoho_contacts zc on zc.tenant_id = p.tenant_id and zc.id = p.zoho_contact_id
-       where p.tenant_id = ${user.tenantId} and p.cancelled_at is null
+       where p.tenant_id = ${user.tenantId} and p.cancelled_at is null and ${PAYMENT_PART("p", "sales")} > 0
          and ${party.kind === "customer" ? sql`coalesce(p.customer_id, zc.customer_id) = ${party.id}` : sql`p.zoho_contact_id = ${party.id}`}`),
   );
   const current = promiseStates(promises, pays.rows.map((r) => ({ customer_key: key, payment_date: r.payment_date, amount: paise(r.amount) })), today).current;

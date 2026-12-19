@@ -117,7 +117,7 @@ export async function searchForOrder(user: OcUser, q: string) {
   requireAccess(user, "enter");
   const text = q.trim();
   if (text.length < 2) return { customers: [], more: false };
-  const { customers: found, more } = await listCustomers(user, { q: text, showOff: true, limit: 8 });
+  const { customers: found, more } = await listCustomers(user, { q: text, showOff: true, limit: 8, withJar: true });
   return { customers: found, more };
 }
 

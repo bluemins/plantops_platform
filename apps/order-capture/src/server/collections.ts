@@ -9,10 +9,11 @@
 //   src/server/ledger.ts receiveInTx), possibly on another customer picked at posting; or it is turned down with a reason.
 //   A posted line whose payment is later cancelled waits again. Nothing is changed or deleted.
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { cashRef, paise, rupees } from "@/lib/cash";
 import { jarPlan, type JarChoice, type JarSheet, type PlanCustomer } from "@/lib/jar-import";
+import type { LedgerAccount } from "@/lib/ledger";
 import { requireAccess } from "./access";
 import { audit } from "./audit";
 import { addDays, cashLock, closesOf, entryWindow, istToday } from "./cash";
@@ -20,6 +21,7 @@ import { insertCustomer } from "./customers";
 import { schema, withTenant, type OcTx } from "./db";
 import { extraPhoneOwners } from "./drop/shops";
 import { badRequest, conflict, notFound } from "./http";
+import { HAS_BOXES, HAS_JAR, JAR_BILL } from "./jar-sql";
 import { receiveInTx } from "./ledger";
 import type { OcUser } from "./session";
 
@@ -158,7 +160,7 @@ export const CollectionInput = z.object({
   cash_date: Day,
   work_date: Day.optional(),
   lines: z
-    .array(z.object({ customer_id: z.uuid(), amount: Amount, mode: z.enum(["cash", "upi"]), note: z.string().trim().max(300).optional() }))
+    .array(z.object({ customer_id: z.uuid(), amount: Amount, mode: z.enum(["cash", "upi"]), /** needed only for a customer who buys both */ account: z.enum(["sales", "jar"]).optional(), note: z.string().trim().max(300).optional() }))
     .min(1, "Add at least one customer")
     .max(100),
 });
@@ -184,6 +186,8 @@ export async function addCollection(user: OcUser, input: CollectionInput, today 
     const nameOf = new Map(found.filter((c) => c.active).map((c) => [c.id, c.name]));
     const missing = ids.filter((id) => !nameOf.has(id));
     if (missing.length) throw badRequest("A customer on the list isn't in Sales (or is switched off). Pick again.");
+    const kinds = await accountsOf(tx, t, ids);
+    const accounts = input.lines.map((l) => pickAccount(nameOf.get(l.customer_id)!, kinds.get(l.customer_id), l.account));
 
     const cash = input.lines.filter((l) => l.mode === "cash").reduce((s, l) => s + paise(l.amount), 0n);
     const online = input.lines.filter((l) => l.mode === "upi").reduce((s, l) => s + paise(l.amount), 0n);
@@ -199,7 +203,7 @@ export async function addCollection(user: OcUser, input: CollectionInput, today 
     }
     const batch = randomUUID();
     await tx.insert(collectionLines).values(
-      input.lines.map((l, i) => ({ tenantId: t, batchId: batch, lineNo: i + 1, cashEntryId: entry?.id ?? null, customerId: l.customer_id, amount: rupees(paise(l.amount)), mode: l.mode, workDate: work, note: l.note || null, createdBy: user.userId, createdByName: user.name })),
+      input.lines.map((l, i) => ({ tenantId: t, batchId: batch, lineNo: i + 1, cashEntryId: entry?.id ?? null, customerId: l.customer_id, amount: rupees(paise(l.amount)), mode: l.mode, workDate: work, account: accounts[i]!, note: l.note || null, createdBy: user.userId, createdByName: user.name })),
     );
     const saved = { ref: entry?.ref ?? null, cash: rupees(cash), online: rupees(online), lines: input.lines.length, cash_date: input.cash_date, work_date: work };
     await audit(tx, user, "cash.collection", entry?.id ?? batch, saved);
@@ -207,18 +211,38 @@ export async function addCollection(user: OcUser, input: CollectionInput, today 
   });
 }
 
+/** Which accounts each customer has: 20 L, boxes, or both. */
+async function accountsOf(tx: OcTx, t: string, ids: string[]) {
+  const r = await tx.execute<{ id: string; jar: boolean; boxes: boolean }>(sql`
+    select c.id, ${HAS_JAR("c")} as jar, ${HAS_BOXES("c")} as boxes from order_capture.customers c
+     where c.tenant_id = ${t} and c.id in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`);
+  return new Map(r.rows.map((x) => [x.id, x]));
+}
+
+/**
+ * Boxes or 20 L (owner, 2026-12-19): money for a customer who buys both is never guessed, staff say which. Everyone else
+ * has one account only.
+ */
+function pickAccount(name: string, has: { jar: boolean; boxes: boolean } | undefined, picked: LedgerAccount | null | undefined): LedgerAccount {
+  if (picked === "jar" && !has?.jar) throw badRequest(`${name} isn't a 20 L customer.`);
+  if (picked) return picked;
+  if (has?.jar && has.boxes) throw badRequest(`${name} buys boxes and 20 L. Choose which one this money is for.`);
+  return has?.jar ? "jar" : "sales";
+}
+
 export type LineStatus = "waiting" | "posted" | "turned_down" | "void";
 
 /** Every line with its status (the latest post decides; a cancelled payment = waiting again; a cancelled entry = void). */
-async function linesWithStatus(tx: OcTx, t: string, where = sql`true`) {
+export async function linesWithStatus(tx: OcTx, t: string, where = sql`true`) {
   const rows = await tx.execute<{
     id: string; batch_id: string; line_no: number; cash_entry_id: string | null; entry_ref: number | null; entry_cancelled: boolean;
     customer_id: string; customer_name: string; phone: string; amount: string; mode: "cash" | "upi"; work_date: string; note: string | null;
-    created_by_name: string; created_at: Date; outcome: "posted" | "turned_down" | null; payment_id: string | null; payment_number: string | null;
+    created_by_name: string; created_at: Date; account: LedgerAccount | null; jar: boolean; boxes: boolean; outcome: "posted" | "turned_down" | null; payment_id: string | null; payment_number: string | null;
     payment_cancelled: boolean | null; payment_customer: string | null; reason: string | null; posted_by: string | null;
   }>(sql`
     select l.id, l.batch_id, l.line_no, l.cash_entry_id, e.ref_no as entry_ref, coalesce(e.cancelled_at is not null, false) as entry_cancelled,
            l.customer_id, c.name as customer_name, c.phone, l.amount::text, l.mode, l.work_date::text, l.note, l.created_by_name, l.created_at,
+           coalesce(case when p.outcome = 'posted' and pay.cancelled_at is null then pay.account end, l.account) as account, ${HAS_JAR("c")} as jar, ${HAS_BOXES("c")} as boxes,
            p.outcome, p.payment_id, pay.number as payment_number, pay.cancelled_at is not null as payment_cancelled, pay.customer_name as payment_customer,
            p.reason, p.created_by_name as posted_by
       from order_capture.collection_lines l
@@ -244,6 +268,10 @@ async function linesWithStatus(tx: OcTx, t: string, where = sql`true`) {
       by: r.created_by_name,
       at: new Date(r.created_at).toISOString(),
       status,
+      /** boxes or 20 L; null = an older line of a customer who buys both: asked when it is posted */
+      account: r.account ?? (r.jar && r.boxes ? null : r.jar ? ("jar" as const) : ("sales" as const)),
+      /** this customer has both accounts */
+      both: r.jar && r.boxes,
       payment: status === "posted" ? { id: r.payment_id!, number: r.payment_number!, customer: r.payment_customer! } : null,
       turned_down: status === "turned_down" ? { reason: r.reason!, by: r.posted_by! } : null,
     };
@@ -303,6 +331,8 @@ export const PostInput = z.object({
   customer_id: z.uuid().optional(),
   /** the bills it pays; none = oldest first */
   bill_ids: z.array(z.uuid()).max(500).default([]),
+  /** boxes or 20 L, when it isn't the one picked at collection (or none was) */
+  account: z.enum(["sales", "jar"]).optional(),
 });
 
 const lineLock = (tx: OcTx, t: string) => tx.execute(sql`select pg_advisory_xact_lock(hashtext('order_capture.collection'), hashtext(${t}))`);
@@ -323,8 +353,14 @@ export async function postLine(user: OcUser, id: string, input: z.infer<typeof P
     const t = user.tenantId;
     await lineLock(tx, t);
     const l = await waitingLine(tx, t, id);
+    const to = input.customer_id ?? l.customer.id;
+    const other = to !== l.customer.id;
+    const [target] = other ? await tx.select({ name: customers.name }).from(customers).where(and(eq(customers.tenantId, t), eq(customers.id, to))) : [{ name: l.customer.name }];
+    if (!target) throw notFound("Customer not found");
+    const account = pickAccount(target.name, (await accountsOf(tx, t, [to])).get(to), input.account ?? (other ? null : l.account));
     const p = await receiveInTx(tx, user, {
-      customer_id: input.customer_id ?? l.customer.id,
+      customer_id: to,
+      account,
       amount: l.amount,
       payment_date: l.work_date,
       mode: l.mode,
@@ -332,7 +368,7 @@ export async function postLine(user: OcUser, id: string, input: z.infer<typeof P
       bill_ids: input.bill_ids,
     });
     await tx.insert(collectionPosts).values({ tenantId: t, lineId: id, outcome: "posted", paymentId: p.id, createdBy: user.userId, createdByName: user.name });
-    await audit(tx, user, "collection.post", id, { payment: p.number, customer: p.customer, amount: p.amount, mode: p.mode, entry: l.entry });
+    await audit(tx, user, "collection.post", id, { payment: p.number, customer: p.customer, amount: p.amount, mode: p.mode, entry: l.entry, ...(account === "jar" ? { account } : {}) });
     return p;
   });
 }
@@ -352,23 +388,27 @@ export async function turnDownLine(user: OcUser, id: string, input: z.infer<type
   });
 }
 
-// ---------- finding customers on the collection screen; the 20 L list ----------
+// ---------- finding customers on the collection screen (the 20 L list: src/server/jar-account.ts) ----------
 
-/** Customers by any part of the name or phone digits, 20 L customers first, with what they owe and their last collection. */
+/** What customer `c` owes on the bills that match (needs the `paid` and `adj` lists). */
+const owes = (t: string, which: SQL) => sql`
+  coalesce((select sum(greatest(b.total - coalesce(p.s, 0) - coalesce(a.s, 0), 0)) from order_capture.bills b
+             left join paid p on p.bill_id = b.id left join adj a on a.bill_id = b.id
+             left join order_capture.zoho_contacts zc on zc.tenant_id = b.tenant_id and zc.id = b.zoho_contact_id
+            where b.tenant_id = ${t} and b.cancelled_at is null and ${which} and coalesce(b.customer_id, zc.customer_id) = c.id), 0)::numeric(18, 2)::text`;
+
+/** Customers by any part of the name or phone digits, 20 L customers first, with what they owe in each account and their last collection. */
 export async function collectionSearch(user: OcUser, q: string) {
   requireAccess(user, "cash_enter");
   const text = q.trim().slice(0, 100);
   const digits = text.replace(/\D/g, "");
   return withTenant(user.tenantId, async (tx) => {
     const t = user.tenantId;
-    const rows = await tx.execute<{ id: string; name: string; phone: string; place: string; jar: boolean; group_name: string | null; due: string; last: string | null }>(sql`
+    const rows = await tx.execute<{ id: string; name: string; phone: string; place: string; jar: boolean; boxes: boolean; group_name: string | null; due: string; jar_due: string; last: string | null }>(sql`
       with paid as (select bill_id, sum(amount) s from order_capture.payment_allocations where tenant_id = ${t} group by bill_id),
            adj as (select bill_id, sum(amount) s from order_capture.bill_adjustments where tenant_id = ${t} group by bill_id)
-      select c.id, c.name, c.phone, c.place, j.id is not null as jar, j.group_name,
-             coalesce((select sum(greatest(b.total - coalesce(p.s, 0) - coalesce(a.s, 0), 0)) from order_capture.bills b
-                        left join paid p on p.bill_id = b.id left join adj a on a.bill_id = b.id
-                        left join order_capture.zoho_contacts zc on zc.tenant_id = b.tenant_id and zc.id = b.zoho_contact_id
-                       where b.tenant_id = ${t} and b.cancelled_at is null and coalesce(b.customer_id, zc.customer_id) = c.id), 0)::numeric(18, 2)::text as due,
+      select c.id, c.name, c.phone, c.place, j.id is not null as jar, ${HAS_BOXES("c")} as boxes, j.group_name,
+             ${owes(t, sql`not (${JAR_BILL("b")})`)} as due, ${owes(t, JAR_BILL("b"))} as jar_due,
              (select l.amount::text from order_capture.collection_lines l where l.tenant_id = ${t} and l.customer_id = c.id order by l.created_at desc, l.line_no desc limit 1) as last
         from order_capture.customers c
         left join lateral (select id, group_name from order_capture.jar_customers x where x.tenant_id = c.tenant_id and x.customer_id = c.id order by created_at limit 1) j on true
@@ -377,45 +417,5 @@ export async function collectionSearch(user: OcUser, q: string) {
        order by (j.id is null), c.name
        limit 12`);
     return rows.rows;
-  });
-}
-
-/** Cash → 20 L: every 20 L customer with what they owe now and what waits to be posted. */
-export async function jarList(user: OcUser, q = "") {
-  requireAccess(user, "cash_view");
-  const text = q.trim().slice(0, 100);
-  return withTenant(user.tenantId, async (tx) => {
-    const t = user.tenantId;
-    const rows = await tx.execute<{ customer_id: string; name: string; phone: string; ref: string; group_name: string | null; pref: string | null; opening_due: string; due: string; waiting: string; last_paid: string | null }>(sql`
-      with paid as (select bill_id, sum(amount) s from order_capture.payment_allocations where tenant_id = ${t} group by bill_id),
-           adj as (select bill_id, sum(amount) s from order_capture.bill_adjustments where tenant_id = ${t} group by bill_id),
-           due as (select coalesce(b.customer_id, zc.customer_id) as cust, sum(greatest(b.total - coalesce(p.s, 0) - coalesce(a.s, 0), 0)) as due
-                     from order_capture.bills b left join paid p on p.bill_id = b.id left join adj a on a.bill_id = b.id
-                     left join order_capture.zoho_contacts zc on zc.tenant_id = b.tenant_id and zc.id = b.zoho_contact_id
-                    where b.tenant_id = ${t} and b.cancelled_at is null group by 1),
-           lastpay as (select customer_id, max(payment_date)::text as d from order_capture.payments where tenant_id = ${t} and cancelled_at is null group by 1)
-      select j.customer_id, c.name, c.phone, string_agg(j.source_ref, ', ' order by j.created_at) as ref, min(j.group_name) as group_name, min(j.payment_pref) as pref,
-             sum(j.opening_due)::numeric(18, 2)::text as opening_due, coalesce(max(d.due), 0)::numeric(18, 2)::text as due,
-             '0.00' as waiting, max(lp.d) as last_paid
-        from order_capture.jar_customers j
-        join order_capture.customers c on c.tenant_id = j.tenant_id and c.id = j.customer_id
-        left join due d on d.cust = j.customer_id
-        left join lastpay lp on lp.customer_id = j.customer_id
-       where j.tenant_id = ${t} and (${text} = '' or c.name ilike ${"%" + text + "%"} or j.source_ref ilike ${"%" + text + "%"} or (length(${text.replace(/\D/g, "")}) >= 4 and c.phone like ${"%" + text.replace(/\D/g, "") + "%"}))
-       group by j.customer_id, c.name, c.phone
-       order by coalesce(max(d.due), 0) desc, c.name`);
-    const waiting = (await linesWithStatus(tx, t)).filter((l) => l.status === "waiting");
-    const w = new Map<string, bigint>();
-    for (const l of waiting) w.set(l.customer.id, (w.get(l.customer.id) ?? 0n) + paise(l.amount));
-    const list = rows.rows.map((r) => ({ ...r, waiting: rupees(w.get(r.customer_id) ?? 0n) }));
-    return {
-      customers: list,
-      totals: {
-        count: list.length,
-        due: rupees(list.reduce((s, r) => s + paise(r.due), 0n)),
-        waiting: rupees(list.reduce((s, r) => s + paise(r.waiting), 0n)),
-      },
-      imports: (await tx.select().from(jarImports).where(and(eq(jarImports.tenantId, t), eq(jarImports.kind, "opening")))).map((i) => ({ file: i.fileName, by: i.importedByName, at: i.createdAt.toISOString(), total: i.totalDue, counts: i.counts })),
-    };
   });
 }

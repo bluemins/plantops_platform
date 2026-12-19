@@ -144,7 +144,7 @@ export function salesSteps(f: SalesStoryFacts): StoryStep[] {
   }
   const total = money(bill.total);
   if (bill.source === "opening") steps.push({ title: `20 L opening due · ${total}`, detail: `${storyDay(bill.bill_date, today)} · brought in by ${bill.created_by}`, tone: "done" });
-  else if (bill.source === "jar_month") steps.push({ title: `20 L month bill · ${total}`, detail: `${storyDay(bill.bill_date, today)} · from the 20 L report, by ${bill.created_by}`, tone: "done" });
+  else if (bill.source === "jar_month") steps.push({ title: `20 L month dues · ${total}`, detail: `${storyDay(bill.bill_date, today)} · from the 20 L report, by ${bill.created_by}`, tone: "done" });
   else if (bill.source === "zoho")
     steps.push({
       title: `${bill.opening_balance ? "Opening balance" : "Bill"} in Zoho · ${total}`,

@@ -20,6 +20,8 @@ export interface DayFacts {
   billsCancelled: { number: string; reason: string | null }[];
   gstWaiting: number;
   payments: { mode: string; customer: string; amount: bigint }[];
+  /** 20 L money that day: said on its own line, never added to the box money (owner, 2026-12-19) */
+  jarPayments: { amount: bigint }[];
   vans: { vehicle: string; person: string; sales: bigint; notPaid: bigint; handedIn: bigint; difference: bigint; costs: bigint }[];
   purchases: { bills: number; total: bigint; paid: bigint };
   /** bills + van cash sales that day, with GST; and the same weekday a week before */
@@ -114,6 +116,7 @@ function billsPart(f: DayFacts): DayReportPart {
   if (f.delivered.notBilled.length) rows.push({ label: "Delivered, no bill yet", value: clip(f.delivered.notBilled.map(ref).join(", "), 300), tone: "warn" });
   rows.push({ label: "Payments received", value: f.payments.length ? `${f.payments.length} · ${m(paid)} (cash ${m(cash)} · online ${m(paid - cash)})` : "None" });
   if (f.payments.length) rows.push({ label: "  Biggest", value: clip(`${f.payments[0]!.customer} · ${m(f.payments[0]!.amount)}`, 300) });
+  if (f.jarPayments.length) rows.push({ label: "20 L payments (separate)", value: `${f.jarPayments.length} · ${m(f.jarPayments.reduce((s, p) => s + p.amount, 0n))}` });
   if (f.billsCancelled.length) rows.push({ label: "Bills cancelled", value: clip(f.billsCancelled.map((b) => `${b.number}${b.reason ? `: ${b.reason}` : ""}`).join(" · "), 300), tone: "warn" });
   rows.push({ label: "GST invoices to make in Zoho", value: String(f.gstWaiting), tone: f.gstWaiting ? "warn" : undefined });
   rows.push({ label: "Customers owe (end of day)", value: m(f.owed) });

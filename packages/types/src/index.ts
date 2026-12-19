@@ -259,7 +259,8 @@ export const SUMMARY_TOKEN_SECONDS = 60;
  * only (docs/SETUP_CHECKLIST_PHASE_PLAN.md); a summary endpoint never gets it. */
 /** "activity" (v0.109.0): the owner's Activity log asks a module for its change records, at MODULE_ACTIVITY_PATH only
  * (docs/ACTIVITY_LOG_PHASE_PLAN.md); a summary endpoint never gets it. */
-export const SummaryView = z.enum(["owner", "staff", "desk", "viewer", "reports", "customers", "marketing", "purchases", "accounts_desk", "setup", "activity"]);
+/** "jar" (v0.116.0): the 20 L card (docs/JAR_ACCOUNT_PHASE_PLAN.md): counts of 20 L customers, never money; only Sales is asked. */
+export const SummaryView = z.enum(["owner", "staff", "desk", "viewer", "reports", "customers", "marketing", "purchases", "accounts_desk", "jar", "setup", "activity"]);
 export type SummaryView = z.infer<typeof SummaryView>;
 export const SummaryRequestPayload = z.object({
   iss: z.literal(TOKEN_ISSUER),
@@ -388,7 +389,7 @@ export const SETUP_STEPS: Record<string, SetupStep> = {
   // Sales: Cash book
   "cash.started": { feature: "cash", label: "Cash book started with the cash counted", why: "Every day's expected cash starts from it", path: "/cash" },
   "cash.vehicles": { feature: "cash", label: "Vehicles added", why: "Van reports pick the vehicle", path: "/cash/settings" },
-  "cash.jar_month": { feature: "cash", label: "Last month's 20 L month update", why: "20 L customers' dues come from the monthly report", path: "/cash/jar" },
+  "cash.jar_month": { feature: "cash", label: "Last month's 20 L month update", why: "20 L customers' dues come from the monthly report", path: "/jar/month" },
   // Sales: Orders and bills
   "orders.unbilled": { feature: "orders", label: "Every delivered order has a bill", why: "A delivered order without a bill isn't counted as owed", path: "/accounts" },
 };

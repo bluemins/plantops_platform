@@ -15,6 +15,7 @@ import { addDays, closesOf, daySheet } from "./cash";
 import { collectionsList } from "./collections";
 import { salesOnDays } from "./day-report";
 import { withTenant } from "./db";
+import { JAR_BILL, PAYMENT_PART } from "./jar-sql";
 import { kit } from "./kit";
 import type { OcUser } from "./session";
 
@@ -34,7 +35,7 @@ export async function payingRows(tenantId: string): Promise<{ bills: PayBill[]; 
     const bills = await tx.execute<{ id: string; customer_key: string | null; bill_date: string; due_date: string | null; total: string; cancelled: boolean; opening: boolean }>(sql`
       select b.id, ${KEY("b")} as customer_key, b.bill_date::text, b.due_date::text, b.total::text, b.cancelled_at is not null as cancelled,
              ${sql.raw(OPENING_SQL("b"))} as opening
-        from order_capture.bills b ${ZC("b")} where b.tenant_id = ${tenantId}`);
+        from order_capture.bills b ${ZC("b")} where b.tenant_id = ${tenantId} and not (${JAR_BILL("b")})`);
     const settles = await tx.execute<{ bill_id: string; amount: string; on: string }>(sql`
       select a.bill_id, a.amount::text, a.allocated_on::text as on from order_capture.payment_allocations a
         join order_capture.payments p on p.tenant_id = a.tenant_id and p.id = a.payment_id and p.cancelled_at is null
@@ -55,10 +56,10 @@ export async function payingRows(tenantId: string): Promise<{ bills: PayBill[]; 
 export async function moneyInRows(user: OcUser, from: string, to: string) {
   const rows = await withTenant(user.tenantId, async (tx) => {
     const pays = await tx.execute<{ date: string; mode: string; customer: string; amount: string }>(sql`
-      select p.payment_date::text as date, p.mode, coalesce(cu.name, zc.name, p.customer_name) as customer, p.amount::text
+      select p.payment_date::text as date, p.mode, coalesce(cu.name, zc.name, p.customer_name) as customer, ${PAYMENT_PART("p", "sales")}::numeric(18, 2)::text as amount
         from order_capture.payments p ${ZC("p")}
         left join order_capture.customers cu on cu.tenant_id = p.tenant_id and cu.id = coalesce(p.customer_id, zc.customer_id)
-       where p.tenant_id = ${user.tenantId} and p.cancelled_at is null and p.payment_date between ${from}::date and ${to}::date`);
+       where p.tenant_id = ${user.tenantId} and p.cancelled_at is null and p.payment_date between ${from}::date and ${to}::date and ${PAYMENT_PART("p", "sales")} > 0`);
     // van cash sales as Business Overview counts them (sales − not paid, the van entry not cancelled)
     const vans = await tx.execute<{ date: string; cash: string }>(sql`
       select v.work_date::text as date, (v.sales - v.not_paid)::text as cash

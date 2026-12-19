@@ -10,6 +10,7 @@ import { kit } from "@/server/kit";
 import { account, istToday } from "@/server/ledger";
 import { dropCard } from "@/server/drop/manage";
 import { brandsCard } from "@/server/customer-brands";
+import { jarDueOf } from "@/server/jar-account";
 import { orNotFound } from "@/server/pages";
 import { requirePageUser } from "@/server/session";
 import { AccountView, pickTab } from "../../account-view";
@@ -36,11 +37,12 @@ export default async function CustomerAccountPage({ params, searchParams }: { pa
     overview && can(user, "drop_view") ? signupView(user, id).catch(() => null) : null,
     overview && can(user, "returns_view") ? listReturns(user, { customerId: id }).catch(() => []) : [],
   ]);
-  const [plant, a, drop, brands] = await Promise.all([
+  const [plant, a, drop, brands, jarDue] = await Promise.all([
     kit.branding(user.tenantId),
     orNotFound(account(user, { kind: "customer", id }, { ...range, fy })),
     can(user, "drop_view") && tab === "overview" ? dropCard(user, id).catch(() => undefined) : undefined,
     can(user, "brands_view") && tab === "overview" ? brandsCard(user, id).catch(() => undefined) : undefined,
+    can(user, "jar_view") ? jarDueOf(user, id) : null,
   ]);
   return (
     <div className="space-y-4 pb-8">
@@ -73,7 +75,7 @@ export default async function CustomerAccountPage({ params, searchParams }: { pa
           <Link href="/returns" className="mt-1 inline-block font-semibold text-(--brand)">All damaged boxes ›</Link>
         </section>
       )}
-      <AccountView user={user} a={a} tab={tab} base={`/customers/${id}`} range={range} today={istToday()} show={{ bills: one(sp.bs), pays: one(sp.ps) }} plant={plant ? { name: plant.name, gstin: plant.gstin } : undefined} drop={drop} brands={brands} />
+      <AccountView user={user} a={a} tab={tab} base={`/customers/${id}`} range={range} today={istToday()} show={{ bills: one(sp.bs), pays: one(sp.ps) }} plant={plant ? { name: plant.name, gstin: plant.gstin } : undefined} drop={drop} brands={brands} jarDue={jarDue} />
     </div>
   );
 }

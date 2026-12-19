@@ -152,10 +152,13 @@ export function describeChange(action: string, details: Record<string, unknown>)
     case "bill.settings":
       return "Changed the bill settings";
     case "payment.receive": {
-      const bills = Array.isArray(details.bills) && details.bills.length ? ` for ${details.bills.join(", ")}` : "";
+      const jar = details.account === "jar"; // 20 L has no bills (owner, 2026-12-19)
+      const bills = jar ? "" : Array.isArray(details.bills) && details.bills.length ? ` for ${details.bills.join(", ")}` : "";
       const advance = details.advance && details.advance !== "0.00" ? ` (₹${show(details.advance)} kept as advance)` : "";
-      return `Received payment ${show(details.number)} ₹${show(details.amount)} from ${show(details.customer)} (${show(details.mode)})${bills}${advance}`;
+      return `Received ${jar ? "20 L payment" : "payment"} ${show(details.number)} ₹${show(details.amount)} from ${show(details.customer)} (${show(details.mode)})${bills}${advance}`;
     }
+    case "payment.move":
+      return `Moved payment ${show(details.number)} ₹${show(details.amount)} of ${show(details.customer)} to ${details.to === "jar" ? "20 L" : "boxes"}: ${show(details.reason)}`;
     case "payment.cancel":
       return `Cancelled payment ${show(details.number)} ₹${show(details.amount)} from ${show(details.customer)}`;
     case "customer.person":
@@ -163,9 +166,9 @@ export function describeChange(action: string, details: Record<string, unknown>)
         ? `Added contact person ${show(details.person)}${details.phone ? ` (${phone(details.phone)})` : ""}`
         : `Contact person ${show(details.person)} ${details.active ? "switched on" : "switched off"}`;
     case "jar.month":
-      return `20 L month update ${show(details.month)}: ${plural(details.billed, "bill")} (₹${show(details.billed_total)})`;
+      return `20 L month update ${show(details.month)}: ${plural(details.billed, "customer")} got month dues (₹${show(details.billed_total)})`;
     case "jar.month_undo":
-      return `Undid the 20 L month update ${show(details.month)}: ${plural(details.bills, "bill")} cancelled (₹${show(details.total)})`;
+      return `Undid the 20 L month update ${show(details.month)}: ${plural(details.bills, "month due")} taken back (₹${show(details.total)})`;
     case "zoho.import":
       return `Imported Zoho contacts, invoices and payments (export of ${show(details.export_date)})`;
     case "zoho.match":

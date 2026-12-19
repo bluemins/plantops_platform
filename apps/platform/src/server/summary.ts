@@ -80,6 +80,17 @@ export async function accountsDeskSummaryForUser(user: CurrentUser) {
   return fetchModuleSummary("order_capture", user.tenantId, "accounts_desk");
 }
 
+/**
+ * GET /api/launcher/jar - the 20 L card (owner, 2026-12-19; docs/JAR_ACCOUNT_PHASE_PLAN.md): counts from Sales, never money.
+ * No badges = the plant has no 20 L customers, and the launcher hides the card.
+ */
+export async function jarSummaryForUser(user: CurrentUser) {
+  if (!user.roles.some((r) => r === "tenant_admin" || r === "accounts" || r === "marketing_staff")) throw forbidden("20 L is for owners, Accounts and Marketing staff");
+  const enabled = await withTenant(user.tenantId, (tx) => enabledModules(tx, user.tenantId));
+  if (!enabled.includes("order_capture")) throw forbidden("20 L needs Sales");
+  return fetchModuleSummary("order_capture", user.tenantId, "jar");
+}
+
 export async function reportsSummaryForUser(user: CurrentUser, view: "reports" | "customers" = "reports") {
   const what = view === "reports" ? "Reports" : "Customers";
   const owner = user.roles.includes("tenant_admin");

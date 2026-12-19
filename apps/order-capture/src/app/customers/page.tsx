@@ -73,6 +73,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
           Shop locations
         </LinkRow>
       )}
+      {list.jarFound > 0 && (
+        <LinkRow href={`/jar/customers?q=${encodeURIComponent(q)}`} note="20 L customers have their own list">
+          {list.jarFound} 20 L customer{list.jarFound === 1 ? "" : "s"} match{list.jarFound === 1 ? "es" : ""} “{q}”
+        </LinkRow>
+      )}
       <CustomersEditor list={list} brands={brands} q={q} showOff={showOff} letter={letter} brand={brand} loc={loc} canEdit={can(user, "customers")} plainPhones={user.isSupport} accounts={can(user, "account_view")} dropPhones={can(user, "drop_phones")} brandsLink={can(user, "brands_set")} bulk={bulk} leads={leadView} />
       {can(user, "drop_shops") && (
         <LinkRow href="/customers/drop" note={`Shops switched on for ${app}, last logins`}>

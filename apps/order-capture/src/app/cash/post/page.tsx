@@ -36,7 +36,7 @@ export default async function ToPostPage({ searchParams }: { searchParams: Searc
       <Card className="space-y-1">
         <p className="text-sm font-medium text-slate-600">Collected, not posted yet</p>
         <p className="text-4xl font-bold tracking-tight">{rs(list.waiting.amount)}</p>
-        <p className="text-sm text-slate-600">{list.waiting.count} line{list.waiting.count === 1 ? "" : "s"}. Customers&apos; bills change only when a line is posted.</p>
+        <p className="text-sm text-slate-600">{list.waiting.count} line{list.waiting.count === 1 ? "" : "s"}. What customers owe changes only when a line is posted.</p>
       </Card>
 
       {credits.waiting.count > 0 && (
@@ -58,7 +58,8 @@ export default async function ToPostPage({ searchParams }: { searchParams: Searc
             <li key={l.id} className="space-y-2 rounded-2xl border border-slate-200 bg-white p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <a href={`/customers/${l.customer.id}`} className="font-semibold break-words text-(--brand)">{l.customer.name}</a>
+                  <a href={l.account === "jar" ? `/jar/${l.customer.id}` : `/customers/${l.customer.id}`} className="font-semibold break-words text-(--brand)">{l.customer.name}</a>
+                  {l.account === "jar" ? <span className="ml-2 rounded bg-sky-100 px-1.5 text-xs font-semibold text-sky-900">20 L</span> : l.both && l.account === "sales" ? <span className="ml-2 rounded bg-slate-100 px-1.5 text-xs font-semibold text-slate-700">Boxes</span> : null}
                   <p className="text-xs text-slate-500 break-words">
                     {[shortDay(l.work_date), l.mode === "cash" ? `cash · ${l.entry}` : "online", `by ${l.by}`, l.note].filter(Boolean).join(" · ")}
                   </p>
@@ -68,7 +69,7 @@ export default async function ToPostPage({ searchParams }: { searchParams: Searc
               {l.status === "posted" && <p className="text-sm text-green-800">Posted: {l.payment!.number}{l.payment!.customer !== l.customer.name ? ` on ${l.payment!.customer}` : ""}</p>}
               {l.status === "turned_down" && <p className="text-sm text-slate-600">Turned down by {l.turned_down!.by}: {l.turned_down!.reason}</p>}
               {l.status === "void" && <p className="text-sm text-slate-600">Cash book entry {l.entry} was cancelled.</p>}
-              {l.status === "waiting" && post && <PostActions id={l.id} customer={l.customer.name} amount={l.amount} />}
+              {l.status === "waiting" && post && <PostActions id={l.id} customer={l.customer.name} amount={l.amount} both={l.both} account={l.account} />}
             </li>
           ))}
         </ul>

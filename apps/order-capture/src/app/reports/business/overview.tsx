@@ -50,6 +50,7 @@ export async function BusinessOverviewPanel({ user, q }: { user: OcUser; q: Reco
         <ChartCard title="Customers owe you" sub="Unpaid bills today (by due date)" foot={<a href="/reports/receivables/aging" className="font-semibold text-(--brand)">Receivables ›</a>}>
           <p className="text-2xl font-bold">{cut(o.receivables.total)}</p>
           <SplitBar notDue={toRupees(o.receivables.notDue)} overdue={toRupees(o.receivables.overdue)} />
+          {o.jar !== null && <p className="text-sm text-slate-600">Boxes only. 20 L customers owe <b>{cut(o.jar)}</b> more, kept separate: <a href="/jar" className="font-semibold text-(--brand)">20 L ›</a></p>}
         </ChartCard>
         <ChartCard title="You owe vendors" sub="Unpaid purchase bills today" foot={<a href="/purchases/payables" className="font-semibold text-(--brand)">Payables ›</a>}>
           <p className="text-2xl font-bold">{cut(o.payables.total)}</p>

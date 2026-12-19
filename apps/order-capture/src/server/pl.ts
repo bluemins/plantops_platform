@@ -14,6 +14,7 @@ import { requireAccess } from "./access";
 import { booksStart } from "./books";
 import { saleFacts } from "./business";
 import { schema, withTenant, type OcTx } from "./db";
+import { JAR_BILL } from "./jar-sql";
 import { istToday } from "./ledger";
 import { fetchSalaryTotals } from "./salary-link";
 import { stockValuesFor } from "./stock";
@@ -102,7 +103,7 @@ async function writeOffFacts(tx: OcTx, t: string, from: string, to: string) {
   const r = await tx.execute<{ adjusted_on: string; amount: string }>(sql`
     select a.adjusted_on::text, a.amount::text from order_capture.bill_adjustments a
       join order_capture.bills b on b.tenant_id = a.tenant_id and b.id = a.bill_id and b.cancelled_at is null
-     where a.tenant_id = ${t} and a.kind = 'write_off' and a.adjusted_on between ${from}::date and ${to}::date`);
+     where a.tenant_id = ${t} and a.kind = 'write_off' and not (${JAR_BILL("b")}) and a.adjusted_on between ${from}::date and ${to}::date`);
   return r.rows.map((w) => ({ date: w.adjusted_on, amount: P(w.amount) }));
 }
 

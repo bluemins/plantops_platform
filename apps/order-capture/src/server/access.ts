@@ -112,6 +112,10 @@ export type Action =
   | "cash_close" // close a day: the cash counted in the box
   | "cash_owner" // start the cash book, categories / vehicles, cancel an entry, correct a close
   | "jar_import" // bring the 20 L customers and what they owe in from the 20 L pending report (cash book C2)
+  | "jar_view" // the 20 L tile: what each 20 L customer owes, their 20 L account (owner, 2026-12-19: apart from Sales; Marketing staff read)
+  | "jar_payments" // the 20 L payments list
+  | "jar_check" // customers with boxes AND 20 L: both accounts side by side
+  | "payment_move" // move a payment to the customer's other account (owner only, with a reason)
   | "collection_post" // post a collection line from the cash book onto the customer's account (or turn it down)
   // Books F1 (docs/FINANCIALS_PHASE_PLAN.md, D3 owner 2026-11-28: only the owner enters and sees; support reads, logged)
   | "books_view" // the Books tab (other / repeat expenses, sorting costs) and Reports → Profit & Loss
@@ -222,6 +226,10 @@ export const ACCESS: Record<Action, readonly Who[]> = {
   cash_close: ["owner", "accounts"],
   cash_owner: ["owner"],
   jar_import: ["owner"],
+  jar_view: ["owner", "accounts", "marketing", "support"],
+  jar_payments: ["owner", "accounts", "support"],
+  jar_check: ["owner", "support"],
+  payment_move: ["owner"],
   collection_post: ["owner", "accounts"],
   books_view: ["owner", "support"],
   books_edit: ["owner"],

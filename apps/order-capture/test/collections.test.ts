@@ -10,7 +10,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { commonPlace, jarPlan, openingNumber, readJarSheet, type JarSheet } from "@/lib/jar-import";
 import { isOpeningBill } from "@/lib/ledger";
 import { cancelEntry, daySheet, startCashBook } from "@/server/cash";
-import { addCollection, collectionSearch, collectionsList, jarImport, jarList, jarPreview, postLine, TurnDownInput, turnDownLine, type JarImportInput } from "@/server/collections";
+import { addCollection, collectionSearch, collectionsList, jarImport, jarPreview, postLine, TurnDownInput, turnDownLine, type JarImportInput } from "@/server/collections";
+import { jarAccount, jarList } from "@/server/jar-account";
 import { kit } from "@/server/kit";
 import { account, cancelPayment } from "@/server/ledger";
 import { readParams, salesReport } from "@/server/reports";
@@ -105,7 +106,7 @@ describe("20 L import and collections, in the database", () => {
     return jarImport(u, { ...i, expect: { create: pv.counts.create, add: pv.counts.add, imported: pv.totals.imported } }, today);
   };
   const customerId = async (t: string, phone: string) => ((await asApp(t, `select id from order_capture.customers where phone = '${phone}'`)).rows[0] as { id: string }).id;
-  const due = async (u: ReturnType<typeof make>["owner"], id: string) => (await account(u, { kind: "customer", id })).totals.due;
+  const due = async (u: ReturnType<typeof make>["owner"], id: string) => (await jarAccount(u, id)).totals.due;
 
   it("owner only; customers + 20 L marks + OB20 opening bills; the same file again adds nothing", async () => {
     const p = make();
@@ -124,7 +125,7 @@ describe("20 L import and collections, in the database", () => {
     const ekart = await customerId(p.tenantId, "9658363636");
     expect(await due(p.owner, ekart)).toBe("500.00");
     const list = await jarList(p.accounts);
-    expect([list.totals.count, list.totals.due]).toEqual([3, "860.00"]);
+    expect([list.totals!.count, list.totals!.due]).toEqual([3, "860.00"]);
     expect(list.customers.find((c) => c.customer_id === ekart)).toMatchObject({ ref: "3287", group_name: "Institutions", pref: "Daily" });
     // again: nothing new
     const again = await jarPreview(p.owner, input());
@@ -150,7 +151,7 @@ describe("20 L import and collections, in the database", () => {
     const r = await salesReport(p.owner, "customer", readParams({ period: "this_month" }));
     expect(r.total.amount).toBe(0n);
     const a = await account(p.owner, { kind: "customer", id: await customerId(p.tenantId, "9658363636") });
-    expect(a.bills[0]).toMatchObject({ number: "OB20-3287", opening_balance: true });
+    expect([a.bills, a.totals.due]).toEqual([[], "0.00"]); // boxes only: the 20 L due is on the 20 L account
     expect([a.insights.ordering.purchases, a.insights.year.ytd, a.insights.year.bills_12m]).toEqual([0, 0n, 0]); // "Buying & paying" leaves it out
     expect(isOpeningBill({ source: "opening" }) && isOpeningBill({ source: "zoho", zohoInvoiceId: "ob:1" }) && !isOpeningBill({ source: "plantops" })).toBe(true);
   });
@@ -173,7 +174,7 @@ describe("20 L import and collections, in the database", () => {
     expect([await due(p.owner, ekart), await due(p.owner, seth)]).toEqual(["500.00", "80.00"]);
     const waiting = await collectionsList(p.accounts);
     expect(waiting.waiting).toEqual({ count: 3, amount: "280.00" });
-    expect((await jarList(p.owner)).totals.waiting).toBe("280.00");
+    expect((await jarList(p.owner)).totals!.waiting).toBe("280.00");
     // the search puts 20 L customers first and pre-fills the last amount
     const found = await collectionSearch(p.accounts, "bijepur");
     expect(found.every((c) => c.jar)).toBe(true);

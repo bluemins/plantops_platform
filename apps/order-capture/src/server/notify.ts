@@ -84,13 +84,14 @@ export function noteNotification(user: OcUser, e: OrderEvent): NotificationInput
 }
 
 /** 6. A payment received (sales ledger): owners + ticked people, not whoever entered it. Bell only. */
-export function paymentNotification(user: OcUser, p: { id: string; number: string; amount: string; customer: string; mode: string; bills: string[]; advance: string }): NotificationInput {
-  const paid = p.bills.length ? `Paid ${p.bills.join(", ")}` : "Kept as advance";
+export function paymentNotification(user: OcUser, p: { id: string; number: string; amount: string; customer: string; mode: string; bills: string[]; advance: string; account?: "sales" | "jar" }): NotificationInput {
+  const jar = p.account === "jar"; // 20 L money: its own tile, never "bills" (owner, 2026-12-19)
+  const paid = jar && p.bills.length ? "Paid 20 L dues" : p.bills.length ? `Paid ${p.bills.join(", ")}` : "Kept as advance";
   return {
     kind: "order_capture.payment",
-    title: title(`Payment ${money(p.amount)} from ${p.customer}`),
+    title: title(`${jar ? "20 L payment" : "Payment"} ${money(p.amount)} from ${p.customer}`),
     body: body(`${p.number}, ${p.mode}. ${paid}${p.bills.length && p.advance !== "0.00" ? `; ${money(p.advance)} advance` : ""} (by ${user.name})`),
-    link: `/payments?q=${encodeURIComponent(p.number)}`,
+    link: `${jar ? "/jar" : ""}/payments?q=${encodeURIComponent(p.number)}`,
     level: "bell",
     dedupe_key: `payment:${p.id}`,
     exclude_user_id: user.userId,
@@ -98,12 +99,12 @@ export function paymentNotification(user: OcUser, p: { id: string; number: strin
 }
 
 /** 7. A bill or a payment cancelled (an owner or Accounts acts): the owners + ticked people. Bell only. */
-export function ledgerCancelNotification(user: OcUser, what: "bill" | "payment", id: string, x: { number: string; customer: string; amount: string; reason: string }): NotificationInput {
+export function ledgerCancelNotification(user: OcUser, what: "bill" | "payment", id: string, x: { number: string; customer: string; amount: string; reason: string; account?: "sales" | "jar" }): NotificationInput {
   return {
     kind: what === "bill" ? "order_capture.bill_cancelled" : "order_capture.payment_cancelled",
     title: title(`${what === "bill" ? "Bill" : "Payment"} ${x.number} cancelled: ${money(x.amount)}`),
     body: body(`${x.customer}. ${x.reason} (by ${user.name})`),
-    link: what === "bill" ? `/bills/${id}` : `/payments?q=${encodeURIComponent(x.number)}`,
+    link: what === "bill" ? `/bills/${id}` : `${x.account === "jar" ? "/jar" : ""}/payments?q=${encodeURIComponent(x.number)}`,
     level: "bell",
     dedupe_key: `${what}_cancelled:${id}`,
     exclude_user_id: user.userId,

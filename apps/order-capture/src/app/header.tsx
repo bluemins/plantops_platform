@@ -13,7 +13,7 @@ const initials = (name: string) =>
     .join("");
 
 /** Top bar on every screen: plant logo + name, who is logged in, the way back to PlantOps (or out of support). */
-export async function Header({ user, plant }: { user: OcUser; plant: TenantBranding | null }) {
+export async function Header({ user, plant, title = "Sales", home = "/" }: { user: OcUser; plant: TenantBranding | null; title?: string; home?: string }) {
   const unread = user.isSupport ? null : await kit.unread(user.tenantId, user.userId);
   const role = roleLabel(user);
   return (
@@ -27,14 +27,14 @@ export async function Header({ user, plant }: { user: OcUser; plant: TenantBrand
         </div>
       )}
       <header className="flex items-center justify-between gap-3">
-        <Link href="/" className="flex min-w-0 items-center gap-2">
+        <Link href={home} className="flex min-w-0 items-center gap-2">
           {plant?.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- served by this module from the platform
             <img src="/plant-logo" alt="" className="h-10 w-10 rounded-full border border-slate-200 bg-white object-contain" />
           ) : null}
           <span className="min-w-0">
             <span className="block truncate text-lg font-bold">
-              <span className="text-(--brand)">Sales</span>
+              <span className="text-(--brand)">{title}</span>
             </span>
             <span className="block truncate text-sm text-slate-500">{plant?.name ?? ""}</span>
           </span>

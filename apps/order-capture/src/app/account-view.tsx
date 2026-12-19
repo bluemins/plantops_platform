@@ -88,6 +88,7 @@ export function AccountView({
   plant,
   drop,
   brands,
+  jarDue = null,
 }: {
   user: OcUser;
   a: Account;
@@ -101,6 +102,8 @@ export function AccountView({
   drop?: DropCardView;
   /** "Brands they buy" (owner, Order desk, Accounts, Marketing staff, support); undefined = not shown */
   brands?: BrandsCardView;
+  /** they also have a 20 L account: what they owe there (kept apart from this page); null = none */
+  jarDue?: string | null;
 }) {
   const isCustomer = a.party.kind === "customer";
   const qs = (t: string) => `${base}?tab=${t}`;
@@ -130,6 +133,13 @@ export function AccountView({
           </p>
         )}
       </div>
+
+      {jarDue !== null && (
+        <a href={`/jar/${a.party.id}`} className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 text-sm text-sky-900 print:hidden">
+          <span>Also a 20 L customer. This page is boxes only.</span>
+          <span className="shrink-0 font-semibold">20 L account {jarDue !== "0.00" ? money(jarDue) : "paid up"} ›</span>
+        </a>
+      )}
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 print:hidden">
         <Card className="p-3">
@@ -291,7 +301,7 @@ export function AccountView({
                         <span className="min-w-0">
                           <span className="block font-semibold">
                             {b.number}
-                            <span className="font-normal text-slate-500">{b.source === "opening" ? " · opening balance (brought in)" : b.source === "jar_month" ? " · 20 L month bill" : b.opening_balance ? " · opening balance" : b.source === "zoho" ? " · from Zoho" : ""}{b.order ? ` · ${b.order.ref}` : ""}</span>
+                            <span className="font-normal text-slate-500">{b.opening_balance ? " · opening balance" : b.source === "zoho" ? " · from Zoho" : ""}{b.order ? ` · ${b.order.ref}` : ""}</span>
                           </span>
                           <span className="block text-sm text-slate-500">{day(b.bill_date)}{b.gst_invoice_no ? ` · GST ${b.gst_invoice_no}` : ""}</span>
                         </span>
@@ -322,7 +332,7 @@ export function AccountView({
                           <td className="px-3 py-2 whitespace-nowrap">{day(b.bill_date)}</td>
                           <td className="px-3 py-2 whitespace-nowrap"><a href={`/bills/${b.id}`} className="font-semibold text-(--brand) hover:underline">{b.number}</a>{b.gst_invoice_no ? <span className="block text-xs text-slate-500">GST {b.gst_invoice_no}</span> : null}</td>
                           <td className="px-3 py-2 whitespace-nowrap">{b.order ? (can(user, "read") ? <a href={`/o/${b.order.id}`} className="text-(--brand) hover:underline">{b.order.ref}</a> : b.order.ref) : <Dash />}</td>
-                          <td className="px-3 py-2 whitespace-nowrap">{b.source === "opening" ? "Opening (brought in)" : b.source === "jar_month" ? "20 L month" : b.opening_balance ? "Zoho (opening)" : b.source === "zoho" ? "Zoho" : "PlantOps"}</td>
+                          <td className="px-3 py-2 whitespace-nowrap">{b.opening_balance ? "Zoho (opening)" : b.source === "zoho" ? "Zoho" : "PlantOps"}</td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">{money(b.total)}</td>
                           <td className="px-3 py-2 text-right whitespace-nowrap">{b.status === "cancelled" ? <Dash /> : money(b.due)}</td>
                           <td className="px-3 py-2"><BillBadge status={b.status} /></td>

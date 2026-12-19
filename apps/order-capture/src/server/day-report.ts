@@ -14,6 +14,7 @@ import { requireAccess } from "./access";
 import { addDays, daySheet, istToday } from "./cash";
 import { waitingToPost } from "./collections";
 import { withTenant, type OcTx } from "./db";
+import { JAR_BILL, PAYMENT_PART } from "./jar-sql";
 import { kit } from "./kit";
 import { payablesReport } from "./purchase-reports";
 import { receivablesData } from "./reports";
@@ -102,12 +103,13 @@ async function salesFacts(tenantId: string, date: string, now: Date): Promise<Om
        where b.tenant_id = ${tenantId} and b.cancelled_at is null and not ${sql.raw(OPENING_SQL("b"))} and b.bill_date = ${date}::date
        order by b.number`);
     const billsCancelled = await tx.execute<{ number: string; reason: string | null }>(sql`
-      select number, cancel_reason as reason from order_capture.bills where tenant_id = ${tenantId} and ${inDay("cancelled_at")}`);
+      select number, cancel_reason as reason from order_capture.bills where tenant_id = ${tenantId} and not (${JAR_BILL("bills")}) and ${inDay("cancelled_at")}`);
     const gstWaiting = await tx.execute<{ n: number }>(sql`
       select count(*)::int as n from order_capture.bills where tenant_id = ${tenantId} and needs_gst and sent_to_zoho_at is null and cancelled_at is null`);
-    const payments = await tx.execute<{ mode: string; customer_name: string; amount: string }>(sql`
-      select mode, customer_name, amount::text from order_capture.payments
-       where tenant_id = ${tenantId} and cancelled_at is null and payment_date = ${date}::date order by amount desc`);
+    const payments = await tx.execute<{ mode: string; customer_name: string; amount: string; jar: string }>(sql`
+      select mode, customer_name, amount, jar from (
+        select p.mode, p.customer_name, ${PAYMENT_PART("p", "sales")}::numeric(18, 2)::text as amount, ${PAYMENT_PART("p", "jar")}::numeric(18, 2)::text as jar, p.amount as n
+          from order_capture.payments p where p.tenant_id = ${tenantId} and p.cancelled_at is null and p.payment_date = ${date}::date) x order by n desc`);
     const vans = await tx.execute<{ vehicle: string; person: string; sales: string; not_paid: string; handed_in: string; difference: string; diesel: string; meal: string; tiffin: string; toll: string }>(sql`
       select coalesce(cv.name, 'Van') as vehicle, v.person_name as person, v.sales::text, v.not_paid::text, v.handed_in::text, v.difference::text,
              v.diesel::text, v.meal::text, v.tiffin::text, v.toll::text
@@ -150,7 +152,8 @@ async function salesFacts(tenantId: string, date: string, now: Date): Promise<Om
       bills: bills.rows.map((b) => ({ number: b.number, total: P(b.total), gst: b.needs_gst })),
       billsCancelled: billsCancelled.rows,
       gstWaiting: gstWaiting.rows[0]?.n ?? 0,
-      payments: payments.rows.map((p) => ({ mode: p.mode, customer: p.customer_name, amount: P(p.amount) })),
+      payments: payments.rows.filter((p) => P(p.amount) > 0n).map((p) => ({ mode: p.mode, customer: p.customer_name, amount: P(p.amount) })),
+      jarPayments: payments.rows.filter((p) => P(p.jar) > 0n).map((p) => ({ amount: P(p.jar) })),
       vans: vans.rows.map((v) => ({
         vehicle: v.vehicle,
         person: v.person,

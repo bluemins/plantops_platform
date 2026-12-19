@@ -12,6 +12,7 @@ import * as summaryRoute from "@/app/api/launcher/summary/[module]/route";
 import * as reportsRoute from "@/app/api/launcher/reports/route";
 import * as customersRoute from "@/app/api/launcher/customers/route";
 import * as accountsDeskRoute from "@/app/api/launcher/accounts-desk/route";
+import * as jarRoute from "@/app/api/launcher/jar/route";
 import * as superLauncherRoute from "@/app/api/super/tenants/[id]/launcher/route";
 import * as superSummaryRoute from "@/app/api/super/tenants/[id]/summary/[module]/route";
 import * as modulesRoute from "@/app/api/super/modules/route";
@@ -472,6 +473,21 @@ describe("Reports card (owner only; docs/REPORTS_PHASE_PLAN.md)", () => {
     expect((await card(P.adminCookie)).body).toEqual({ state: "unavailable" });
     expect((await card(acc.cookie)).body).toEqual({ state: "unavailable" });
     expect((await card(mkt.cookie)).body).toEqual({ state: "unavailable" }); // view-only desk (owner, 2026-12-09)
+    expect((await card(desk.cookie)).status).toBe(403);
+    const noOrders = await makePlant({ modules: ["lab_records"] });
+    expect((await card(noOrders.adminCookie)).status).toBe(403);
+  });
+
+  it("the 20 L card: the same people as the Accounts desk card, Sales in the plan (v0.116.0)", async () => {
+    const P = await makePlant({ modules: ["order_capture"] });
+    const acc = await makeStaff(P, "acc", ["accounts"]);
+    const mkt = await makeStaff(P, "mkt", ["order_desk", "marketing_staff"]);
+    const desk = await makeStaff(P, "desk", ["order_desk"]);
+    const card = (cookie: string) => call(jarRoute.GET as Handler, { cookie });
+    await asOwner("update platform.modules set base_url = null, client_secret_hash = null where id = 'order_capture'");
+    expect((await card(P.adminCookie)).body).toEqual({ state: "unavailable" });
+    expect((await card(acc.cookie)).body).toEqual({ state: "unavailable" });
+    expect((await card(mkt.cookie)).body).toEqual({ state: "unavailable" }); // look only (owner, 2026-12-19)
     expect((await card(desk.cookie)).status).toBe(403);
     const noOrders = await makePlant({ modules: ["lab_records"] });
     expect((await card(noOrders.adminCookie)).status).toBe(403);

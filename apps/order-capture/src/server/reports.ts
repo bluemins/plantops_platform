@@ -50,6 +50,7 @@ import {
 import { effectiveBrand } from "@/lib/brand";
 import { requireAccess } from "./access";
 import { withTenant } from "./db";
+import { JAR_BILL, PAYMENT_PART } from "./jar-sql";
 import { kit } from "./kit";
 import { istToday } from "./ledger";
 import type { OcUser } from "./session";
@@ -206,6 +207,7 @@ export function readRecParams(kind: RecKind, q: Record<string, string | undefine
  * Every bill and payment that is not cancelled, and what settled each bill (payments' allocations and adjustments),
  * leaving out anything that touches a cancelled bill or payment. Opening-balance bills are kept: they are owed.
  */
+/** Boxes only: 20 L dues and 20 L money are never in Receivables, the Accounts desk or any sales report (owner, 2026-12-19). */
 export async function receivablesData(tenantId: string): Promise<RecData> {
   return withTenant(tenantId, async (tx) => {
     const party = (alias: string) => sql.raw(`
@@ -220,15 +222,15 @@ export async function receivablesData(tenantId: string): Promise<RecData> {
     const bills = await tx.execute<PartyRow & { id: string; number: string; bill_date: string; due_date: string | null; total: string; salesperson: string | null; vehicle: string | null }>(sql`
       select b.id, b.number, b.bill_date::text, b.due_date::text, b.total::text, b.salesperson, b.vehicle, ${party("b")}
         from order_capture.bills b ${join("b")}
-       where b.tenant_id = ${tenantId} and b.cancelled_at is null`);
+       where b.tenant_id = ${tenantId} and b.cancelled_at is null and not (${JAR_BILL("b")})`);
     const payments = await tx.execute<PartyRow & { id: string; payment_date: string; amount: string }>(sql`
-      select p.id, p.payment_date::text, p.amount::text, ${party("p")}
+      select p.id, p.payment_date::text, ${PAYMENT_PART("p", "sales")}::numeric(18, 2)::text as amount, ${party("p")}
         from order_capture.payments p ${join("p")}
-       where p.tenant_id = ${tenantId} and p.cancelled_at is null`);
+       where p.tenant_id = ${tenantId} and p.cancelled_at is null and ${PAYMENT_PART("p", "sales")} > 0`);
     const settles = await tx.execute<{ bill_id: string; payment_id: string | null; amount: string; on: string }>(sql`
       select a.bill_id, a.payment_id, a.amount::text, a.allocated_on::text as on
         from order_capture.payment_allocations a
-        join order_capture.bills b on b.tenant_id = a.tenant_id and b.id = a.bill_id and b.cancelled_at is null
+        join order_capture.bills b on b.tenant_id = a.tenant_id and b.id = a.bill_id and b.cancelled_at is null and not (${JAR_BILL("b")})
         join order_capture.payments p on p.tenant_id = a.tenant_id and p.id = a.payment_id and p.cancelled_at is null
        where a.tenant_id = ${tenantId}
       union all
@@ -236,7 +238,7 @@ export async function receivablesData(tenantId: string): Promise<RecData> {
       -- dated it the import day; it counts from the bill's date, as Zoho's own reports show it closed (owner 2026-11-10)
       select j.bill_id, null, j.amount::text, (case when j.kind = 'zoho_closed' then least(b.bill_date, j.adjusted_on) else j.adjusted_on end)::text
         from order_capture.bill_adjustments j
-        join order_capture.bills b on b.tenant_id = j.tenant_id and b.id = j.bill_id and b.cancelled_at is null
+        join order_capture.bills b on b.tenant_id = j.tenant_id and b.id = j.bill_id and b.cancelled_at is null and not (${JAR_BILL("b")})
        where j.tenant_id = ${tenantId}`);
     const partyOf = (r: PartyRow) => ({ customer_key: r.customer_key, customer_name: r.customer_name, href: r.href, place: r.place });
     return {

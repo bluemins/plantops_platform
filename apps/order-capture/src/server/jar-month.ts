@@ -7,15 +7,16 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { jarMonthPlan, monthEnd, monthNumber, type KnownJar, type MonthChoice } from "@/lib/jar-import";
-import { paise, rupees } from "@/lib/ledger";
+import { paise, rupees, useAdvances } from "@/lib/ledger";
 import { requireAccess } from "./access";
 import { audit } from "./audit";
 import { istToday } from "./cash";
 import { schema, withTenant, type OcTx } from "./db";
 import { badRequest, conflict, notFound } from "./http";
+import { customerAdvances, reverseAllocations } from "./ledger";
 import type { OcUser } from "./session";
 
-const { bills, jarCustomers, jarImports, jarMonthLines, paymentAllocations } = schema;
+const { bills, jarCustomers, jarImports, jarMonthLines, paymentAllocations, payments } = schema;
 
 const Rupees = z.string().regex(/^-?\d{1,9}\.\d{2}$/);
 const Month = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "month as YYYY-MM");
@@ -51,9 +52,13 @@ async function knownJars(tx: OcTx, t: string) {
            select jb.jar_id, sum(case when b.cancelled_at is null then b.total - coalesce(p.s, 0) - coalesce(a.s, 0) else 0 end) as due
              from jar_bills jb join order_capture.bills b on b.tenant_id = ${t} and b.id = jb.bill_id
              left join paid p on p.bill_id = b.id left join adj a on a.bill_id = b.id
-            group by jb.jar_id)
+            group by jb.jar_id),
+         -- 20 L money not used yet (paid ahead): the other app's Remaining already has it taken off
+         ahead as (
+           select p.customer_id, sum(p.amount - coalesce((select sum(x.amount) from order_capture.payment_allocations x where x.tenant_id = ${t} and x.payment_id = p.id), 0)) as s
+             from order_capture.payments p where p.tenant_id = ${t} and p.account = 'jar' and p.cancelled_at is null group by 1)
     select j.id as jar_id, j.source_ref as ref, j.source_name as name, j.customer_id, c.name as customer_name,
-           coalesce(d.due, 0)::numeric(18, 2)::text as due,
+           (coalesce(d.due, 0) - coalesce(h.s, 0))::numeric(18, 2)::text as due,
            (select count(*)::int from order_capture.jar_customers x where x.tenant_id = ${t} and x.customer_id = j.customer_id) as refs_on_customer,
            (select count(*)::int from order_capture.bills b
               left join order_capture.zoho_contacts zc on zc.tenant_id = b.tenant_id and zc.id = b.zoho_contact_id
@@ -62,6 +67,7 @@ async function knownJars(tx: OcTx, t: string) {
       from order_capture.jar_customers j
       join order_capture.customers c on c.tenant_id = j.tenant_id and c.id = j.customer_id
       left join due d on d.jar_id = j.id
+      left join ahead h on h.customer_id = j.customer_id
      where j.tenant_id = ${t}`);
   const known = new Map<string, KnownJar>();
   const names = new Map<string, string>();
@@ -108,7 +114,7 @@ export async function monthImport(user: OcUser, input: MonthInput, today = istTo
     const t = user.tenantId;
     await jarLock(tx, t);
     const plan = await planIn(tx, t, input, today);
-    if (plan.already) throw conflict(`${monthName(input.month)} was already imported (${plan.already.bills} month bills, by ${plan.already.by}). Undo that month first to import it again.`);
+    if (plan.already) throw conflict(`${monthName(input.month)} was already imported (${plan.already.bills} month dues, by ${plan.already.by}). Undo that month first to import it again.`);
     if (plan.total_mismatch) throw badRequest(`The file's Total (₹${plan.totals.file}) is not its rows added up (₹${plan.totals.rows}). Is it the report as downloaded?`);
     if (plan.counts.errors) throw badRequest("An amount you typed is not in rupees. Fix it or leave that customer as it is.");
     if (!input.expect || input.expect.billed !== plan.counts.billed || input.expect.total !== plan.totals.billed)
@@ -151,6 +157,10 @@ export async function monthImport(user: OcUser, input: MonthInput, today = istTo
           })
           .returning({ id: bills.id });
         billId = b!.id;
+        // money paid ahead pays this month first, so "owes" here is the report's Remaining
+        const ahead = useAdvances(paise(r.bill!), await customerAdvances(tx, t, r.customer_id, "jar"));
+        if (ahead.length)
+          await tx.insert(paymentAllocations).values(ahead.map((a) => ({ tenantId: t, paymentId: a.payment_id, billId: billId!, amount: rupees(a.amount), allocatedOn: plan.bill_date, createdBy: user.userId, createdByName: user.name })));
       }
       await tx.insert(jarMonthLines).values({
         tenantId: t,
@@ -186,16 +196,20 @@ export async function monthUndo(user: OcUser, month: string, input: z.infer<type
         join order_capture.jar_imports i on i.tenant_id = l.tenant_id and i.id = l.import_id
         join order_capture.bills b on b.tenant_id = l.tenant_id and b.id = l.bill_id
        where l.tenant_id = ${t} and i.kind = 'month' and i.month = ${`${month}-01`}::date and b.cancelled_at is null`)).rows;
-    if (!live.length) throw badRequest(`${monthName(month)} has no month bills to undo.`);
+    if (!live.length) throw badRequest(`${monthName(month)} has no month dues to undo.`);
     const ids = live.map((b) => b.id);
+    // money paid ahead before the month came in (used by monthImport itself) is simply given back; a payment made since stops the undo
     const paid = await tx
       .select({ billId: paymentAllocations.billId, s: sql<string>`sum(${paymentAllocations.amount})::text` })
       .from(paymentAllocations)
-      .where(and(eq(paymentAllocations.tenantId, t), inArray(paymentAllocations.billId, ids)))
+      .innerJoin(bills, and(eq(bills.tenantId, t), eq(bills.id, paymentAllocations.billId)))
+      .innerJoin(payments, and(eq(payments.tenantId, t), eq(payments.id, paymentAllocations.paymentId)))
+      .where(and(eq(paymentAllocations.tenantId, t), inArray(paymentAllocations.billId, ids), sql`${payments.createdAt} > ${bills.createdAt}`))
       .groupBy(paymentAllocations.billId);
     const withPay = paid.filter((p) => paise(p.s) !== 0n).map((p) => live.find((b) => b.id === p.billId)!.number);
     if (withPay.length)
-      throw conflict(`${withPay.length} month bill${withPay.length === 1 ? " has" : "s have"} a payment on ${withPay.length === 1 ? "it" : "them"} (${withPay.slice(0, 5).join(", ")}${withPay.length > 5 ? ", …" : ""}). Cancel those payments first, or keep the month.`);
+      throw conflict(`${withPay.length} month due${withPay.length === 1 ? " has" : "s have"} a payment on ${withPay.length === 1 ? "it" : "them"} (${withPay.slice(0, 5).join(", ")}${withPay.length > 5 ? ", …" : ""}). Cancel those payments first, or keep the month.`);
+    for (const id of ids) await reverseAllocations(tx, user, { billId: id });
     await tx.update(bills).set({ cancelledAt: new Date(), cancelledBy: user.userId, cancelledByName: user.name, cancelReason: `20 L ${monthName(month)} undone: ${input.reason}`.slice(0, 300) }).where(and(eq(bills.tenantId, t), inArray(bills.id, ids)));
     const total = rupees((await tx.select({ total: bills.total }).from(bills).where(and(eq(bills.tenantId, t), inArray(bills.id, ids)))).reduce((s, b) => s + paise(b.total), 0n));
     await audit(tx, user, "jar.month_undo", null, { month, bills: ids.length, total, reason: input.reason });

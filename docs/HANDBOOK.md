@@ -722,6 +722,20 @@ Design and decisions: `docs/CUSTOMER_PAGE_PHASE_PLAN.md`.
   link** (in Google Maps press and hold the spot, copy the numbers or the share link). A wrong pin: **Clear** with a
   reason (owner, Order desk); it stays on record. Needs https, so it works on the live address, not the LAN one.
 
+### 20 L tile (v0.116.0)
+Design and decisions: `docs/JAR_ACCOUNT_PHASE_PLAN.md`. 20 L customers and what they owe, apart from Sales (boxes). Owner and
+Accounts work in it; Marketing staff only see the dues. The tile shows only when the plant has 20 L customers.
+- **Dues:** who owes for 20 L, most first; Call / WhatsApp / **Receive**. **Customers:** everyone, with "Also buys boxes".
+  **Payments:** 20 L money only. A customer's page: dues, payments, 20 L statement (print). There are no 20 L bills.
+- **A customer who buys both** has two accounts under one name. Each page links to the other. A payment is for one of them;
+  if they pay for both, enter two amounts.
+- **Cash → + Collection** works as before. For a customer who buys both, pick **20 L** or **Boxes**.
+- **Month update** (owner): the other app's Remaining report each month, as before; it moved here from Cash → 20 L.
+- **Buys both** (owner): both accounts side by side. A payment on the wrong one: **Move to 20 L / boxes**, with a reason.
+- In **Sales** nothing is 20 L any more: bills, payments, dues, Accounts desk, Receivables and the customer list are boxes
+  only. Searching a 20 L customer there shows a link to the tile; New order still finds them. Business Overview shows 20 L
+  on its own line.
+
 ### Job applications: public page, Turnstile, QR poster, removal (v0.25.0)
 - **Switching it on for a plant:** super_admin → the plant → plan → tick Job applications (optionally set "Job
   applications storage (MB)"). Give the person who calls applicants the **HR desk** role on Manage users; tick "Gets

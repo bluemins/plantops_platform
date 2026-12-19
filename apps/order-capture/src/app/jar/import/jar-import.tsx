@@ -88,7 +88,7 @@ export function JarImport() {
           {done.customers_new} new customers, {done.added_to_existing} added to customers already in Sales, {done.opening_bills} opening balances ({rs(String(done.imported))}).
           {Number(done.left_out) > 0 && <> {done.left_out} left out ({rs(String(done.left_out_due))}): they stay in the other app.</>}
         </p>
-        <a href="/cash/jar" className="font-semibold text-(--brand)">See the 20 L list →</a>
+        <a href="/jar" className="font-semibold text-(--brand)">See the 20 L list →</a>
       </Card>
     );
 

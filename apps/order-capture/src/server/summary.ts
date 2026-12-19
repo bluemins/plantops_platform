@@ -12,6 +12,8 @@ import type { ModuleSummary, SummaryView } from "@plantops/types";
 import { AMBER_AFTER_DAYS } from "@/lib/history";
 import { LAST_UPTO, LISTED, RING } from "./calls-tab";
 import { withTenant, type OcTx } from "./db";
+import { JAR_BILL, ONLY_JAR } from "./jar-sql";
+import { jarTile } from "./jar-account";
 import { reportsTile } from "./reports";
 
 const istDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);
@@ -81,8 +83,8 @@ async function customersSummary(tenantId: string): Promise<ModuleSummary> {
                left join paid p on p.bill_id = b.id
                left join adj a on a.bill_id = b.id
                left join order_capture.zoho_contacts zc on zc.tenant_id = b.tenant_id and zc.id = b.zoho_contact_id
-              where b.tenant_id = ${tenantId} and b.cancelled_at is null)
-      select (select count(*)::int from order_capture.customers where tenant_id = ${tenantId} and active) as customers,
+              where b.tenant_id = ${tenantId} and b.cancelled_at is null and not (${JAR_BILL("b")}))
+      select (select count(*)::int from order_capture.customers c where c.tenant_id = ${tenantId} and c.active and not ${ONLY_JAR("c")}) as customers,
              (select coalesce(sum(due), 0)::numeric(18, 2)::text from d where due > 0) as due,
              (select count(distinct who)::int from d where due > 0) as owing,
              (select count(*)::int from order_capture.zoho_contacts where tenant_id = ${tenantId} and customer_id is null) as unmatched`);
@@ -99,6 +101,7 @@ export function summaryFor(tenantId: string, view: SummaryView, now = new Date()
   if (view === "reports") return reportsSummary(tenantId, now);
   if (view === "customers") return customersSummary(tenantId);
   if (view === "accounts_desk") return accountsDeskTile(tenantId, istDay(now)); // counts only, never the plant's money
+  if (view === "jar") return jarTile(tenantId); // counts only, never the plant's money
   if (view === "marketing") return marketingSummary(tenantId, now);
   if (view === "purchases") return purchasesTile(tenantId, now); // a Store keeper: purchases received, no money
   // "over 2 days" = the same rule as the amber cards: entered 2 whole days ago or more

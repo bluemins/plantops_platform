@@ -10,6 +10,7 @@ import { locationHow } from "@/lib/changes";
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
+  accountShare,
   allocatePayment,
   billDue,
   billRef,
@@ -25,6 +26,8 @@ import {
   statement,
   writtenOffIds,
   useAdvances,
+  isJarBill,
+  type LedgerAccount,
   type LedgerAdjustment,
   type LedgerAllocation,
   type LedgerBill,
@@ -39,6 +42,7 @@ import { audit } from "./audit";
 import { schema, withTenant, type OcTx } from "./db";
 import { badRequest, conflict, notFound } from "./http";
 import { refuseCancelIfFiled } from "./invoice";
+import { JAR_BILL, PAYMENT_PART } from "./jar-sql";
 import { kit } from "./kit";
 import type { OcUser } from "./session";
 
@@ -71,8 +75,11 @@ const ownedBy = <T extends { customerId: unknown; zohoContactId: unknown }>(t: T
     contactIds.length ? inArray(t.zohoContactId as never, contactIds) : sql`false`,
   );
 
-/** Every ledger row of one party, as the money rules want them. */
-export async function partyFacts(tx: OcTx, tenantId: string, customerId: string | null, contactIds: string[]) {
+/**
+ * The ledger rows of one party, as the money rules want them: their boxes account, or their 20 L account (owner,
+ * 2026-12-19: never mixed, see accountShare). "all" = both, only for work that is told the exact bills.
+ */
+export async function partyFacts(tx: OcTx, tenantId: string, customerId: string | null, contactIds: string[], account: LedgerAccount | "all" = "sales") {
   const b = await tx.select().from(bills).where(and(eq(bills.tenantId, tenantId), ownedBy(bills, customerId, contactIds)));
   const p = await tx.select().from(payments).where(and(eq(payments.tenantId, tenantId), ownedBy(payments, customerId, contactIds)));
   const billIds = b.map((x) => x.id);
@@ -90,13 +97,15 @@ export async function partyFacts(tx: OcTx, tenantId: string, customerId: string 
           )
       : [];
   const adjs = billIds.length ? await tx.select().from(billAdjustments).where(and(eq(billAdjustments.tenantId, tenantId), inArray(billAdjustments.billId, billIds))) : [];
+  const every = { bills: b, payments: p, allocations: allocs, adjustments: adjs };
+  const rows = account === "all" ? every : accountShare(every, account);
   const L = {
-    bills: b.map((x): LedgerBill => ({ id: x.id, number: x.number, bill_date: x.billDate, due_date: x.dueDate, total: P(x.total), cancelled: !!x.cancelledAt, order_id: x.orderId })),
-    payments: p.map((x): LedgerPayment => ({ id: x.id, number: x.number, payment_date: x.paymentDate, amount: P(x.amount), cancelled: !!x.cancelledAt })),
-    allocations: allocs.map((a): LedgerAllocation => ({ payment_id: a.paymentId, bill_id: a.billId, amount: P(a.amount) })),
-    adjustments: adjs.map((a): LedgerAdjustment => ({ bill_id: a.billId, amount: P(a.amount), adjusted_on: a.adjustedOn, kind: a.kind })),
+    bills: rows.bills.map((x): LedgerBill => ({ id: x.id, number: x.number, bill_date: x.billDate, due_date: x.dueDate, total: P(x.total), cancelled: !!x.cancelledAt, order_id: x.orderId })),
+    payments: rows.payments.map((x): LedgerPayment => ({ id: x.id, number: x.number, payment_date: x.paymentDate, amount: P(x.amount), cancelled: !!x.cancelledAt })),
+    allocations: rows.allocations.map((a): LedgerAllocation => ({ payment_id: a.paymentId, bill_id: a.billId, amount: P(a.amount) })),
+    adjustments: rows.adjustments.map((a): LedgerAdjustment => ({ bill_id: a.billId, amount: P(a.amount), adjusted_on: a.adjustedOn, kind: a.kind })),
   };
-  return { rows: { bills: b, payments: p, allocations: allocs, adjustments: adjs }, L };
+  return { rows, L };
 }
 
 // ---------- a customer's (or an unmatched Zoho contact's) account ----------
@@ -121,9 +130,7 @@ function timeline(
   for (const b of rows.bills) {
     const ob = isOpeningBill(b);
     const order = b.orderId && refOf.get(b.orderId) ? ` (${refOf.get(b.orderId)})` : "";
-    if (b.source === "opening") out.push({ at: b.billDate, text: `Opening balance ${rs(b.total)} (${b.number}, brought in)`, by: b.createdByName, href: `/bills/${b.id}` });
-    else if (b.source === "jar_month") out.push({ at: b.billDate, text: `20 L month bill ${b.number}, ${rs(b.total)}`, by: b.createdByName, href: `/bills/${b.id}` });
-    else if (b.source === "zoho") out.push({ at: b.billDate, text: ob ? `Opening balance ${rs(b.total)}` : `Invoice ${b.number}, ${rs(b.total)}${order}`, by: "from Zoho", href: `/bills/${b.id}` });
+    if (b.source === "zoho") out.push({ at: b.billDate, text: ob ? `Opening balance ${rs(b.total)}` : `Invoice ${b.number}, ${rs(b.total)}${order}`, by: "from Zoho", href: `/bills/${b.id}` });
     else out.push({ at: b.createdAt.toISOString(), text: `Bill ${b.number} made, ${rs(b.total)}${order}`, by: b.createdByName, href: `/bills/${b.id}` });
     if (b.cancelledAt) out.push({ at: b.cancelledAt.toISOString(), text: `Bill ${b.number} cancelled: ${b.cancelReason ?? ""}`, by: b.cancelledByName, href: `/bills/${b.id}` });
   }
@@ -159,6 +166,7 @@ function timeline(
   return out.sort((x, y) => key(y).localeCompare(key(x))).slice(0, 50);
 }
 
+/** A customer's boxes account. Their 20 L account is its own page: src/server/jar-account.ts. */
 export async function account(user: OcUser, party: Party, range: { from?: string; to?: string; fy?: number } = {}) {
   requireAccess(user, "account_view");
   return withTenant(user.tenantId, async (tx) => {
@@ -319,14 +327,16 @@ export async function listBalances(tx: OcTx, tenantId: string, customerIds: stri
     or(inArray(t.customerId as never, customerIds), contactIds.length ? inArray(t.zohoContactId as never, contactIds) : sql`false`);
   const total = new Map<string, bigint>();
   const add = (id: string | null, v: bigint) => id && total.set(id, (total.get(id) ?? 0n) + v);
+  // the boxes account only: 20 L has its own pages (owner, 2026-12-19)
+  const notJar = sql`not (${JAR_BILL("bills")})`;
   const billed = await tx
     .select({ c: bills.customerId, z: bills.zohoContactId, s: sql<string>`sum(${bills.total})` })
     .from(bills)
-    .where(and(eq(bills.tenantId, tenantId), isNull(bills.cancelledAt), mine(bills)))
+    .where(and(eq(bills.tenantId, tenantId), isNull(bills.cancelledAt), notJar, mine(bills)))
     .groupBy(bills.customerId, bills.zohoContactId);
   for (const r of billed) add(owner(r.c, r.z), P(r.s));
   const paid = await tx
-    .select({ c: payments.customerId, z: payments.zohoContactId, s: sql<string>`sum(${payments.amount})` })
+    .select({ c: payments.customerId, z: payments.zohoContactId, s: sql<string>`sum(${PAYMENT_PART("payments", "sales")})` })
     .from(payments)
     .where(and(eq(payments.tenantId, tenantId), isNull(payments.cancelledAt), mine(payments)))
     .groupBy(payments.customerId, payments.zohoContactId);
@@ -335,7 +345,7 @@ export async function listBalances(tx: OcTx, tenantId: string, customerIds: stri
     .select({ c: bills.customerId, z: bills.zohoContactId, s: sql<string>`sum(${billAdjustments.amount})` })
     .from(billAdjustments)
     .innerJoin(bills, and(eq(bills.id, billAdjustments.billId), eq(bills.tenantId, billAdjustments.tenantId)))
-    .where(and(eq(billAdjustments.tenantId, tenantId), isNull(bills.cancelledAt), mine(bills)))
+    .where(and(eq(billAdjustments.tenantId, tenantId), isNull(bills.cancelledAt), notJar, mine(bills)))
     .groupBy(bills.customerId, bills.zohoContactId);
   for (const r of adjusted) add(owner(r.c, r.z), -P(r.s));
   return Object.fromEntries([...total].map(([id, v]) => [id, rupees(v)]));
@@ -397,16 +407,12 @@ async function buyingAndPaying(
 export const BILL_FILTERS = ["open", "overdue", "paid", "written_off", "cancelled", "all"] as const;
 export type BillFilter = (typeof BILL_FILTERS)[number];
 
-/** Which bills: every bill, only 20 L bills (OB20-… opening dues + J20-… month bills, cash book C2 / C5), or the rest (owner, 2026-12-05). */
-export const BILL_KINDS = ["all", "jar", "other"] as const;
-export type BillKind = (typeof BILL_KINDS)[number];
-
-export async function billsList(user: OcUser, f: { show?: BillFilter; kind?: BillKind; q?: string; from?: string; to?: string } = {}, limit = 200) {
+/** The plant's box bills. 20 L dues are never here: they have their own pages (owner, 2026-12-19). */
+export async function billsList(user: OcUser, f: { show?: BillFilter; q?: string; from?: string; to?: string } = {}, limit = 200) {
   requireAccess(user, "ledger_view");
   const today = istToday();
   return withTenant(user.tenantId, async (tx) => {
     const show = f.show ?? "open";
-    const kind = f.kind ?? "all";
     const q = (f.q ?? "").trim().slice(0, 100);
     const digits = q.replace(/\D/g, "");
     const rows = await tx.execute<{
@@ -427,7 +433,7 @@ export async function billsList(user: OcUser, f: { show?: BillFilter; kind?: Bil
                left join order_capture.zoho_contacts zc on zc.tenant_id = b.tenant_id and zc.id = b.zoho_contact_id
                left join order_capture.customers cu on cu.tenant_id = b.tenant_id and cu.id = coalesce(b.customer_id, zc.customer_id)
                left join order_capture.orders o on o.tenant_id = b.tenant_id and o.id = b.order_id
-              where b.tenant_id = ${user.tenantId})
+              where b.tenant_id = ${user.tenantId} and not (${JAR_BILL("b")}))
       select *, greatest(due_n, 0)::numeric(18, 2)::text as due from b
        where (${show} = 'all'
               or (${show} = 'open' and not cancelled and due_n > 0)
@@ -435,7 +441,6 @@ export async function billsList(user: OcUser, f: { show?: BillFilter; kind?: Bil
               or (${show} = 'paid' and not cancelled and due_n <= 0 and not wo)
               or (${show} = 'written_off' and not cancelled and wo)
               or (${show} = 'cancelled' and cancelled))
-         and (${kind} = 'all' or (${kind} = 'jar') = (source in ('opening', 'jar_month')))
          and (${q} = '' or number ilike ${"%" + q + "%"} or coalesce(inv, '') ilike ${"%" + q + "%"} or name ilike ${"%" + q + "%"} or (${digits} <> '' and length(${digits}) >= 4 and phone like ${"%" + digits + "%"}))
          and bill_date::date between ${f.from && YMD.test(f.from) ? f.from : "1900-01-01"}::date and ${f.to && YMD.test(f.to) ? f.to : "2999-12-31"}::date
        order by ${show === "open" || show === "overdue" ? sql`bill_date asc, number asc` : sql`bill_date desc, number desc`}
@@ -445,7 +450,7 @@ export async function billsList(user: OcUser, f: { show?: BillFilter; kind?: Bil
            adj as (select bill_id, sum(amount) s from order_capture.bill_adjustments where tenant_id = ${user.tenantId} group by bill_id),
            d as (select b.due_date, b.total - coalesce(p.s, 0) - coalesce(a.s, 0) as due
                    from order_capture.bills b left join paid p on p.bill_id = b.id left join adj a on a.bill_id = b.id
-                  where b.tenant_id = ${user.tenantId} and b.cancelled_at is null)
+                  where b.tenant_id = ${user.tenantId} and b.cancelled_at is null and not (${JAR_BILL("b")}))
       select coalesce(sum(due) filter (where due > 0), 0)::numeric(18, 2)::text as due, count(*) filter (where due > 0)::int as open,
              count(*) filter (where due > 0 and due_date < ${today}::date)::int as overdue from d`);
     const list = rows.rows.slice(0, limit).map((r) => {
@@ -472,8 +477,10 @@ export async function billsList(user: OcUser, f: { show?: BillFilter; kind?: Bil
   });
 }
 
-export async function paymentsList(user: OcUser, f: { q?: string; from?: string; to?: string; mode?: string } = {}, limit = 200) {
-  requireAccess(user, "ledger_view");
+/** Payments received in one account: the boxes (Payments), or 20 L (its own Payments page, whoever sees that tile). */
+export async function paymentsList(user: OcUser, f: { q?: string; from?: string; to?: string; mode?: string; account?: LedgerAccount } = {}, limit = 200) {
+  const account = f.account ?? "sales";
+  requireAccess(user, account === "jar" ? "jar_payments" : "ledger_view");
   return withTenant(user.tenantId, async (tx) => {
     const q = (f.q ?? "").trim().slice(0, 100);
     const mode = ["cash", "upi", "bank", "cheque", "other"].includes(f.mode ?? "") ? f.mode! : "";
@@ -483,22 +490,22 @@ export async function paymentsList(user: OcUser, f: { q?: string; from?: string;
       id: string; number: string; source: string; payment_date: string; mode: string; reference: string | null; amount: string; unused: string;
       cancelled: boolean; name: string; customer_id: string | null; contact_id: string | null;
     }>(sql`
-      select p.id, p.number, p.source, p.payment_date::text, p.mode, p.reference, p.amount::text,
-             case when p.cancelled_at is null then greatest(p.amount - coalesce((select sum(a.amount) from order_capture.payment_allocations a where a.payment_id = p.id), 0), 0) else 0 end::numeric(18, 2)::text as unused,
+      select p.id, p.number, p.source, p.payment_date::text, p.mode, p.reference, ${PAYMENT_PART("p", account)}::numeric(18, 2)::text as amount,
+             case when p.cancelled_at is null and p.account = ${account} then greatest(p.amount - coalesce((select sum(a.amount) from order_capture.payment_allocations a where a.payment_id = p.id), 0), 0) else 0 end::numeric(18, 2)::text as unused,
              p.cancelled_at is not null as cancelled, coalesce(cu.name, zc.name, p.customer_name) as name, cu.id as customer_id,
              case when cu.id is null then zc.id end as contact_id
         from order_capture.payments p
         left join order_capture.zoho_contacts zc on zc.tenant_id = p.tenant_id and zc.id = p.zoho_contact_id
         left join order_capture.customers cu on cu.tenant_id = p.tenant_id and cu.id = coalesce(p.customer_id, zc.customer_id)
-       where p.tenant_id = ${user.tenantId}
+       where p.tenant_id = ${user.tenantId} and ${PAYMENT_PART("p", account)} > 0
          and (${mode} = '' or p.mode = ${mode})
          and p.payment_date between ${from}::date and ${to}::date
          and (${q} = '' or p.number ilike ${"%" + q + "%"} or coalesce(cu.name, zc.name, p.customer_name) ilike ${"%" + q + "%"} or coalesce(p.reference, '') ilike ${"%" + q + "%"})
        order by p.payment_date desc, p.created_at desc
        limit ${limit + 1}`);
     const total = await tx.execute<{ n: number; sum: string }>(sql`
-      select count(*)::int as n, coalesce(sum(amount), 0)::numeric(18, 2)::text as sum from order_capture.payments
-       where tenant_id = ${user.tenantId} and cancelled_at is null and (${mode} = '' or mode = ${mode}) and payment_date between ${from}::date and ${to}::date`);
+      select count(*)::int as n, coalesce(sum(${PAYMENT_PART("p", account)}), 0)::numeric(18, 2)::text as sum from order_capture.payments p
+       where tenant_id = ${user.tenantId} and ${PAYMENT_PART("p", account)} > 0 and cancelled_at is null and (${mode} = '' or mode = ${mode}) and payment_date between ${from}::date and ${to}::date`);
     return { payments: rows.rows.slice(0, limit), more: rows.rows.length > limit, total: can(user, "ledger_totals") ? total.rows[0]! : null };
   });
 }
@@ -581,9 +588,9 @@ const Money = z
 const Day = z.string().regex(YMD, "Date: YYYY-MM-DD");
 
 /** A customer's advances (money paid before, not used yet), for a new bill (src/server/bill-make.ts). */
-export async function customerAdvances(tx: OcTx, tenantId: string, customerId: string) {
+export async function customerAdvances(tx: OcTx, tenantId: string, customerId: string, account: LedgerAccount = "sales") {
   const scope = await partyScope(tx, tenantId, { kind: "customer", id: customerId });
-  const { L } = await partyFacts(tx, tenantId, customerId, scope.contactIds);
+  const { L } = await partyFacts(tx, tenantId, customerId, scope.contactIds, account);
   return L.payments.map((p) => ({ id: p.id, number: p.number, payment_date: p.payment_date, unused: paymentUnused(p, L.allocations) }));
 }
 
@@ -596,27 +603,37 @@ export const ReceivePaymentInput = z.object({
   note: z.string().trim().max(300).optional(),
   /** the bills it pays; none = every open bill, oldest first */
   bill_ids: z.array(z.uuid()).max(500).default([]),
+  /** boxes, or 20 L: the money lowers that account's dues only, and what is left over stays there as its advance */
+  account: z.enum(["sales", "jar"]).default("sales"),
 });
 
 /** Receive a payment from a customer (owner, Order desk): set against bills, the rest stays as their advance. */
-export async function receivePayment(user: OcUser, input: z.infer<typeof ReceivePaymentInput>) {
+export async function receivePayment(user: OcUser, input: z.input<typeof ReceivePaymentInput>) {
   requireAccess(user, "payment_receive");
   const amount = paise(input.amount);
   if (amount <= 0n) throw badRequest("Amount: more than ₹0");
   if (input.payment_date > istToday()) throw badRequest("The payment date can't be in the future.");
-  return withTenant(user.tenantId, (tx) => receiveInTx(tx, user, input));
+  return withTenant(user.tenantId, (tx) => receiveInTx(tx, user, { bill_ids: [], ...input }));
+}
+
+/** Is this customer on the 20 L list? */
+export async function hasJar(tx: OcTx, tenantId: string, customerId: string) {
+  const r = await tx.execute<{ id: string }>(sql`select id from order_capture.jar_customers where tenant_id = ${tenantId} and customer_id = ${customerId}::uuid limit 1`);
+  return r.rows.length > 0;
 }
 
 /**
  * Receive payment inside a transaction: also used when the owner / Accounts posts a cash book collection line
  * (src/server/collections.ts), so both follow the same rules. The caller checks access and the amount.
  */
-export async function receiveInTx(tx: OcTx, user: OcUser, input: z.infer<typeof ReceivePaymentInput>) {
+export async function receiveInTx(tx: OcTx, user: OcUser, input: Omit<z.infer<typeof ReceivePaymentInput>, "account"> & { account?: LedgerAccount }) {
   const amount = paise(input.amount);
+  const into = input.account ?? "sales";
   {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('order_capture.payment'), hashtext(${user.tenantId}))`);
     const scope = await partyScope(tx, user.tenantId, { kind: "customer", id: input.customer_id });
-    const { L } = await partyFacts(tx, user.tenantId, scope.customer!.id, scope.contactIds);
+    if (into === "jar" && !(await hasJar(tx, user.tenantId, input.customer_id))) throw badRequest(`${scope.customer!.name} isn't a 20 L customer.`);
+    const { L } = await partyFacts(tx, user.tenantId, scope.customer!.id, scope.contactIds, into);
     const open = L.bills.map((b) => ({ id: b.id, number: b.number, bill_date: b.bill_date, due: billDue(b, L.allocations, L.adjustments) })).filter((b) => b.due > 0n);
     const unknown = input.bill_ids.filter((id) => !open.some((b) => b.id === id));
     if (unknown.length) throw conflict("A ticked bill is already paid or isn't this customer's. Reload the page.");
@@ -636,6 +653,7 @@ export async function receiveInTx(tx: OcTx, user: OcUser, input: z.infer<typeof 
         reference: input.reference || null,
         amount: rupees(amount),
         note: input.note || null,
+        account: into,
         createdBy: user.userId,
         createdByName: user.name,
       })
@@ -645,15 +663,15 @@ export async function receiveInTx(tx: OcTx, user: OcUser, input: z.infer<typeof 
         .insert(paymentAllocations)
         .values(allocations.map((a) => ({ tenantId: user.tenantId, paymentId: p!.id, billId: a.bill_id, amount: rupees(a.amount), allocatedOn: input.payment_date, createdBy: user.userId, createdByName: user.name })));
     const paid = allocations.map((a) => open.find((b) => b.id === a.bill_id)!.number);
-    await audit(tx, user, "payment.receive", p!.id, { number: p!.number, customer: scope.customer!.name, amount: p!.amount, mode: p!.mode, bills: paid, advance: rupees(unused) });
-    return { id: p!.id, number: p!.number, amount: p!.amount, customer: scope.customer!.name, mode: p!.mode, bills: paid, advance: rupees(unused) };
+    await audit(tx, user, "payment.receive", p!.id, { number: p!.number, customer: scope.customer!.name, amount: p!.amount, mode: p!.mode, bills: paid, advance: rupees(unused), ...(into === "jar" ? { account: "jar" } : {}) });
+    return { account: into, customer_id: scope.customer!.id, id: p!.id, number: p!.number, amount: p!.amount, customer: scope.customer!.name, mode: p!.mode, bills: paid, advance: rupees(unused) };
   }
 }
 
 export const CancelInput = z.object({ reason: z.string().trim().min(3, "Reason: at least 3 letters").max(300) });
 
 /** Undo what a payment paid on bills, by adding reversing rows (nothing is changed or deleted). */
-async function reverse(tx: OcTx, user: OcUser, where: { billId?: string; paymentId?: string }) {
+export async function reverseAllocations(tx: OcTx, user: OcUser, where: { billId?: string; paymentId?: string }) {
   const rows = await tx
     .select({ paymentId: paymentAllocations.paymentId, billId: paymentAllocations.billId, s: sql<string>`sum(${paymentAllocations.amount})::text` })
     .from(paymentAllocations)
@@ -681,7 +699,7 @@ export async function cancelBill(user: OcUser, id: string, input: z.infer<typeof
     if (!b) throw notFound("Bill not found");
     if (b.cancelledAt) throw conflict(`${b.number} is already cancelled.`);
     await refuseCancelIfFiled(tx, user.tenantId, b);
-    const reversed = await reverse(tx, user, { billId: id });
+    const reversed = await reverseAllocations(tx, user, { billId: id });
     await tx
       .update(bills)
       .set({ cancelledAt: new Date(), cancelledBy: user.userId, cancelledByName: user.name, cancelReason: input.reason })
@@ -698,13 +716,13 @@ export async function cancelPayment(user: OcUser, id: string, input: z.infer<typ
     const [p] = await tx.select().from(payments).where(and(eq(payments.tenantId, user.tenantId), eq(payments.id, id))).for("update");
     if (!p) throw notFound("Payment not found");
     if (p.cancelledAt) throw conflict(`Payment ${p.number} is already cancelled.`);
-    await reverse(tx, user, { paymentId: id });
+    await reverseAllocations(tx, user, { paymentId: id });
     await tx
       .update(payments)
       .set({ cancelledAt: new Date(), cancelledBy: user.userId, cancelledByName: user.name, cancelReason: input.reason })
       .where(and(eq(payments.tenantId, user.tenantId), eq(payments.id, id)));
     await audit(tx, user, "payment.cancel", id, { number: p.number, customer: p.customerName, amount: p.amount, reason: input.reason });
-    return { number: p.number, customer: p.customerName, amount: p.amount, reason: input.reason };
+    return { account: p.account, number: p.number, customer: p.customerName, amount: p.amount, reason: input.reason };
   });
 }
 
@@ -728,7 +746,9 @@ export async function writeOff(user: OcUser, customerId: string, input: z.infer<
     // the same lock as Receive payment, so a payment and a write-off on the same bill never cross
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('order_capture.payment'), hashtext(${user.tenantId}))`);
     const scope = await partyScope(tx, user.tenantId, { kind: "customer", id: customerId });
-    const { L } = await partyFacts(tx, user.tenantId, scope.customer!.id, scope.contactIds);
+    // the ticked dues say which account it is; one write-off never mixes the two
+    const { rows, L } = await partyFacts(tx, user.tenantId, scope.customer!.id, scope.contactIds, "all");
+    if (new Set(rows.bills.filter((b) => input.bill_ids.includes(b.id)).map(isJarBill)).size > 1) throw badRequest("Write off boxes and 20 L separately.");
     const picked = [...new Set(input.bill_ids)].map((id) => {
       const b = L.bills.find((x) => x.id === id);
       const due = b ? billDue(b, L.allocations, L.adjustments) : 0n;
@@ -763,7 +783,7 @@ export async function writtenOffBy(tx: OcTx, tenantId: string, customerIds: stri
       from order_capture.bill_adjustments j
       join order_capture.bills b on b.tenant_id = j.tenant_id and b.id = j.bill_id and b.cancelled_at is null
       left join order_capture.zoho_contacts zc on zc.tenant_id = b.tenant_id and zc.id = b.zoho_contact_id
-     where j.tenant_id = ${tenantId} and j.kind = 'write_off'
+     where j.tenant_id = ${tenantId} and j.kind = 'write_off' and not (${JAR_BILL("b")})
        and coalesce(b.customer_id, zc.customer_id) in (${sql.join(customerIds.map((id) => sql`${id}::uuid`), sql`, `)})
      group by 1`);
   return Object.fromEntries(rows.rows.map((r) => [r.customer_id, { amount: r.amount, on: r.on }]));
@@ -781,7 +801,7 @@ export async function writeOffsReport(user: OcUser, range: { from: string; to: s
         join order_capture.bills b on b.tenant_id = j.tenant_id and b.id = j.bill_id and b.cancelled_at is null
         left join order_capture.zoho_contacts zc on zc.tenant_id = b.tenant_id and zc.id = b.zoho_contact_id
         left join order_capture.customers cu on cu.tenant_id = b.tenant_id and cu.id = coalesce(b.customer_id, zc.customer_id)
-       where j.tenant_id = ${user.tenantId} and j.kind = 'write_off' and j.adjusted_on between ${range.from}::date and ${range.to}::date
+       where j.tenant_id = ${user.tenantId} and j.kind = 'write_off' and not (${JAR_BILL("b")}) and j.adjusted_on between ${range.from}::date and ${range.to}::date
        group by j.created_at, j.adjusted_on, cu.id, zc.id, coalesce(cu.name, zc.name, b.customer_name), j.created_by_name, j.reason
        order by j.adjusted_on desc, j.created_at desc`);
     const total = rows.rows.reduce((s, r) => s + paise(r.amount), 0n);
@@ -819,7 +839,7 @@ export async function billsCsvRows(user: OcUser) {
   const { bills: list } = await billsList(user, { show: "all" }, 100_000);
   return [
     ["Bill", "Source", "Date", "Customer", "Order", "Total", "Due", "Status"],
-    ...list.map((b) => [b.number, b.source === "opening" ? "Opening balance (brought in)" : b.source === "jar_month" ? "20 L month bill" : b.opening_balance ? "Zoho opening balance" : b.source === "zoho" ? "Zoho" : "PlantOps", b.bill_date, b.name, b.order_ref ?? "", b.total, b.due, b.status]),
+    ...list.map((b) => [b.number, b.opening_balance ? "Zoho opening balance" : b.source === "zoho" ? "Zoho" : "PlantOps", b.bill_date, b.name, b.order_ref ?? "", b.total, b.due, b.status]),
   ];
 }
 

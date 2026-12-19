@@ -2,7 +2,7 @@
 // as the GSTR-1 tables, the checks, the Excel and JSON files, and "Mark <month> as filed".
 // Owner decisions 2026-12-08: only PlantOps invoices (Zoho's own report covers the Zoho ones); bills without the GST tick
 // left out but shown; owner + Accounts download, only the owner marks filed, support reads (logged); marking is final.
-import { and, asc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, notInArray, sql } from "drizzle-orm";
 import * as XLSX from "xlsx";
 import { buildGstr1, gstr1Json, gstr1Sheets, monthName, type Gstr1Invoice } from "@/lib/gstr1";
 import { paise, rupees } from "@/lib/ledger";
@@ -54,7 +54,7 @@ async function readMonth(tx: OcTx, tenantId: string, month: string) {
   const others = await tx
     .select({ needsGst: bills.needsGst, n: sql<number>`count(*)::int`, value: sql<string>`coalesce(sum(${bills.total}), 0)::text` })
     .from(bills)
-    .where(and(inMonth, isNull(bills.invoiceNo), isNull(bills.cancelledAt), ne(bills.source, "opening")))
+    .where(and(inMonth, isNull(bills.invoiceNo), isNull(bills.cancelledAt), notInArray(bills.source, ["opening", "jar_month"])))
     .groupBy(bills.needsGst);
   const [filed] = await tx.select().from(gstFiledMonths).where(and(eq(gstFiledMonths.tenantId, tenantId), eq(gstFiledMonths.month, month)));
   const other = (gst: boolean) => {

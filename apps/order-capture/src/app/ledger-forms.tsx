@@ -23,9 +23,11 @@ const MODES: [string, string][] = [
 ];
 
 /** Receive a payment: oldest bills first, or only the ticked ones; what is left stays as advance. */
-export function ReceivePayment({ customerId, openBills, today }: { customerId: string; openBills: { id: string; number: string; bill_date: string; due: string }[]; today: string }) {
+export function ReceivePayment({ customerId, openBills, today, account = "sales", startOpen = false }: { customerId: string; openBills: { id: string; number: string; bill_date: string; due: string }[]; today: string; /** "jar" = 20 L money: never pays a box bill, and 20 L has no bills, only dues */ account?: "sales" | "jar"; startOpen?: boolean }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const jar = account === "jar";
+  const title = jar ? "Receive 20 L payment" : "Receive payment";
+  const [open, setOpen] = useState(startOpen);
   const [f, setF] = useState({ amount: "", payment_date: today, mode: "cash", reference: "", note: "" });
   const [ticked, setTicked] = useState<string[]>([]);
   const [error, setError] = useState<string>();
@@ -38,11 +40,11 @@ export function ReceivePayment({ customerId, openBills, today }: { customerId: s
     if (!AMOUNT.test(f.amount.trim()) || Number(f.amount) <= 0) return setError("Amount: rupees, e.g. 500 or 1250.50");
     setBusy(true);
     const r = await api<{ number: string; bills: string[]; advance: string }>("/api/payments", {
-      body: { customer_id: customerId, ...f, amount: f.amount.trim(), reference: f.reference || undefined, note: f.note || undefined, bill_ids: ticked },
+      body: { customer_id: customerId, account, ...f, amount: f.amount.trim(), reference: f.reference || undefined, note: f.note || undefined, bill_ids: ticked },
     });
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    setDone(`${r.data.number} saved. ${r.data.bills.length ? `Paid ${r.data.bills.join(", ")}.` : ""}${r.data.advance !== "0.00" ? ` ${money(r.data.advance)} kept as advance.` : ""}`);
+    setDone(`${r.data.number} saved. ${r.data.bills.length ? (jar ? "Taken off the 20 L dues." : `Paid ${r.data.bills.join(", ")}.`) : ""}${r.data.advance !== "0.00" ? ` ${money(r.data.advance)} kept as advance.` : ""}`);
     setOpen(false);
     setF({ amount: "", payment_date: today, mode: "cash", reference: "", note: "" });
     setTicked([]);
@@ -53,12 +55,12 @@ export function ReceivePayment({ customerId, openBills, today }: { customerId: s
     return (
       <div className="space-y-2">
         {done && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{done}</p>}
-        <Button variant="secondary" className="w-full" onClick={() => { setDone(undefined); setOpen(true); }}>Receive payment</Button>
+        <Button variant="secondary" className="w-full" onClick={() => { setDone(undefined); setOpen(true); }}>{title}</Button>
       </div>
     );
   return (
     <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-      <h2 className="text-lg font-semibold">Receive payment</h2>
+      <h2 className="text-lg font-semibold">{title}</h2>
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
           <span className={label}>Amount ₹</span>
@@ -85,11 +87,11 @@ export function ReceivePayment({ customerId, openBills, today }: { customerId: s
       </label>
       {openBills.length > 0 && (
         <fieldset className="space-y-1">
-          <legend className={label}>Pays (none ticked = oldest bills first)</legend>
+          <legend className={label}>Pays (none ticked = oldest {jar ? "dues" : "bills"} first)</legend>
           {openBills.map((b) => (
             <label key={b.id} className="flex min-h-10 items-center gap-2 text-sm">
               <input type="checkbox" className="h-5 w-5" checked={ticked.includes(b.id)} onChange={(e) => setTicked(e.target.checked ? [...ticked, b.id] : ticked.filter((x) => x !== b.id))} />
-              {b.number} · {b.bill_date} · due {money(b.due)}
+              {b.number} · {fmtDay(b.bill_date)} · due {money(b.due)}
             </label>
           ))}
         </fieldset>
@@ -501,7 +503,7 @@ export function PrintButton() {
  * Write off a customer's dues (owner, 2026-11-20; mock-up https://claude.ai/artifact/YcBpa2f8NdCh4GxTeHhCMt): the
  * unpaid bills, all ticked; date, reason; saved once, no undo. A later payment is kept as the customer's advance.
  */
-export function WriteOff({ customerId, openBills, today }: { customerId: string; openBills: { id: string; number: string; bill_date: string; due: string; part: boolean }[]; today: string }) {
+export function WriteOff({ customerId, openBills, today, what = "bill" }: { what?: "bill" | "due"; customerId: string; openBills: { id: string; number: string; bill_date: string; due: string; part: boolean }[]; today: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [ticked, setTicked] = useState<string[]>(openBills.map((b) => b.id));
@@ -515,13 +517,13 @@ export function WriteOff({ customerId, openBills, today }: { customerId: string;
 
   async function save() {
     setError(undefined);
-    if (!ticked.length) return setError("Tick at least one bill.");
+    if (!ticked.length) return setError(`Tick at least one ${what}.`);
     if (reason.trim().length < 3) return setError("Write a reason (at least 3 letters), e.g. shop closed.");
     setBusy(true);
     const r = await api<{ amount: string; bills: string[] }>(`/api/customers/${customerId}/write-off`, { body: { bill_ids: ticked, written_off_on: on, reason: reason.trim() } });
     setBusy(false);
     if (!r.ok) return setError(r.error);
-    setDone(`Written off ${money(r.data.amount)} (${r.data.bills.join(", ")}).`);
+    setDone(what === "due" ? `Written off ${money(r.data.amount)} of 20 L dues.` : `Written off ${money(r.data.amount)} (${r.data.bills.join(", ")}).`);
     setOpen(false);
     router.refresh();
   }
@@ -544,7 +546,7 @@ export function WriteOff({ customerId, openBills, today }: { customerId: string;
         <p className="text-sm text-slate-600">Money you don&apos;t expect to get back. It can&apos;t be undone.</p>
       </div>
       <fieldset className="space-y-1">
-        <legend className={label}>Bills to write off</legend>
+        <legend className={label}>{what === "due" ? "20 L dues" : "Bills"} to write off</legend>
         {openBills.map((b) => (
           <label key={b.id} className="flex min-h-10 items-center gap-2 text-sm">
             <input type="checkbox" className="h-5 w-5" checked={ticked.includes(b.id)} onChange={(e) => setTicked(e.target.checked ? [...ticked, b.id] : ticked.filter((x) => x !== b.id))} />

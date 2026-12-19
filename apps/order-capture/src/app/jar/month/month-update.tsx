@@ -83,10 +83,10 @@ export function MonthUpdate({ defaultMonth, maxMonth }: { defaultMonth: string; 
       <Card className="space-y-2">
         <p className="font-semibold text-green-800">{monthName(String(done.month))} brought in.</p>
         <p className="text-sm">
-          {done.billed} month bills ({rs(String(done.billed_total))}), {done.matches} already matching, {done.flagged} flagged, {done.left} left for you.
-          {Number(done.new_refs) > 0 && <> {done.new_refs} new customers in the file: <a href="/cash/jar/import" className="font-semibold text-(--brand)">Import list</a> adds them (same file).</>}
+          {done.billed} customers got month dues ({rs(String(done.billed_total))}), {done.matches} already matching, {done.flagged} flagged, {done.left} left for you.
+          {Number(done.new_refs) > 0 && <> {done.new_refs} new customers in the file: <a href="/jar/import" className="font-semibold text-(--brand)">Import list</a> adds them (same file).</>}
         </p>
-        <a href="/cash/jar" className="font-semibold text-(--brand)">See the 20 L list →</a>
+        <a href="/jar" className="font-semibold text-(--brand)">See the 20 L list →</a>
       </Card>
     );
 
@@ -102,7 +102,7 @@ export function MonthUpdate({ defaultMonth, maxMonth }: { defaultMonth: string; 
       <Card className="space-y-3">
         <p className="text-sm text-slate-600">
           Choose the month and the other app&apos;s <b>Remaining Payment</b> report (same Excel as Import list). For each 20 L customer, what the report shows
-          <b> more</b> than PlantOps becomes that month&apos;s <b>20 L month bill</b> (due the same day). Nothing is saved until you press the button.
+          <b> more</b> than PlantOps is added as that month&apos;s <b>20 L dues</b>. Nothing is saved until you press the button.
         </p>
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-slate-700">Month</span>
@@ -125,17 +125,17 @@ export function MonthUpdate({ defaultMonth, maxMonth }: { defaultMonth: string; 
         <>
           {preview.already && (
             <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
-              {monthName(preview.month)} was already brought in by {preview.already.by} ({preview.already.bills} month bills). Undo that month below to bring it in again.
+              {monthName(preview.month)} was already brought in by {preview.already.by} ({preview.already.bills} month dues). Undo that month below to bring it in again.
             </p>
           )}
           <Card className="space-y-2">
             <p className="font-semibold">What will happen for {monthName(preview.month)}</p>
             <ul className="space-y-1 text-sm">
-              <li><b>{preview.counts.billed}</b> month bills, together <b>{rs(preview.totals.billed)}</b> (dated {preview.bill_date})</li>
+              <li><b>{preview.counts.billed}</b> customers get month dues, together <b>{rs(preview.totals.billed)}</b> (dated {preview.bill_date})</li>
               <li><b>{preview.counts.matches}</b> already match: nothing to do</li>
               {preview.counts.flagged > 0 && <li className="text-red-800"><b>{preview.counts.flagged}</b> flagged: the report shows less than PlantOps (nothing saved for them)</li>}
               {preview.counts.left > 0 && <li><b>{preview.counts.left}</b> left for you (also buy boxes / share a customer, or unticked)</li>}
-              {preview.counts.new_refs > 0 && <li><b>{preview.counts.new_refs}</b> new in the file: <a href="/cash/jar/import" className="font-semibold text-(--brand)">Import list</a> adds them</li>}
+              {preview.counts.new_refs > 0 && <li><b>{preview.counts.new_refs}</b> new in the file: <a href="/jar/import" className="font-semibold text-(--brand)">Import list</a> adds them</li>}
               {preview.counts.missing > 0 && <li>{preview.counts.missing} 20 L customers are not in this file: nothing changes for them</li>}
             </ul>
             <p className={`rounded-lg px-3 py-2 text-sm font-semibold ${preview.total_mismatch ? "bg-red-50 text-red-800" : "bg-green-50 text-green-800"}`}>
@@ -160,18 +160,18 @@ export function MonthUpdate({ defaultMonth, maxMonth }: { defaultMonth: string; 
           {mixed.length > 0 && (
             <section className="space-y-2">
               <h2 className="text-xs font-bold tracking-wide text-amber-800 uppercase">For you to decide · {mixed.length}</h2>
-              <p className="text-sm text-slate-600">These also buy boxes (or share the customer with another 20 L ref), so a payment may sit on another bill. Type this month&apos;s 20 L amount to bill it, or leave it.</p>
+              <p className="text-sm text-slate-600">These also buy boxes (or share the customer with another 20 L ref), so PlantOps never adds to them by itself. Type this month&apos;s 20 L amount to bill it, or leave it.</p>
               <ul className="space-y-2">
                 {mixed.map((r) => (
                   <li key={r.ref} className="space-y-2 rounded-2xl border border-slate-200 bg-white p-3 text-sm">
                     <p><b>{r.name}</b> · ref {r.ref} · {r.mixed === "boxes" ? "also buys boxes" : "shares the customer"} · Sales: {r.customer_name}</p>
                     <p className="text-slate-600">Report {rs(r.sheet)} · PlantOps 20 L due {rs(r.plantops)} · difference {rs(r.difference)}</p>
                     <div className="flex gap-2">
-                      <input inputMode="decimal" value={typed[r.ref] ?? ""} onChange={(e) => setTyped({ ...typed, [r.ref]: e.target.value })} className={field} placeholder="Amount to bill (₹)" />
+                      <input inputMode="decimal" value={typed[r.ref] ?? ""} onChange={(e) => setTyped({ ...typed, [r.ref]: e.target.value })} className={field} placeholder="20 L amount (₹)" />
                       <Button variant="secondary" disabled={busy || !(typed[r.ref] ?? "").trim()} onClick={() => choose(r.ref, { action: "bill", amount: (typed[r.ref] ?? "").trim() })}>Bill</Button>
                     </div>
                     <p className="font-semibold">
-                      {r.action === "billed" ? <>→ bill {rs(r.bill!)} <button type="button" className="ml-2 text-slate-600 underline" onClick={() => { setTyped({ ...typed, [r.ref]: "" }); choose(r.ref, null); }}>Leave it instead</button></> : "→ left as it is"}
+                      {r.action === "billed" ? <>→ add {rs(r.bill!)} <button type="button" className="ml-2 text-slate-600 underline" onClick={() => { setTyped({ ...typed, [r.ref]: "" }); choose(r.ref, null); }}>Leave it instead</button></> : "→ left as it is"}
                     </p>
                     {r.error && <ErrorText>{r.error}</ErrorText>}
                   </li>
@@ -182,7 +182,7 @@ export function MonthUpdate({ defaultMonth, maxMonth }: { defaultMonth: string; 
 
           {billed.length > 0 && (
             <details className="rounded-2xl border border-slate-200 bg-white p-3" open={billed.length <= 20}>
-              <summary className="cursor-pointer text-sm font-semibold">Month bills · {billed.length} · {rs(preview.totals.billed)}</summary>
+              <summary className="cursor-pointer text-sm font-semibold">Month dues · {billed.length} · {rs(preview.totals.billed)}</summary>
               <ul className="mt-2 divide-y divide-slate-100 text-sm">
                 {billed.map((r) => (
                   <li key={r.ref} className="flex items-start justify-between gap-2 py-1.5">
@@ -199,14 +199,14 @@ export function MonthUpdate({ defaultMonth, maxMonth }: { defaultMonth: string; 
           {left.length > 0 && (
             <p className="text-sm text-slate-600">
               Left by you: {left.map((r) => (
-                <button key={r.ref} type="button" className="mr-2 font-semibold text-(--brand) underline" onClick={() => choose(r.ref, null)}>{r.name} (bill again)</button>
+                <button key={r.ref} type="button" className="mr-2 font-semibold text-(--brand) underline" onClick={() => choose(r.ref, null)}>{r.name} (add again)</button>
               ))}
             </p>
           )}
           {matches.length > 0 && <p className="text-sm text-slate-500">{matches.length} customers already match the report.</p>}
 
           <Button className="w-full" onClick={confirm} disabled={busy || !!preview.already || preview.total_mismatch || preview.counts.errors > 0 || preview.rows.length === 0}>
-            {busy ? "Working…" : `Bring in ${monthName(preview.month)}: ${preview.counts.billed} bills (${rs(preview.totals.billed)})`}
+            {busy ? "Working…" : `Bring in ${monthName(preview.month)}: ${preview.counts.billed} customers (${rs(preview.totals.billed)})`}
           </Button>
         </>
       )}
@@ -214,7 +214,7 @@ export function MonthUpdate({ defaultMonth, maxMonth }: { defaultMonth: string; 
   );
 }
 
-/** Owner: cancel a month's month bills (none may have a payment yet) so it can be brought in again. */
+/** Owner: take a month's dues back (none may have a payment yet) so it can be brought in again. */
 export function UndoMonth({ month, label }: { month: string; label: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -234,7 +234,7 @@ export function UndoMonth({ month, label }: { month: string; label: string }) {
   if (!open) return <button type="button" className="text-xs font-semibold text-red-700 underline" onClick={() => setOpen(true)}>Undo {label}</button>;
   return (
     <div className="mt-2 space-y-2 rounded-xl border border-red-200 bg-red-50 p-3">
-      <p className="text-xs text-red-900">Cancels this month&apos;s 20 L month bills. Refused if any of them already has a payment.</p>
+      <p className="text-xs text-red-900">Takes this month&apos;s 20 L dues back. Refused if one of them was already paid by a new payment.</p>
       <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className={field} placeholder="Why? e.g. wrong file" />
       {error && <ErrorText>{error}</ErrorText>}
       <div className="grid grid-cols-2 gap-2">

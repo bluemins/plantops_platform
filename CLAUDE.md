@@ -2912,3 +2912,13 @@ unchanged. Notes: `apps/order-capture/NOTES.md`.
 ### 2026-12-19 — Reports: "Avg price" on Sales by Customer (v0.115.3) — live 2026-12-19 (`1f51cdb`)
 Owner 2026-12-19. Same rule as Sales by Item (v0.115.1), across every product the customer bought (pick one item to compare
 customers). No migration; platform and SSO token unchanged. Notes: `apps/order-capture/NOTES.md`.
+
+### 2026-12-19 — 20 L tile: 20 L dues apart from the boxes (v0.116.0) — built, not deployed
+Owner 2026-12-19 ("I do not want that to mix up with other products"; "a separate tile altogether"; mock-up
+https://claude.ai/artifact/N5692HV8Ww8LWf6SxgV3mJ; decisions with why `docs/JAR_ACCOUNT_PHASE_PLAN.md`). A launcher card **20 L**
+(owner, Accounts; Marketing staff see dues only; hidden when the plant has no 20 L customers) opens `/jar` in the Sales app:
+Dues, Customers, Payments, Month update, Buys both, each customer's 20 L account. **Sales is boxes only everywhere.** A customer
+who buys both = one customer, two accounts; every payment belongs to one, staff pick it on a collection, the owner moves a
+wrong one with a reason. **20 L has no bills, only dues** (owner). Sales migration `0041_jar_account.sql` (`payments.account`,
+`collection_lines.account`). Summary view `jar`; SSO token unchanged. **Deploy:** migration `0041`, then `order-capture`, then
+the platform. Later (TODO): import the other app's consumption report.

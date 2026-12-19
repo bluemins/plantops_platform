@@ -451,6 +451,8 @@ export const payments = oc.table("payments", {
   amount: numeric("amount", { precision: 18, scale: 2 }).notNull(),
   note: text("note"),
   importId: uuid("import_id"),
+  /** boxes or 20 L: never both (migration 0041; src/server/jar-sql.ts) */
+  account: text("account").$type<"sales" | "jar">().notNull().default("sales"),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),
   createdAt: ts("created_at").notNull().defaultNow(),
@@ -981,6 +983,8 @@ export const collectionLines = oc.table("collection_lines", {
   amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
   mode: text("mode").$type<"cash" | "upi">().notNull(),
   workDate: date("work_date").notNull(),
+  /** the account picked when the money was collected; null = an older line, decided when it is posted */
+  account: text("account").$type<"sales" | "jar">(),
   note: text("note"),
   createdBy: uuid("created_by").notNull(),
   createdByName: text("created_by_name").notNull(),

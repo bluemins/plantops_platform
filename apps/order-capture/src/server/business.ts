@@ -28,6 +28,7 @@ import { requireAccess } from "./access";
 import { withTenant, type OcTx } from "./db";
 import { istToday } from "./ledger";
 import { payablesReport } from "./purchase-reports";
+import { jarOwed } from "./jar-account";
 import { receivablesData } from "./reports";
 import { fetchSalaryTotals, type SalaryAnswer } from "./salary-link";
 import type { OcUser } from "./session";
@@ -266,10 +267,13 @@ export async function businessOverview(user: OcUser, p: OverviewParams, today = 
   const owed = rec.total[rec.total.length - 1] as bigint;
   const notDue = rec.total[1] as bigint;
   const pay = await payablesReport(user);
+  const jar = await jarOwed(user.tenantId);
   return {
     ...buildOverview(d, p),
     recordsFrom: d.recordsFrom,
     salary,
+    /** 20 L customers owe: its own line, never added to the boxes (owner, 2026-12-19); null = no 20 L customers */
+    jar,
     receivables: { total: owed, notDue, overdue: owed - notDue },
     payables: { total: pay.owed, notDue: pay.totals.not_due, overdue: pay.owed - pay.totals.not_due },
   };

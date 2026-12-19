@@ -31,8 +31,47 @@ export const billRef = (n: number) => `B-${String(n).padStart(4, "0")}`;
  * leave them out; Receivables and statements count them.
  */
 export const isOpeningBill = (b: { source: string; zohoInvoiceId?: string | null }) => b.source === "opening" || (b.zohoInvoiceId?.startsWith("ob:") ?? false);
-/** The same test in SQL, for a bills row aliased `alias`. */
-export const OPENING_SQL = (alias: string) => `(${alias}.source = 'opening' or coalesce(${alias}.zoho_invoice_id, '') like 'ob:%')`;
+/**
+ * "Not a box sale" in SQL, for a bills row aliased `alias`: opening balances, and every 20 L due (source 'opening' and
+ * 'jar_month'): Sales counts boxes only (owner, 2026-12-19).
+ */
+export const OPENING_SQL = (alias: string) => `(${alias}.source in ('opening', 'jar_month') or coalesce(${alias}.zoho_invoice_id, '') like 'ob:%')`;
+
+/**
+ * The two accounts a customer can have (owner, 2026-12-19): boxes ("sales") and 20 L ("jar"). Nothing is added across
+ * them: not dues, not payments, not advances.
+ */
+export type LedgerAccount = "sales" | "jar";
+/** A 20 L due: the opening balance brought in (OB20-…) or a month's 20 L (J20-…). Everything else is boxes. */
+export const isJarBill = (b: { source: string }) => b.source === "opening" || b.source === "jar_month";
+export const accountOfBill = (b: { source: string }): LedgerAccount => (isJarBill(b) ? "jar" : "sales");
+
+/**
+ * One account's share of a customer's rows. A payment belongs to one account (payments.account). Only payments from
+ * before 2026-12-19 can have paid both kinds: they are 'sales', and what they paid on 20 L dues counts in the 20 L
+ * account, so both accounts together are always exactly the old balance. Pass every bill and every allocation of the
+ * customer, else a share can't be worked out.
+ */
+export function accountShare<B extends { id: string; source: string }, P extends { id: string; account: LedgerAccount; amount: string }, A extends { paymentId: string; billId: string; amount: string }, J extends { billId: string }>(
+  rows: { bills: B[]; payments: P[]; allocations: A[]; adjustments: J[] },
+  account: LedgerAccount,
+) {
+  const jar = new Set(rows.bills.filter(isJarBill).map((b) => b.id));
+  const here = (billId: string) => jar.has(billId) === (account === "jar");
+  const onJar = new Map<string, bigint>();
+  for (const a of rows.allocations) if (jar.has(a.billId)) onJar.set(a.paymentId, (onJar.get(a.paymentId) ?? 0n) + paise(a.amount));
+  const payments = rows.payments.flatMap((p) => {
+    const other = onJar.get(p.id) ?? 0n;
+    const part = p.account === "jar" ? (account === "jar" ? paise(p.amount) : 0n) : account === "jar" ? other : paise(p.amount) - other;
+    return part > 0n ? [{ ...p, amount: rupees(part) }] : [];
+  });
+  return {
+    bills: rows.bills.filter((b) => here(b.id)),
+    payments,
+    allocations: rows.allocations.filter((a) => here(a.billId)),
+    adjustments: rows.adjustments.filter((a) => here(a.billId)),
+  };
+}
 export const paymentRef = (n: number) => `P-${String(n).padStart(4, "0")}`;
 
 export type LedgerBill = {
