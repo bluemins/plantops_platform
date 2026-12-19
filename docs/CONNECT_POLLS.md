@@ -25,7 +25,7 @@ shows each answer with the shop's place and boxes bought, so answers can be chec
 | 12 | Do you keep water bottles cold for customers? | Yes, in a fridge · Yes, in a cooler · No, but I want to · No | no | Cold water sells more. "No, but I want to" = a possible cooler scheme. |
 | 13 | Does your shop sell 20 litre jars? | Yes, Bluemins · Yes, another brand · No, but customers ask · No | no | 20 L demand at shops (Connect C9). |
 | 14 | Which new product would you like from Bluemins? | 2 litre bottle · 5 litre can · Soda · Flavoured water · Nothing new | yes | Wish list. Only acted on when several shops in different places ask. |
-| 15 | How much do you earn on one box of 1 litre ? | Under ₹20 · ₹20–40 · ₹40–60 · Over ₹60 · Prefer not to say | no | Shop margin, so price and schemes stay worth it for them. Asked late, once shops trust the app. |
+| 15 | How much do you earn on one box of 1 litre? | Under ₹20 · ₹20–40 · ₹40–60 · Over ₹60 · Prefer not to say | no | Shop margin, so price and schemes stay worth it for them. Asked late, once shops trust the app. |
 | 16 | How likely are you to tell another shop to stock Bluemins? | Very likely · Likely · Not sure · Not likely | yes | Overall feeling. "Very likely" shops = ask them for a referral (Connect C4 new shops). |
 
 ## They open by themselves (owner, 2026-12-19: "I am ok with the Automatic option"; Sales v0.115.0)

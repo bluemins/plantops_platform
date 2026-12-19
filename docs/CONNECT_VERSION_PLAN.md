@@ -57,7 +57,8 @@ Connect shops lists all active customers.
 
 **2026-12-19: orders from the app were refused (B-27).** Don't publish 0.9.0: replace it with **0.9.1** (versionCode 10,
 `~/projects/android-tools/releases/bluemins-connect-0.9.1-code10.aab`; order buttons first on Home). Sales v0.114.2 is
-deployed first; it makes both versions work.
+**live** (2026-12-19, `1040e99`) and makes both versions work. Weekly polls (v0.115.0, migration `0040`) are live too, off
+until the owner switches them on (Customers → Connect polls → Weekly polls).
 
 **Next session:**
 1. Finish the phone tests on 0.9.1 (internal testing copy = the Production build):

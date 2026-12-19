@@ -2880,14 +2880,14 @@ brand only), existing customers included; a saved "off" and switched-off custome
 choice. Connect shops lists every active customer not switched off. No migration; platform and SSO token unchanged. Notes:
 `apps/order-capture/NOTES.md`.
 
-### 2026-12-19 — Bluemins Connect: orders from the app were refused (B-27, v0.114.2, app 0.9.1) — built, not deployed
+### 2026-12-19 — Bluemins Connect: orders from the app were refused (B-27, v0.114.2, app 0.9.1) — Sales live 2026-12-19 (`1040e99`), app bundle to upload
 Reported by the owner 2026-12-19 (Standard shop sees the scheme, can't order). App 0.9.0 sends each line as `qty`, Sales
 only took `quantity`, so every app order got "Invalid request" (Elite too). Sales now takes both words, so 0.9.0 works
 once Sales is deployed. **App 0.9.1** (versionCode 10): sends `quantity`, and Order again / New order are the first card on
 Home (were below the schemes and the empty order card). No migration; platform and SSO token unchanged. A Sales test sends
 the app's exact order body. **Next:** deploy Sales, upload 0.9.1, one real order from a phone, then Publish.
 
-### 2026-12-19 — Bluemins Connect: weekly polls open by themselves (v0.115.0) — built, not deployed
+### 2026-12-19 — Bluemins Connect: weekly polls open by themselves (v0.115.0) — live 2026-12-19 (`1040e99`), off until the owner switches it on
 Owner 2026-12-19 ("I am ok with the Automatic option"; mock-up https://claude.ai/artifact/1BdhKUP5APS75AHovr7PdJ). The 16
 questions of `docs/CONNECT_POLLS.md` are in Sales (`src/lib/poll-bank.ts`). Customers → Connect polls → **Weekly polls**:
 the owner switches it on once (off at first); every Monday 10 am the next question opens with the "New poll" push and
