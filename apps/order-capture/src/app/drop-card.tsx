@@ -66,7 +66,7 @@ export function DropCard({ customerId, view }: { customerId: string; view: DropC
           <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${view.enabled ? "bg-emerald-100 text-emerald-900" : "bg-slate-100 text-slate-700"}`}>{view.enabled ? "On" : "Off"}</span>
         )}
       </div>
-      {!view.customer_active && !view.enabled && <p className="text-xs text-slate-500">This customer is switched off. Switch the customer on first.</p>}
+      {!view.customer_active && <p className="text-xs text-slate-500">This customer is switched off, so nobody can log in. Switch the customer on first.</p>}
 
       <div className="space-y-2">
         <p className="text-sm font-semibold">Brands shown in {view.app_name}</p>

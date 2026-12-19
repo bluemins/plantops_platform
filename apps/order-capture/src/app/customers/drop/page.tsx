@@ -62,7 +62,7 @@ export default async function DropShopsPage({ searchParams }: { searchParams: Se
       {shown.length === 0 && data.shops.length > 0 ? (
         <p className="text-sm text-slate-600">No shop matches these filters.</p>
       ) : shown.length === 0 ? (
-        <p className="text-sm text-slate-600">No shop is switched on yet. Switch a shop on from its customer page (Overview → {app}).</p>
+        <p className="text-sm text-slate-600">No shop can use the app. Switch a shop on from its customer page (Overview → {app}).</p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
           {shown.map((s) => (

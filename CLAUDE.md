@@ -2873,3 +2873,9 @@ customer type, a shop sees it only once it has told its kind of business, asked 
 Play Data safety updated; app 0.9.0 on internal testing and in Production review with Managed publishing (owner presses
 Publish). Elite Certificates seen on a phone. **Next:** the rest of the phone tests → Publish → `"new_shops": true`
 (handover: `docs/CONNECT_VERSION_PLAN.md` section 0).
+
+### 2026-12-19 — Bluemins Connect ON by default (v0.114.1) — built, not deployed
+Owner 2026-12-19 ("make it default ON"). A customer whose Connect switch was never set can use the app (Standard, main
+brand only), existing customers included; a saved "off" and switched-off customers stay out; Elite stays the owner's
+choice. Connect shops lists every active customer not switched off. No migration; platform and SSO token unchanged. Notes:
+`apps/order-capture/NOTES.md`.

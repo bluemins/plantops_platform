@@ -1516,3 +1516,12 @@ mock-up https://claude.ai/artifact/TbCyDxMN2PwiW8GuoTLr6R; one login screen and 
 - Tests: `test/drop-returns.test.ts` (11); inventory tests updated (tables, access rows, answer fields, append-only).
 - **Deploy:** migrations `0038` + `0039`, then `order-capture` (`DROP_APPS`: `documents_url`, `new_shops`), then the
   platform, then app 0.9.0 (versionCode 9). Privacy page + Play Data safety first (photos; numbers that aren't customers).
+
+## 2026-12-19 — Bluemins Connect is ON by default (v0.114.1)
+
+Owner 2026-12-19: "make it default ON" (was off until the owner switched each shop on).
+- A customer with no saved setting can use the app: Standard, main brand only (`DEFAULT` in `src/server/drop/shops.ts`).
+  This covers existing customers never set, as well as new ones. A saved "off" stays off, incl. "Not a real shop".
+- Still needed to log in: the customer is active and the phone is theirs (WhatsApp code). Elite stays the owner's choice.
+- Connect shops now lists every active customer not switched off. "Change many at once" → off still works.
+- No migration; platform and SSO token unchanged. Tests: `test/drop-access.test.ts`.

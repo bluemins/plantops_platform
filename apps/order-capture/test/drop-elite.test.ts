@@ -155,11 +155,11 @@ describe("Elite rules (pure)", () => {
 describe("Elite on the database and the routes", () => {
   it("the database takes the tier and the 'elite' poll reason, and nothing else", async () => {
     const p = await elitePlant();
-    const s = await shop(p);
+    const s = await shop(p, "elite");
     const bad = asOwner(`insert into order_capture.app_access_changes (tenant_id, customer_id, enabled, tier, changed_by, changed_by_name) values ($1, $2, true, 'gold', $3, 'x')`, [p.tenantId, s.id, WHO]);
     await expect(bad).rejects.toThrow(/check/);
     const { rows } = await asOwner<{ tier: string }>(`select tier from order_capture.app_access_changes where tenant_id = $1 and customer_id = $2`, [p.tenantId, s.id]);
-    expect(rows).toEqual([{ tier: "standard" }]);
+    expect(rows).toEqual([{ tier: "elite" }]);
   });
 
   it("owner makes a shop Elite and back: only while switched on, Order desk refused, kept in the history and Recent changes", async () => {

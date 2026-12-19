@@ -77,7 +77,8 @@ async function dropPlant() {
   await saveRates(p.owner, { rates: [{ sku_id: jar.id, unit: "jar", default_rate: "", brand: "Mr.Charge" }] });
   const shop = (await createCustomer(p.owner, { name: "Shree Stores", phone: "9861000001", place: "Bijepur" })).customer;
   const off = (await createCustomer(p.owner, { name: "Not on Drop", phone: "9437000002", place: "Bargarh" })).customer;
-  await setDrop(p.owner, shop.id, SetDropInput.parse({ enabled: true }));
+  // shop: never set = on (owner, 2026-12-19)
+  await setDrop(p.owner, off.id, SetDropInput.parse({ enabled: false }));
   return { ...p, app, shop, off };
 }
 
@@ -190,7 +191,7 @@ describe("checking the code", () => {
     const app = dropApp(p.app)!;
     const old = new Date(Date.now() - 11 * 60_000);
     const r = await startLogin(app, StartInput.parse({ phone: "9437000002" }), old);
-    expect(r.send).toBeNull(); // not switched on
+    expect(r.send).toBeNull(); // switched off for the app
     await startLogin(app, StartInput.parse({ phone: "9861000001" }), old);
     await expect(verifyLogin(app, { phone: "9861000001", code: "123456" })).rejects.toMatchObject({ code: "wrong_code" });
   });

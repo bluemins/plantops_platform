@@ -50,6 +50,11 @@ Phases here are named **C1–C9** so they don't clash with those Phases 0–7.
   before testing the rest (said so); with Managed publishing that is safe.
 - **Scheme set up live:** Bluemins 1L Water Bottle, every 12 boxes 1 free, for Retail shop, 18 Dec 2026 to 15 Jan 2027.
 
+**Decided 2026-12-19 (owner): the app is ON by default for every active customer** (v0.114.1), existing ones included; it
+was off until switched on one by one. The owner switches off whoever shouldn't have it; a saved "off" stays off. Effect:
+the pilot is no longer limited by the switch (any customer who installs the app can log in with their own number), and
+Connect shops lists all active customers.
+
 **Next session:**
 1. Finish the phone tests on 0.9.0 (internal testing copy = the Production build):
    - Elite: Ledger; Report damaged boxes with a photo → Sales → Damaged boxes → Replace with boxes.

@@ -95,6 +95,7 @@ describe("Change many customers at once", () => {
   it("switches Drop on, skipping a switched-off customer, keeps each shop's Drop brands unless some are ticked", async () => {
     const p = await bulkPlant();
     await setDrop(p.owner, p.a.id, { enabled: false, brands: ["Mr.Charge"] });
+    await setDrop(p.owner, p.b.id, { enabled: false, brands: [] });
     await updateCustomer(p.owner, p.c.id, { active: false });
     const r = await run(p.owner, { ids: [p.a.id, p.b.id, p.c.id], change: { kind: "drop", enabled: true } });
     expect(r.changed).toBe(2);

@@ -345,7 +345,8 @@ describe("new shops (one login screen)", () => {
     expect((await login(p.app, "9876500005")).code).toBeUndefined();
     // a switched-off existing customer never becomes a new shop
     const q = await appPlant({ new_shops: true });
-    await createCustomer(q.owner, { name: "Old shop", phone: "9876500006", place: "Bijepur" });
+    const old = await createCustomer(q.owner, { name: "Old shop", phone: "9876500006", place: "Bijepur" });
+    await setDrop(q.owner, old.customer.id, SetDropInput.parse({ enabled: false }));
     expect((await login(q.app, "9876500006")).code).toBeUndefined();
   });
 });

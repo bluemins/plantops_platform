@@ -240,7 +240,7 @@ export interface DropShopView {
   last_login: string | null;
 }
 
-/** Owner (and support): the shops switched on for Drop, with the pilot's three numbers. */
+/** Owner (and support): the shops that can use Drop (active customers not switched off for it), with the pilot's numbers. */
 export async function dropShops(user: OcUser) {
   requireAccess(user, "drop_shops");
   const app = dropAppOfPlant(user.tenantId);
@@ -259,11 +259,11 @@ export async function dropShops(user: OcUser) {
         select customer_id, max(created_at) as last_login, bool_or(last_seen_at > now() - interval '7 days') as used_week
           from order_capture.app_sessions where tenant_id = ${user.tenantId} group by customer_id
       )
-      select c.id, c.name, c.place, a.brands, a.tier, coalesce(e.n, 0) as extras, l.last_login, coalesce(l.used_week, false) as used_week
-        from access a join order_capture.customers c on c.tenant_id = ${user.tenantId} and c.id = a.customer_id
+      select c.id, c.name, c.place, coalesce(a.brands, '{}') as brands, coalesce(a.tier, 'standard') as tier, coalesce(e.n, 0) as extras, l.last_login, coalesce(l.used_week, false) as used_week
+        from order_capture.customers c left join access a on a.customer_id = c.id
         left join extras e on e.customer_id = c.id
         left join logins l on l.customer_id = c.id
-       where a.enabled
+       where c.tenant_id = ${user.tenantId} and c.active and coalesce(a.enabled, true)
        order by l.last_login desc nulls last, c.name`);
     const shops: DropShopView[] = r.rows.map((x) => ({
       id: x.id,

@@ -19,9 +19,10 @@ export interface DropAccess {
   changedAt: Date | null;
 }
 
-const OFF: DropAccess = { enabled: false, brands: [], tier: "standard", changedByName: null, changedAt: null };
+/** Never set by anyone: ON as Standard with the main brand (owner, 2026-12-19; was off). An "off" saved earlier stays off. */
+const DEFAULT: DropAccess = { enabled: true, brands: [], tier: "standard", changedByName: null, changedAt: null };
 
-/** The shop's current Drop setting (no row = off). */
+/** The shop's current Drop setting (no row = on). */
 export async function dropAccess(tx: OcTx, tenantId: string, customerId: string): Promise<DropAccess> {
   const [r] = await tx
     .select()
@@ -29,7 +30,7 @@ export async function dropAccess(tx: OcTx, tenantId: string, customerId: string)
     .where(and(eq(appAccessChanges.tenantId, tenantId), eq(appAccessChanges.customerId, customerId)))
     .orderBy(desc(appAccessChanges.createdAt), desc(appAccessChanges.id))
     .limit(1);
-  return r ? { enabled: r.enabled, brands: r.brands, tier: r.tier, changedByName: r.changedByName, changedAt: r.createdAt } : OFF;
+  return r ? { enabled: r.enabled, brands: r.brands, tier: r.tier, changedByName: r.changedByName, changedAt: r.createdAt } : DEFAULT;
 }
 
 const istDate = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(d);

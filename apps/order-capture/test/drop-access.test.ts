@@ -50,8 +50,22 @@ async function dropPlant() {
 }
 
 describe("Can use Drop and brands", () => {
-  it("owner switches a shop on with Mr.Charge, then off; each change is one audit row in Recent changes", async () => {
+  it("a customer nobody ever set is ON: Standard, main brand only; an off saved before stays off", async () => {
     const p = await dropPlant();
+    expect(await dropCard(p.owner, p.shop.id)).toMatchObject({ enabled: true, brands: [], tier: "standard", changed_by: null, changed_at: null });
+    expect(await setDrop(p.owner, p.shop.id, SetDropInput.parse({ enabled: true }))).toEqual({ changed: false });
+    await setDrop(p.owner, p.other.id, SetDropInput.parse({ enabled: false }));
+    expect(await dropCard(p.owner, p.other.id)).toMatchObject({ enabled: false, changed_by: "Sujata" });
+    expect((await dropShops(p.owner)).shops.map((s) => s.name)).toEqual(["Shree Stores"]);
+    // a switched-off customer can't log in, so it isn't on the list
+    const { updateCustomer } = await import("@/server/customers");
+    await updateCustomer(p.owner, p.shop.id, { active: false });
+    expect((await dropShops(p.owner)).shops).toEqual([]);
+  });
+
+  it("owner switches a shop off, then on with Mr.Charge, then off; each change is one audit row in Recent changes", async () => {
+    const p = await dropPlant();
+    await setDrop(p.owner, p.shop.id, SetDropInput.parse({ enabled: false }));
     let card = await dropCard(p.owner, p.shop.id);
     expect(card).toMatchObject({ name: "Shree Stores", set_up: true, main_brand: "Bluemins", enabled: false, brands: [], brand_choices: ["Mr.Charge"], main: { phone: "9861000001", last_login: null }, extras: [] });
     expect(await setDrop(p.owner, p.shop.id, SetDropInput.parse({ enabled: true }))).toEqual({ changed: true });
