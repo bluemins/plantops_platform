@@ -55,8 +55,12 @@ was off until switched on one by one. The owner switches off whoever shouldn't h
 the pilot is no longer limited by the switch (any customer who installs the app can log in with their own number), and
 Connect shops lists all active customers.
 
+**2026-12-19: orders from the app were refused (B-27).** Don't publish 0.9.0: replace it with **0.9.1** (versionCode 10,
+`~/projects/android-tools/releases/bluemins-connect-0.9.1-code10.aab`; order buttons first on Home). Sales v0.114.2 is
+deployed first; it makes both versions work.
+
 **Next session:**
-1. Finish the phone tests on 0.9.0 (internal testing copy = the Production build):
+1. Finish the phone tests on 0.9.1 (internal testing copy = the Production build):
    - Elite: Ledger; Report damaged boxes with a photo → Sales → Damaged boxes → Replace with boxes.
    - Standard: Home asks the kind of business (only if Sales has no business type and a scheme runs on its products)
      → Retail shop → scheme card; order 24 → "+ 2 free"; Sales → Pending shows 24 + 2 free, Connect tag, wanted day.

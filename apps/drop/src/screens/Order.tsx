@@ -40,7 +40,7 @@ export function OrderScreen({ token, onEnded, back, again, support }: { token: s
   );
 }
 
-export type OrderBody = { request_key: string; lines: { sku_id: string; qty: number }[]; wanted_date: string; wanted_half: WantedHalf; note?: string };
+export type OrderBody = { request_key: string; lines: { sku_id: string; quantity: number }[]; wanted_date: string; wanted_half: WantedHalf; note?: string };
 
 export function OrderView({ form, again, top, send }: { form: OrderForm; again: boolean; top?: React.ReactNode; send: (b: OrderBody) => Promise<string | undefined> }) {
   const [qty, setQty] = useState<Record<string, number>>(() => {
@@ -67,7 +67,7 @@ export function OrderView({ form, again, top, send }: { form: OrderForm; again: 
     if (!date) return setError(t.order.pickDay);
     setBusy(true);
     setError(null);
-    const lines = form.products.filter((p) => (qty[p.sku_id] ?? 0) > 0).map((p) => ({ sku_id: p.sku_id, qty: qty[p.sku_id]! }));
+    const lines = form.products.filter((p) => (qty[p.sku_id] ?? 0) > 0).map((p) => ({ sku_id: p.sku_id, quantity: qty[p.sku_id]! }));
     const err = await send({ request_key: key, lines, wanted_date: date, wanted_half: half, ...(note.trim() ? { note: note.trim() } : {}) });
     setBusy(false);
     if (err) setError(err);

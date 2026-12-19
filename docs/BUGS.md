@@ -17,6 +17,7 @@ it; Claude adds to it when asked ("add this to the bugs") or when something is f
 | ID | Pri | Where | Issue | Status / next step |
 |---|---|---|---|---|
 | B-01 | P1 | Timed jobs | Jobs started hours late on GitHub; moved to cron-job.org 2026-10-18 | **waiting check.** Claude: start times of the timed alerts are within 5 min of their hour over a week, then close |
+| B-27 | P1 | Bluemins Connect 0.9.0 / Sales | 2026-12-19: no shop (Standard or Elite) can send an order from the app: "Invalid request". The app sends each line's boxes as `qty`, Sales only took `quantity`; each side's tests used its own word | **fix built (Sales v0.114.2, not live):** Sales takes both words, so 0.9.0 works once Sales is deployed; a test now sends the app's exact order. App 0.9.1 (code 10) sends the right word and puts the order buttons first on Home. **Next:** deploy Sales, upload 0.9.1, the owner sends one order from the phone before Publish |
 | B-02 | P2 | Document Store | Email dropped; expiry alerts go by app only, so people must have phone notifications on | Code live (v0.25.1). **Owner:** everyone who must hear about expiries turns on phone notifications; one document expired since 31 Mar 2026 (renew or archive) |
 | B-17 | P2 | Order Capture, Complaint Box, Attendance, Floor Stock | An alert that couldn't reach the platform waits until the module's next timed job (next morning for Order Capture / Complaint Box) | **Owner to answer:** hourly resend route called by cron-job.org (no new service, no schema) |
 | B-09 | P2 | All | No uptime check | Error log live (v0.25.5). **Owner:** make the UptimeRobot account (once a day per address) |
@@ -50,5 +51,5 @@ it; Claude adds to it when asked ("add this to the bugs") or when something is f
 
 ## How to add one
 
-Next free ID: **B-27**. Add a row under Open with the date in the issue text, where it happens, what goes wrong and
+Next free ID: **B-28**. Add a row under Open with the date in the issue text, where it happens, what goes wrong and
 what is known so far. Claude sets the priority with a reason; the owner can change it.

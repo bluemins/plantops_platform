@@ -1525,3 +1525,13 @@ Owner 2026-12-19: "make it default ON" (was off until the owner switched each sh
 - Still needed to log in: the customer is active and the phone is theirs (WhatsApp code). Elite stays the owner's choice.
 - Connect shops now lists every active customer not switched off. "Change many at once" → off still works.
 - No migration; platform and SSO token unchanged. Tests: `test/drop-access.test.ts`.
+
+## 2026-12-19 — Orders from the app were refused (B-27, v0.114.2)
+
+Reported by the owner 2026-12-19. App 0.9.0 sends `lines: [{ sku_id, qty }]`; `AppOrderInput` (`src/server/drop/orders.ts`)
+took only `quantity`, so every app order got 400 "Invalid request", Elite and Standard alike.
+- Sales takes `qty` or `quantity` (exactly one; whole number 1–200; anything else still 400). Fixed on the server so the
+  0.9.0 build already uploaded to Play works as it is. App 0.9.1 sends `quantity` and shows the order buttons first on Home.
+- Why the tests missed it: the app's test checked `qty`, Sales' test sent `quantity`. `test/drop-orders.test.ts` now
+  sends the body exactly as the app does. The app's other forms were compared with Sales and match.
+- No migration; platform and SSO token unchanged.

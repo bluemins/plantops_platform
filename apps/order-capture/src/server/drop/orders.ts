@@ -161,11 +161,19 @@ export async function orderForm(s: AppSession, now = new Date()): Promise<OrderF
   });
 }
 
+// App 0.7–0.9.0 sends each line's boxes as `qty`; 0.9.1 and later send `quantity`. Both are taken.
+const appSku = z.uuid();
+const appQty = z.number().int().min(1).max(APP_QTY_MAX);
+const AppLine = z.union([
+  z.object({ sku_id: appSku, qty: appQty }).strict().transform((l) => ({ sku_id: l.sku_id, quantity: l.qty })),
+  z.object({ sku_id: appSku, quantity: appQty }).strict(),
+]);
+
 export const AppOrderInput = z
   .object({
     request_key: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/),
     lines: z
-      .array(z.object({ sku_id: z.uuid(), quantity: z.number().int().min(1).max(APP_QTY_MAX) }).strict())
+      .array(AppLine)
       .min(1)
       .max(20)
       .refine((ls) => new Set(ls.map((l) => l.sku_id)).size === ls.length),

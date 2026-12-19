@@ -44,7 +44,7 @@ describe("Order screen", () => {
     fireEvent.change(screen.getByPlaceholderText(t.order.notePlaceholder), { target: { value: " back gate " } });
     fireEvent.click(screen.getByText(t.order.send));
     await waitFor(() => expect(sent).toHaveLength(1));
-    expect(sent[0]).toMatchObject({ lines: [{ sku_id: "a", qty: 20 }, { sku_id: "b", qty: 10 }, { sku_id: "c", qty: 1 }], wanted_date: "2026-12-21", wanted_half: "morning", note: "back gate" });
+    expect(sent[0]).toMatchObject({ lines: [{ sku_id: "a", quantity: 20 }, { sku_id: "b", quantity: 10 }, { sku_id: "c", quantity: 1 }], wanted_date: "2026-12-21", wanted_half: "morning", note: "back gate" });
     expect(sent[0]!.request_key).toMatch(/^[A-Za-z0-9_-]{16,64}$/);
   });
   it("New order starts empty: Send is off; a refusal shows its message", async () => {

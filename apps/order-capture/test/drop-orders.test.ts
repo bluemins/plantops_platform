@@ -182,6 +182,17 @@ describe("ordering from the app", () => {
     expect(rows).toEqual([{ rate: "85.00" }]);
   });
 
+  it("takes the order exactly as the app sends it (`qty`, apps/drop Order.tsx), and refuses a line with both words or a bad number", async () => {
+    const p = await appPlant();
+    const c = await shop(p);
+    const day = deliveryDays(dropApp(p.app)!)[0]!.date;
+    const body = (line: object) => ({ request_key: key(), lines: [{ sku_id: b1.id, ...line }], wanted_date: day, wanted_half: "any" });
+    for (const line of [{ qty: 0 }, { qty: 201 }, { qty: 1.5 }, { qty: 2, quantity: 3 }, { qty: 2, rate: "1" }, {}]) expect((await send(p.app, c.token, body(line))).status).toBe(400);
+    const r = await send(p.app, c.token, body({ qty: 12 }));
+    expect(r.status).toBe(201);
+    expect(r.body.lines).toEqual([{ product: b1.name, size: "1L", unit: "box", qty: 12, free: 0 }]);
+  });
+
   it("refuses another brand's product, a day not offered, more than 200 boxes and unknown fields", async () => {
     const p = await appPlant();
     const c = await shop(p);

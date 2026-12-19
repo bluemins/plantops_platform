@@ -61,6 +61,7 @@ export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date
   const boxes = home.boxes ? Object.entries(home.boxes)[0] : null;
   const allZero = home.dues.every((d) => d.paise <= 0);
   const elite = home.tier === "elite" && home.elite ? home.elite : null;
+  const canOrder = Boolean(goOrder) && !home.orders.some((o) => o.status === "received");
   return (
     <>
       <BrandHeader className="h-[210px]" art={<WavingDrop className="absolute top-3 right-3 h-[112px] w-[100px]" />}>
@@ -83,6 +84,18 @@ export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date
                 {t.home.profileAsk}
               </button>
             )}
+          </div>
+        )}
+        {/* first on Home, so it shows without scrolling (owner, 2026-12-19: shops saw the schemes but not how to order).
+            One order on the way at a time (Sales refuses a second): the buttons show when none is waiting */}
+        {canOrder && (
+          <div className="card card-lift grid grid-cols-2 gap-3 p-4">
+            <button type="button" onClick={() => goOrder!(true)} className={outline}>
+              <RotateCcw className="h-5 w-5" aria-hidden /> {t.home.orderAgain}
+            </button>
+            <button type="button" onClick={() => goOrder!(false)} className={solid}>
+              <Plus className="h-5 w-5" aria-hidden /> {t.home.newOrder}
+            </button>
           </div>
         )}
         {home.scheme_ask && <SchemeAsk askType={askType} />}
@@ -130,17 +143,6 @@ export function HomeView({ home, goPoints, nav, leftover = null, hour = new Date
               </p>
             </div>
           ))
-        )}
-        {/* one order on the way at a time (Sales refuses a second): the buttons show when none is waiting */}
-        {goOrder && !home.orders.some((o) => o.status === "received") && (
-          <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => goOrder(true)} className={outline}>
-              <RotateCcw className="h-5 w-5" aria-hidden /> {t.home.orderAgain}
-            </button>
-            <button type="button" onClick={() => goOrder(false)} className={solid}>
-              <Plus className="h-5 w-5" aria-hidden /> {t.home.newOrder}
-            </button>
-          </div>
         )}
       </div>
 
