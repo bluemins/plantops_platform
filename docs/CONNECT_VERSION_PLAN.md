@@ -62,7 +62,8 @@ until the owner switches them on (Customers → Connect polls → Weekly polls).
 
 **Next session:**
 0. **Done 2026-12-19 (owner):** 0.9.1 on internal testing (10:59), a test order from the phone went through (B-27 closed).
-   Next: promote 0.9.1 to Production in place of 0.9.0.
+   **0.9.1 sent for Production review** the same day in place of 0.9.0 (Managed publishing on). Next: Google approves →
+   the owner presses Publish → step 3 (`new_shops`, after **0.9.1** is in Production).
 1. Finish the phone tests on 0.9.1 (internal testing copy = the Production build):
    - Elite: Ledger; Report damaged boxes with a photo → Sales → Damaged boxes → Replace with boxes.
    - Standard: Home asks the kind of business (only if Sales has no business type and a scheme runs on its products)
