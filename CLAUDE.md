@@ -2909,6 +2909,6 @@ own sheet: one A4 page whenever readable (two columns side by side from about 75
 reports run on to more pages, text never smaller). No migration; platform and SSO token
 unchanged. Notes: `apps/order-capture/NOTES.md`.
 
-### 2026-12-19 — Reports: "Avg price" on Sales by Customer (v0.115.3) — built, not deployed
+### 2026-12-19 — Reports: "Avg price" on Sales by Customer (v0.115.3) — live 2026-12-19 (`1f51cdb`)
 Owner 2026-12-19. Same rule as Sales by Item (v0.115.1), across every product the customer bought (pick one item to compare
 customers). No migration; platform and SSO token unchanged. Notes: `apps/order-capture/NOTES.md`.
