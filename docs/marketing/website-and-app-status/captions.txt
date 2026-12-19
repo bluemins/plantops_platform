@@ -1,0 +1,25 @@
+Captions to paste under each picture (the link in a caption can be tapped, the one in the picture cannot)
+
+website-1-sip-clean
+EN  Sip clean. Stay blue. https://bluemins.life
+OD  ସଫା ପାଣି, ପ୍ରତିଦିନ ଟେଷ୍ଟ। https://bluemins.life/odia
+
+website-2-licences
+EN  See our licences and lab report: https://bluemins.life/certificates
+OD  ଆମର ଲାଇସେନ୍ସ ଓ ରିପୋର୍ଟ ଦେଖନ୍ତୁ: https://bluemins.life/certificates
+
+website-3-sizes
+EN  1 L, 500 ml or 250 ml? https://bluemins.life
+OD  ତିନୋଟି ସାଇଜ୍: 1 L, 500 ml, 250 ml। https://bluemins.life/odia
+
+website-4-six-steps
+EN  How we clean your water: https://bluemins.life
+OD  ପାଣି କିପରି ସଫା ହୁଏ: https://bluemins.life/odia
+
+website-5-for-shops
+EN  Want Bluemins in your shop? Message us: https://wa.me/917090443303
+OD  ଦୋକାନ ରେଟ୍ ପଚାରନ୍ତୁ: https://wa.me/917090443303
+
+app-1-one-app, app-2-order-alerts, app-3-your-due (and app-4-order-from-app, once 0.9.1 is on Google Play)
+EN  Get Bluemins Connect: https://play.google.com/store/apps/details?id=life.bluemins.drop
+OD  Bluemins Connect ନିଅନ୍ତୁ: https://play.google.com/store/apps/details?id=life.bluemins.drop
