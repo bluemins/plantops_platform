@@ -2896,3 +2896,7 @@ one. The polls list shows the top answer, a weekly poll's page why we ask. The e
 cron job). Sales migration `0040_weekly_polls.sql` (`poll_auto_changes` append-only, FORCE RLS; `polls.bank_key` /
 `bank_week`, one a week). Platform, app and SSO token unchanged. **Deploy:** migration `0040`, then `order-capture` (with
 v0.114.2); then the owner switches it on.
+
+### 2026-12-19 — Reports: "Avg price" on Sales by Item (v0.115.1) — built, not deployed
+Owner 2026-12-19. A new column (screen, print, CSV): amount ÷ quantity sold, before / with GST as chosen, free boxes left
+out. No migration; platform and SSO token unchanged. Notes: `apps/order-capture/NOTES.md`.

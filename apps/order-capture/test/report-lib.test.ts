@@ -1,7 +1,7 @@
 // The sales report rules (src/lib/report.ts; docs/REPORTS_PHASE_PLAN.md): periods on the Indian financial year,
 // month / quarter columns, grouping, filters, one row per product, before / with GST, exact totals.
 import { describe, expect, it } from "vitest";
-import { bucketOf, bucketsBetween, buildReport, periodDates, qtyOf, qtyText, type SalesLine } from "@/lib/report";
+import { avgPrice, bucketOf, bucketsBetween, buildReport, periodDates, qtyOf, qtyText, type SalesLine } from "@/lib/report";
 
 describe("periods", () => {
   it.each([
@@ -46,6 +46,7 @@ const line = (p: Omit<Partial<SalesLine>, "before" | "with_gst"> & { before: num
   brand: p.brand ?? null,
   item_key: p.item_key ?? "s:1l",
   item_name: p.item_name ?? "1L Water Bottle",
+  free: p.free,
   sku: p.sku ?? "PV_BM_1",
   qty: p.qty ?? 1000n,
   before: BigInt(Math.round(p.before * 100)),
@@ -93,6 +94,20 @@ describe("Sales by Item", () => {
     expect(r.buckets.map((b) => b.label)).toEqual(["Aug 2026", "Sep 2026", "Oct 2026"]);
     expect(r.total.amounts.map((a) => Number(a) / 100)).toEqual([0, 999, 298189]);
     expect(Number(r.total.amount) / 100).toBe(299188);
+  });
+});
+
+describe("average price", () => {
+  it("amount ÷ quantity sold, to the nearest paisa; none when only free boxes", () => {
+    expect(avgPrice({ qty: 1831000n, amount: 15793495n })).toBe(8626n); // ₹1,57,934.95 ÷ 1,831
+    expect(avgPrice({ qty: 1500n, amount: 10000n })).toBe(6667n);
+    expect(avgPrice({ qty: 2000n, amount: -501n })).toBe(-251n);
+    expect(avgPrice({ qty: 0n, amount: 0n })).toBeNull();
+  });
+  it("free boxes don't lower it; it follows the GST filter", () => {
+    const lines = [line({ qty: qtyOf("10"), before: 1000, with_gst: 1180 }), line({ qty: qtyOf("2"), before: 0, with_gst: 0, free: true })];
+    expect(avgPrice(buildReport(lines, base).total)).toBe(10000n);
+    expect(avgPrice(buildReport(lines, { ...base, amount: "with" }).total)).toBe(11800n);
   });
 });
 

@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { rupees } from "@/lib/ledger";
 import { money } from "@/lib/money";
-import { GROUP_LABEL, GROUPS, PERIOD_LABEL, PERIODS, qtyText, type Cell, type ReportKind } from "@/lib/report";
+import { avgPrice, GROUP_LABEL, GROUPS, PERIOD_LABEL, PERIODS, qtyText, type Cell, type ReportKind } from "@/lib/report";
 import { can } from "@/server/access";
 import { kit } from "@/server/kit";
 import { readParams, salesReport } from "@/server/reports";
@@ -43,19 +43,23 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
   // the number cells of one line, the same for rows, group lines and the total; "Free" only when the period has free boxes
   const hasFree = r.total.free_qty > 0n;
   const free = (c: Cell) => (hasFree ? [c.free_qty > 0n ? qtyText(c.free_qty) : "—"] : []);
+  const avg = (c: Cell) => {
+    const a = avgPrice(c);
+    return a === null ? "—" : m(a);
+  };
   const cells = (c: Cell) =>
     kind === "item"
       ? broken
-        ? [...c.amounts.map(m), qtyText(c.qty), ...free(c), m(c.amount)]
-        : [qtyText(c.qty), ...free(c), m(c.amount)]
+        ? [...c.amounts.map(m), qtyText(c.qty), ...free(c), avg(c), m(c.amount)]
+        : [qtyText(c.qty), ...free(c), avg(c), m(c.amount)]
       : broken
         ? [String(c.bills), ...c.amounts.map(m), m(c.amount)]
         : [String(c.bills), m(c.before), m(c.with_gst)];
   const heads =
     kind === "item"
       ? broken
-        ? [...r.buckets.map((b) => b.label), "Quantity", ...(hasFree ? ["Free"] : []), "Total"]
-        : ["Quantity", ...(hasFree ? ["Free"] : []), "Amount"]
+        ? [...r.buckets.map((b) => b.label), "Quantity", ...(hasFree ? ["Free"] : []), "Avg price", "Total"]
+        : ["Quantity", ...(hasFree ? ["Free"] : []), "Avg price", "Amount"]
       : broken
         ? ["Bills", ...r.buckets.map((b) => b.label), "Total"]
         : ["Bills", "Sales", "Sales with GST"];
@@ -187,6 +191,7 @@ export default async function SalesReportPage({ params, searchParams }: Props) {
       <p className="text-xs text-slate-500">
         Rows by PlantOps product (Zoho&apos;s different names for one product code count as one). Salesperson and vehicle as typed on each bill; Zoho
         bills have no vehicle.
+        {kind === "item" && ` Avg price = amount ÷ quantity sold, ${amountWord}; free boxes are not counted.`}
       </p>
     </div>
   );

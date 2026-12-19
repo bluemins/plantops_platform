@@ -237,6 +237,17 @@ export function buildReport(lines: SalesLine[], o: ReportOptions) {
 }
 export type SalesReport = ReturnType<typeof buildReport>;
 
+/**
+ * Average price of one unit sold, in paise (nearest): the amount shown ÷ the paid quantity, so it follows the before /
+ * with GST filter. Free boxes are left out. null when nothing was sold (only free boxes).
+ */
+export function avgPrice(c: Pick<Cell, "qty" | "amount">): bigint | null {
+  if (c.qty <= 0n) return null;
+  const a = c.amount < 0n ? -c.amount : c.amount;
+  const avg = (a * 2000n + c.qty) / (2n * c.qty);
+  return c.amount < 0n ? -avg : avg;
+}
+
 /** 1500n → "1.5", 2197000n → "2,197" */
 export function qtyText(q: bigint) {
   const whole = (q / 1000n).toLocaleString("en-IN");

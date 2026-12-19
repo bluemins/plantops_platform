@@ -1546,3 +1546,9 @@ Owner 2026-12-19; rules, questions and why: `docs/CONNECT_POLLS.md`.
 - A weekly poll is an ordinary row in `polls` with `bank_key` + `bank_week`; a unique index allows one per plant per week.
 - Access: existing `drop_polls` / `drop_polls_view`. Recent changes: switched on / off, skipped / used again, published.
 - Migration `0040_weekly_polls.sql`. Tests: `test/weekly-polls.test.ts`.
+
+## 2026-12-19 — Sales by Item: "Avg price" column (v0.115.1)
+
+Owner 2026-12-19. Next to the existing columns, on items, group lines, the total and the CSV: amount ÷ quantity sold
+(`avgPrice` in `src/lib/report.ts`). Follows the before / with GST filter; free boxes left out, so a scheme doesn't make
+the price look lower; "—" when only free boxes. Sales by Customer unchanged. No migration; platform and SSO token unchanged.
